@@ -19,7 +19,7 @@ export const VENTURES = [
   },
   {
     name: 'Code of School',
-    role: 'Founder',
+    role: 'Founder & Managing Director',
     tagline: 'Practical AI, Automation & Modern Tech Education Ecosystem',
     metric: '1,500+ Learners',
     badge: 'EdTech Venture',
