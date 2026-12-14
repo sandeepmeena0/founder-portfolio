@@ -126,13 +126,13 @@ export const CHALLENGES = [
 ];
 
 export const MAP_NODES = [
-  { id: 'india', city: 'Indore / Bengaluru', country: 'India (HQ)', x: 67, y: 48, isHub: true, projects: 24, focus: 'Core AI & Automation Engineering Hub' },
-  { id: 'uae', city: 'Dubai', country: 'UAE', x: 58, y: 45, projects: 7, focus: 'Real Estate & FinTech AI Agents' },
-  { id: 'uk', city: 'London', country: 'UK', x: 46, y: 27, projects: 6, focus: 'B2B SaaS Automation & Webflow' },
-  { id: 'usa', city: 'San Francisco / NY', country: 'USA', x: 20, y: 36, projects: 11, focus: 'Enterprise LLM Workflows & Ops' },
-  { id: 'sg', city: 'Singapore', country: 'Singapore', x: 75, y: 58, projects: 5, focus: 'E-Commerce & Logistics Automation' },
-  { id: 'au', city: 'Sydney', country: 'Australia', x: 84, y: 74, projects: 4, focus: 'Agency & CRM Orchestration' },
-
+  { id: 'india', city: 'Indore / Bengaluru', country: 'India (HQ)', x: 50, y: 46, isHub: true, projects: 24, focus: 'Core AI, Automation & Web Engineering Hub' },
+  { id: 'usa', city: 'San Francisco / NY', country: 'USA (USD)', x: 16, y: 34, projects: 12, focus: 'Enterprise LLM Workflows & SaaS Ops' },
+  { id: 'uk', city: 'London', country: 'UK (GBP)', x: 36, y: 24, projects: 8, focus: 'B2B Automation, Webflow & FinTech AI' },
+  { id: 'uae', city: 'Dubai', country: 'UAE (AED)', x: 34, y: 56, projects: 9, focus: 'Real Estate AI Agents & Video Production' },
+  { id: 'sg', city: 'Singapore', country: 'Singapore (SGD)', x: 70, y: 60, projects: 6, focus: 'E-Commerce & Logistics Automation' },
+  { id: 'au', city: 'Sydney', country: 'Australia (AUD)', x: 84, y: 72, projects: 5, focus: 'Digital Marketing & CRM Orchestration' },
+  { id: 'ca', city: 'Toronto', country: 'Canada (CAD)', x: 22, y: 18, projects: 4, focus: 'AI Chatbots & Growth Funnels' },
 ];
 
 export const CASE_STUDIES = [

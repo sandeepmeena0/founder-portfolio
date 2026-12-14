@@ -83,6 +83,25 @@ export const AboutPage = () => (
         </div>
       </div>
 
+      {/* Founder Journey Timeline */}
+      <div className="pt-12 border-t border-white/10">
+        <h2 className="font-display text-2xl font-bold text-white mb-6">Founder Journey</h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            { year: '2021', title: 'Started Web & Tech', desc: 'Built custom websites and digital products for early-stage startups.' },
+            { year: '2023', title: 'Founded Infotive Solutions', desc: 'Expanded into full-stack Website Development, Digital Marketing & Video Production.' },
+            { year: '2024', title: 'Launched Code of School', desc: 'Empowered 1,500+ students with practical AI, Automation & coding skills.' },
+            { year: '2026', title: 'Autonomous AI Systems', desc: '40+ enterprise AI agents & automation pipelines deployed across 6+ countries.' },
+          ].map((item) => (
+            <div key={item.year} className="glass-card rounded-2xl p-5">
+              <span className="text-xs font-mono text-cyan-400 font-bold">{item.year}</span>
+              <h3 className="font-display font-bold text-white text-lg mt-1">{item.title}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Ventures */}
       <div className="pt-12 border-t border-white/10">
         <h2 className="font-display text-2xl font-bold text-white mb-6">Ventures &amp; Leadership</h2>
@@ -172,6 +191,23 @@ export const ExpertisePage = () => {
           })}
         </div>
       </div>
+      {/* FAQ Section */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
+        <h2 className="font-display text-2xl font-bold text-white mb-6">Frequently Asked Questions</h2>
+        <div className="grid md:grid-cols-2 gap-5">
+          {[
+            { q: 'How fast can you launch an AI Automation system?', a: 'Most custom AI agents and n8n/Make pipelines go live within 2–3 weeks.' },
+            { q: 'Do you handle both Website Development and Marketing?', a: 'Yes! Infotive Solutions provides end-to-end Webflow/MERN sites, Digital Marketing, and Video Production.' },
+            { q: 'Do you work with international clients?', a: 'Yes, we serve clients across USA, UK, UAE, Singapore, Australia, and Canada from our India HQ.' },
+            { q: 'Can we start with a small pilot project?', a: 'Absolutely. We begin with an Understand → Plan sprint before scaling.' },
+          ].map((faq) => (
+            <div key={faq.q} className="glass-card rounded-2xl p-5">
+              <h3 className="font-display font-semibold text-white text-base">{faq.q}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{faq.a}</p>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 };
@@ -231,6 +267,23 @@ export const PortfolioPage = () => {
               <div className="mt-6 pt-4 border-t border-white/10 text-sm font-display font-bold text-emerald-400">
                 {cs.metric}
               </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* FAQ Section */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
+        <h2 className="font-display text-2xl font-bold text-white mb-6">Frequently Asked Questions</h2>
+        <div className="grid md:grid-cols-2 gap-5">
+          {[
+            { q: 'How fast can you launch an AI Automation system?', a: 'Most custom AI agents and n8n/Make pipelines go live within 2–3 weeks.' },
+            { q: 'Do you handle both Website Development and Marketing?', a: 'Yes! Infotive Solutions provides end-to-end Webflow/MERN sites, Digital Marketing, and Video Production.' },
+            { q: 'Do you work with international clients?', a: 'Yes, we serve clients across USA, UK, UAE, Singapore, Australia, and Canada from our India HQ.' },
+            { q: 'Can we start with a small pilot project?', a: 'Absolutely. We begin with an Understand → Plan sprint before scaling.' },
+          ].map((faq) => (
+            <div key={faq.q} className="glass-card rounded-2xl p-5">
+              <h3 className="font-display font-semibold text-white text-base">{faq.q}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{faq.a}</p>
             </div>
           ))}
         </div>
@@ -405,6 +458,23 @@ export const ContactPage = () => {
               </button>
             </form>
           )}
+        </div>
+      </div>
+      {/* FAQ Section */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
+        <h2 className="font-display text-2xl font-bold text-white mb-6">Frequently Asked Questions</h2>
+        <div className="grid md:grid-cols-2 gap-5">
+          {[
+            { q: 'How fast can you launch an AI Automation system?', a: 'Most custom AI agents and n8n/Make pipelines go live within 2–3 weeks.' },
+            { q: 'Do you handle both Website Development and Marketing?', a: 'Yes! Infotive Solutions provides end-to-end Webflow/MERN sites, Digital Marketing, and Video Production.' },
+            { q: 'Do you work with international clients?', a: 'Yes, we serve clients across USA, UK, UAE, Singapore, Australia, and Canada from our India HQ.' },
+            { q: 'Can we start with a small pilot project?', a: 'Absolutely. We begin with an Understand → Plan sprint before scaling.' },
+          ].map((faq) => (
+            <div key={faq.q} className="glass-card rounded-2xl p-5">
+              <h3 className="font-display font-semibold text-white text-base">{faq.q}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{faq.a}</p>
+            </div>
+          ))}
         </div>
       </div>
     </div>
