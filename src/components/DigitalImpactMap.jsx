@@ -64,14 +64,13 @@ export const DigitalImpactMap = () => {
               {MAP_NODES.filter((n) => !n.isHub).map((node) => {
                 const midX = (hub.x + node.x) / 2;
                 const midY = Math.min(hub.y, node.y) - 12;
-                const isSelected = selected.id === node.id;
                 return (
                   <path
                     key={`arc-${node.id}`}
                     d={`M ${hub.x} ${hub.y} Q ${midX} ${midY} ${node.x} ${node.y}`}
                     fill="none"
-                    stroke={isSelected ? '#22D3EE' : 'rgba(56, 189, 248, 0.35)'}
-                    strokeWidth={isSelected ? '0.6' : '0.35'}
+                    stroke="rgba(56, 189, 248, 0.35)"
+                    strokeWidth="0.38"
                     className="animate-pulse-line"
                   />
                 );

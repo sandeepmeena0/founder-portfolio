@@ -126,7 +126,7 @@ export const CHALLENGES = [
 ];
 
 export const MAP_NODES = [
-  { id: 'india', city: 'Indore / Bengaluru', country: 'India (HQ)', x: 50, y: 46, isHub: true, projects: 24, focus: 'Core AI, Automation & Web Engineering Hub' },
+  { id: 'india', city: 'Indore / Bengaluru', country: 'India', x: 50, y: 46, isHub: true, projects: 24, focus: 'Core AI, Automation & Web Engineering Hub' },
   { id: 'usa', city: 'San Francisco / NY', country: 'USA', x: 14, y: 34, projects: 12, focus: 'Enterprise LLM Workflows & SaaS Ops' },
   { id: 'uk', city: 'London', country: 'UK', x: 35, y: 24, projects: 8, focus: 'B2B Automation, Webflow & FinTech AI' },
   { id: 'uae', city: 'Dubai', country: 'UAE', x: 36, y: 56, projects: 9, focus: 'Real Estate AI Agents & Video Production' },
