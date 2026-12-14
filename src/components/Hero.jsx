@@ -1,0 +1,164 @@
+import React from 'react';
+import { ArrowRight, Bot, Layers, Zap, Sparkles, CheckCircle2, Cpu } from 'lucide-react';
+import { FOUNDER_INFO, VENTURES } from '../data/portfolioData';
+
+export const Hero = () => {
+  return (
+    <section id="home" className="relative pt-32 pb-24 lg:pt-40 lg:pb-32 overflow-hidden">
+      {/* Hero-only subtle faded grid */}
+      <div className="pointer-events-none absolute inset-0 bg-hero-grid" />
+      {/* Deep Aurora Ambient Glows */}
+      <div className="pointer-events-none absolute -top-40 left-1/4 w-[620px] h-[620px] bg-cyan-500/12 rounded-full blur-[140px]" />
+      <div className="pointer-events-none absolute top-10 right-1/5 w-[480px] h-[480px] bg-indigo-600/15 rounded-full blur-[140px]" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="grid lg:grid-cols-12 gap-14 items-center">
+          {/* Left: Positioning & Headline */}
+          <div className="lg:col-span-7 space-y-8">
+            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] border border-cyan-500/30 text-cyan-300 text-xs font-mono tracking-wider shadow-inner">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              Infotive Solutions • AI &amp; AUTOMATION ARCHITECT
+            </div>
+
+            <h1 className="font-display text-4xl sm:text-6xl lg:text-[64px] font-bold tracking-tight text-white leading-[1.04]">
+              Architecting{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-400">
+                Autonomous AI
+              </span>{' '}
+              Systems That Scale Businesses.
+            </h1>
+
+            <p className="text-base sm:text-lg text-slate-300/90 max-w-2xl leading-relaxed font-normal">
+              I&apos;m <strong className="text-white font-semibold">{FOUNDER_INFO.name}</strong>.{' '}
+              {FOUNDER_INFO.subheadline}
+            </p>
+
+            {/* Dual CTAs */}
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              <a
+                href="#systems-3d"
+                className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full font-semibold text-sm bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 hover:from-cyan-300 hover:to-blue-500 shadow-[0_0_30px_rgba(34,211,238,0.35)] transition-all duration-300"
+              >
+                Explore Live Systems
+                <ArrowRight className="w-4 h-4" />
+              </a>
+              <a
+                href="#ai-chatbot"
+                className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full font-semibold text-sm bg-white/[0.04] hover:bg-white/[0.09] border border-white/15 text-slate-100 backdrop-blur-md transition-all duration-300"
+              >
+                <Bot className="w-4 h-4 text-cyan-400" />
+                Ask My AI Twin
+              </a>
+            </div>
+
+            {/* Precision Metrics Bar */}
+            <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/10 max-w-lg">
+              <div>
+                <div className="font-display text-3xl font-bold text-white">40+</div>
+                <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
+                  AI Systems
+                </div>
+              </div>
+              <div>
+                <div className="font-display text-3xl font-bold text-cyan-400">12K+</div>
+                <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
+                  Hrs Automated
+                </div>
+              </div>
+              <div>
+                <div className="font-display text-3xl font-bold text-white">6+</div>
+                <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
+                  Countries
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Founder Portrait with Floating Telemetry HUD */}
+          <div className="lg:col-span-5 flex justify-center lg:justify-end">
+            <div className="relative w-full max-w-[400px]">
+              {/* Subtle ambient halo */}
+              <div className="absolute -inset-2 rounded-[28px] bg-gradient-to-tr from-cyan-500/30 via-blue-500/15 to-indigo-500/30 blur-xl opacity-75" />
+
+              {/* Floating Top-Left HUD Pill */}
+              <div className="hidden sm:flex absolute -left-8 top-10 z-20 glass-card rounded-2xl px-3.5 py-2.5 items-center gap-2.5 border border-cyan-500/30 animate-float-slow">
+                <Cpu className="w-4 h-4 text-cyan-400" />
+                <div>
+                  <div className="text-[10px] font-mono text-slate-400 uppercase">Core Stack</div>
+                  <div className="text-xs font-semibold text-white">AI + n8n + Webflow</div>
+                </div>
+              </div>
+
+              <div className="relative glass-card rounded-[28px] p-3 overflow-hidden">
+                <div className="relative rounded-2xl overflow-hidden aspect-[4/5] bg-slate-950">
+                  <img
+                    src={FOUNDER_INFO.image}
+                    alt={FOUNDER_INFO.name}
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#030508] via-[#030508]/20 to-transparent opacity-90" />
+
+                  {/* Bottom Identity Card */}
+                  <div className="absolute bottom-3.5 left-3.5 right-3.5 glass-card rounded-2xl p-4 border border-white/15">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-display font-bold text-white text-lg leading-tight">
+                          {FOUNDER_INFO.name}
+                        </p>
+                        <p className="text-xs text-cyan-300 font-mono mt-0.5">
+                          {FOUNDER_INFO.title}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-mono">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Online
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Ventures Ecosystem */}
+        <div className="mt-20 pt-12 border-t border-white/10">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-slate-400 mb-6">
+            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+            Ventures &amp; Ecosystem
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {VENTURES.map((v, idx) => (
+              <div
+                key={v.name}
+                className="glass-card glass-card-hover rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden"
+              >
+                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent" />
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                      {v.badge}
+                    </span>
+                    {idx === 0 ? (
+                      <Layers className="w-4 h-4 text-slate-400" />
+                    ) : idx === 1 ? (
+                      <Zap className="w-4 h-4 text-cyan-400" />
+                    ) : (
+                      <Bot className="w-4 h-4 text-indigo-400" />
+                    )}
+                  </div>
+                  <h3 className="font-display font-bold text-white text-xl">{v.name}</h3>
+                  <p className="text-sm text-slate-400 mt-1.5 leading-relaxed">{v.tagline}</p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 font-medium">{v.role}</span>
+                  <span className="font-mono text-cyan-300 font-semibold">{v.metric}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
