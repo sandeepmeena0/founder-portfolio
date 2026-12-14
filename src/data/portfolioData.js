@@ -127,16 +127,16 @@ export const CHALLENGES = [
 
 export const MAP_NODES = [
   { id: 'india', city: 'Indore / Bengaluru', country: 'India (HQ)', x: 50, y: 46, isHub: true, projects: 24, focus: 'Core AI, Automation & Web Engineering Hub' },
-  { id: 'usa', city: 'San Francisco / NY', country: 'USA (USD)', x: 14, y: 34, projects: 12, focus: 'Enterprise LLM Workflows & SaaS Ops' },
-  { id: 'uk', city: 'London', country: 'UK (GBP)', x: 35, y: 24, projects: 8, focus: 'B2B Automation, Webflow & FinTech AI' },
-  { id: 'uae', city: 'Dubai', country: 'UAE (AED)', x: 36, y: 56, projects: 9, focus: 'Real Estate AI Agents & Video Production' },
-  { id: 'sg', city: 'Singapore', country: 'Singapore (SGD)', x: 70, y: 60, projects: 6, focus: 'E-Commerce & Logistics Automation' },
-  { id: 'au', city: 'Sydney', country: 'Australia (AUD)', x: 84, y: 72, projects: 5, focus: 'Digital Marketing & CRM Orchestration' },
-  { id: 'ca', city: 'Toronto', country: 'Canada (CAD)', x: 20, y: 18, projects: 4, focus: 'AI Chatbots & Growth Funnels' },
-  { id: 'de', city: 'Berlin', country: 'Germany (EUR)', x: 48, y: 20, projects: 5, focus: 'Industrial AI & API Middleware' },
-  { id: 'ch', city: 'Zurich', country: 'Switzerland (CHF)', x: 44, y: 30, projects: 3, focus: 'FinTech Automation & RAG Systems' },
-  { id: 'jp', city: 'Tokyo', country: 'Japan (JPY)', x: 82, y: 36, projects: 4, focus: 'Web Engineering & AI Workflows' },
-  { id: 'sa', city: 'Riyadh', country: 'Saudi Arabia (SAR)', x: 26, y: 50, projects: 4, focus: 'Digital Marketing & Video Campaigns' },
+  { id: 'usa', city: 'San Francisco / NY', country: 'USA', x: 14, y: 34, projects: 12, focus: 'Enterprise LLM Workflows & SaaS Ops' },
+  { id: 'uk', city: 'London', country: 'UK', x: 35, y: 24, projects: 8, focus: 'B2B Automation, Webflow & FinTech AI' },
+  { id: 'uae', city: 'Dubai', country: 'UAE', x: 36, y: 56, projects: 9, focus: 'Real Estate AI Agents & Video Production' },
+  { id: 'sg', city: 'Singapore', country: 'Singapore', x: 70, y: 60, projects: 6, focus: 'E-Commerce & Logistics Automation' },
+  { id: 'au', city: 'Sydney', country: 'Australia', x: 84, y: 72, projects: 5, focus: 'Digital Marketing & CRM Orchestration' },
+  { id: 'ca', city: 'Toronto', country: 'Canada', x: 20, y: 18, projects: 4, focus: 'AI Chatbots & Growth Funnels' },
+  { id: 'de', city: 'Berlin', country: 'Germany', x: 48, y: 20, projects: 5, focus: 'Industrial AI & API Middleware' },
+  { id: 'ch', city: 'Zurich', country: 'Switzerland', x: 44, y: 30, projects: 3, focus: 'FinTech Automation & RAG Systems' },
+  { id: 'jp', city: 'Tokyo', country: 'Japan', x: 82, y: 36, projects: 4, focus: 'Web Engineering & AI Workflows' },
+  { id: 'sa', city: 'Riyadh', country: 'Saudi Arabia', x: 26, y: 50, projects: 4, focus: 'Digital Marketing & Video Campaigns' },
 ];
 
 export const CASE_STUDIES = [
