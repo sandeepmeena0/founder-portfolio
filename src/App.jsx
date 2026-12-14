@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
 import {
   HomePage,
   AboutPage,
@@ -18,6 +19,23 @@ function ScrollToTop() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return null;
+}
+
+function AnimatedRoutes() {
+  const { pathname } = useLocation();
+  return (
+    <div key={pathname} className="animate-page-enter">
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/expertise" element={<ExpertisePage />} />
+        <Route path="/portfolio" element={<PortfolioPage />} />
+        <Route path="/ai-lab" element={<AILabPage />} />
+        <Route path="/insights" element={<InsightsPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+      </Routes>
+    </div>
+  );
 }
 
 export function App() {
@@ -70,19 +88,9 @@ export function App() {
         <div className="relative z-10 flex-1 flex flex-col">
           <Navbar />
           <main className="flex-1">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/expertise" element={<ExpertisePage />} />
-              <Route path="/portfolio" element={<PortfolioPage />} />
-              <Route path="/ai-lab" element={<AILabPage />} />
-              <Route path="/insights" element={<InsightsPage />} />
-              <Route path="/contact" element={<ContactPage />} />
-            </Routes>
+            <AnimatedRoutes />
           </main>
-          <footer className="border-t border-white/10 py-8 text-center text-xs text-slate-500 font-mono">
-            © {new Date().getFullYear()} Avinash Gour • Infotive Solutions. Built with AI &amp; Automation.
-          </footer>
+          <Footer />
         </div>
       </div>
     </BrowserRouter>
