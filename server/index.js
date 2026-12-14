@@ -57,6 +57,11 @@ Strict Rules:
 
 const ENGLISH_KB = [
   {
+    keywords: ['avinash', 'gour', 'sir', 'specialize', 'expertise', 'services', 'work', 'about', 'founder'],
+    reply:
+      'Avinash Gour is the Founder & CEO of Infotive Solutions and Code of School. He specializes in AI & Automation (custom AI agents, n8n/Make workflows), Website Development (Webflow, React/MERN), Digital Marketing, and Video Production.',
+  },
+  {
     keywords: ['hi', 'hello', 'hey', 'greetings'],
     reply:
       "Hello! I'm Avinash Gour's AI Advisor. Feel free to ask anything about Infotive Solutions, Code of School, AI Agents, n8n/Make Automation, Webflow engineering, or booking a strategy call.",
@@ -118,10 +123,13 @@ app.post('/api/chat', async (req, res) => {
   if (process.env.GEMINI_API_KEY) {
     try {
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-goog-api-key': process.env.GEMINI_API_KEY,
+          },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
             contents: [{ role: 'user', parts: [{ text: message }] }],
