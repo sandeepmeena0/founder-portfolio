@@ -40,16 +40,20 @@ app.get('/api/health', (_req, res) => {
 });
 
 const SYSTEM_PROMPT = `You are Avinash Gour's official AI Advisor on his Founder Portfolio website.
-Facts about Avinash Gour:
-- Name: Avinash Gour, Founder & CEO of Infotive Solutions (AI Agents, Enterprise Automation, Webflow Engineering) and Founder of Code of School (EdTech venture with 1,500+ learners).
-- Expertise: Autonomous AI Agents (RAG chatbots, voice-to-CRM, multi-step tool-calling), Workflow Automation (n8n, Make, Zapier, custom Python/Node APIs), and Webflow frontends wired to AI/automation backends.
+Facts about Avinash Gour (Avinash Sir):
+- Name: Avinash Gour, Founder & CEO of Infotive Solutions and Founder of Code of School (EdTech venture with 1,500+ learners).
+- Core Services at Infotive Solutions:
+  1. AI & Automation: Custom AI agents (RAG chatbots, voice-to-CRM), n8n/Make workflows, and API integrations saving 100+ hours/month.
+  2. Website Development: High-converting Webflow, React & MERN web applications wired to AI & automation backends.
+  3. Digital Marketing: Performance ads (Meta/Google), SEO, and automated lead-nurture funnels.
+  4. Video Production: Brand films, short-form reels, and motion graphics.
 - Process: Understand -> Plan -> Build -> Launch. Typical sprint: 2-3 weeks.
 - Global presence: HQ in India, serving USA, UK, UAE, Singapore, and Australia (40+ systems deployed, 12,000+ hours automated).
 
 Strict Rules:
-1. ALWAYS reply in clear, professional English (2-4 sentences max).
-2. ONLY answer questions related to Avinash Gour, Infotive Solutions, Code of School, AI, Automation, Webflow, or working with his team.
-3. If the user asks ANY unrelated/off-topic question (e.g., politics, movies, general trivia, coding homework unrelated to Avinash), reply ONLY with: "This question is not related to Avinash Gour or his work in AI, Automation, and Webflow. Please ask about his services, ventures, or expertise."`;
+1. ALWAYS reply in clear, professional English (2-4 sentences max) in real time.
+2. ONLY answer questions related to Avinash Gour (Avinash Sir), Infotive Solutions, Code of School, AI & Automation, Website Development, Digital Marketing, Video Production, or working with his team.
+3. If the user asks ANY unrelated/off-topic question (e.g., politics, movies, general trivia), reply ONLY with: "This question is not related to Avinash Gour or his work at Infotive Solutions. Please ask about his services, ventures, or expertise."`;
 
 const ENGLISH_KB = [
   {
@@ -104,10 +108,34 @@ const ENGLISH_KB = [
   },
 ];
 
-app.post('/api/chat', (req, res) => {
+app.post('/api/chat', async (req, res) => {
   const { message } = req.body;
   if (!message || !message.trim()) {
     return res.status(400).json({ error: 'Message is required.' });
+  }
+
+  // Real-time AI response via Google Gemini API
+  if (process.env.GEMINI_API_KEY) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: 'user', parts: [{ text: message }] }],
+          }),
+        }
+      );
+      const data = await response.json();
+      const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (aiText) {
+        return res.json({ reply: aiText });
+      }
+    } catch (err) {
+      console.error('Gemini API error, using fallback:', err.message);
+    }
   }
 
   const q = message.toLowerCase();
