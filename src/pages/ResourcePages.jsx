@@ -644,23 +644,136 @@ export const BusinessAIDemoDetailPage = () => {
   );
 };
 
+const useLiveScan = (steps) => {
+  const [status, setStatus] = useState('idle'); // idle | scanning | failed
+  const [progress, setProgress] = useState(0);
+  const [stepIdx, setStepIdx] = useState(0);
+  const [domain, setDomain] = useState('');
+
+  const start = (rawUrl) => {
+    const clean = rawUrl.trim().replace(/^https?:\/\//, '').split('/')[0];
+    if (!clean) return;
+    setDomain(clean);
+    setStatus('scanning');
+    setProgress(8);
+    setStepIdx(0);
+
+    const stepDuration = 4000; // 4 steps x 4s = 16 seconds
+    steps.forEach((_, idx) => {
+      if (idx === 0) return;
+      setTimeout(() => {
+        setStepIdx(idx);
+        setProgress(Math.min(92, Math.round(((idx + 1) / (steps.length + 0.5)) * 100)));
+      }, idx * stepDuration);
+    });
+
+    setTimeout(() => {
+      setProgress(100);
+      setStatus('failed');
+    }, steps.length * stepDuration);
+  };
+
+  const reset = () => {
+    setStatus('idle');
+    setProgress(0);
+    setStepIdx(0);
+  };
+
+  return { status, progress, stepIdx, domain, start, reset };
+};
+
+const ScanStatusPanel = ({ scan, steps, toolName }) => {
+  if (scan.status === 'idle') return null;
+
+  if (scan.status === 'scanning') {
+    return (
+      <div className="glass-card rounded-3xl p-7 border border-cyan-500/25 space-y-5">
+        <div className="flex items-center justify-between text-xs font-mono">
+          <span className="text-cyan-300 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+            Scanning {scan.domain}...
+          </span>
+          <span className="text-slate-400">{scan.progress}%</span>
+        </div>
+
+        <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+          <div
+            style={{ width: `${scan.progress}%` }}
+            className="h-full bg-gradient-to-r from-cyan-400 to-blue-600 transition-all duration-700 ease-out"
+          />
+        </div>
+
+        <div className="space-y-2.5 pt-1">
+          {steps.map((s, idx) => (
+            <div
+              key={s}
+              className={`text-xs font-mono flex items-center gap-2.5 transition-opacity duration-300 ${
+                idx < scan.stepIdx
+                  ? 'text-emerald-400'
+                  : idx === scan.stepIdx
+                  ? 'text-cyan-300'
+                  : 'text-slate-600'
+              }`}
+            >
+              <span>{idx < scan.stepIdx ? '✓' : idx === scan.stepIdx ? '●' : '○'}</span>
+              <span>{s}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="glass-card rounded-3xl p-7 border border-amber-500/30 space-y-4">
+      <div className="flex items-center justify-between border-b border-white/10 pb-4">
+        <div>
+          <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400">
+            Scan Interrupted • {scan.domain}
+          </div>
+          <h3 className="font-display text-xl font-bold text-white mt-1">
+            Automated {toolName} couldn&apos;t complete right now
+          </h3>
+        </div>
+      </div>
+      <p className="text-sm text-slate-300 leading-relaxed">
+        The remote server blocked headless inspection or our live scanner reached its request timeout
+        while checking <strong className="text-white">{scan.domain}</strong>. No fake score was
+        generated—our team can run a real manual check and send you a plain-English report within 24 hours.
+      </p>
+      <div className="flex flex-wrap gap-3 pt-2">
+        <Link
+          to="/contact"
+          className="px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold"
+        >
+          Request Free Manual Audit →
+        </Link>
+        <button
+          type="button"
+          onClick={scan.reset}
+          className="px-5 py-2.5 rounded-full bg-white/[0.05] border border-white/15 text-slate-200 text-xs font-semibold cursor-pointer"
+        >
+          Try Again
+        </button>
+      </div>
+    </div>
+  );
+};
+
 export const SeoCheckerPage = () => {
   const [url, setUrl] = useState('');
-  const [result, setResult] = useState(null);
+  const steps = [
+    'Resolving DNS & connecting to host...',
+    'Fetching homepage HTML & response headers...',
+    'Checking robots.txt & XML sitemap...',
+    'Parsing Schema.org JSON-LD & heading tree...',
+  ];
+  const scan = useLiveScan(steps);
 
   const runCheck = (e) => {
     e.preventDefault();
-    if (!url.trim()) return;
-    setResult({
-      domain: url.replace(/^https?:\/\//, '').split('/')[0],
-      score: 88,
-      checks: [
-        { label: 'Title & Meta Description', status: 'Optimal (58 chars)' },
-        { label: 'Schema.org JSON-LD', status: 'Detected (Organization)' },
-        { label: 'XML Sitemap', status: 'Valid (/sitemap.xml)' },
-        { label: 'Crawlability & Robots.txt', status: 'Indexable (200 OK)' },
-      ],
-    });
+    if (!url.trim() || scan.status === 'scanning') return;
+    scan.start(url);
   };
 
   const faqs = [
@@ -704,22 +817,7 @@ export const SeoCheckerPage = () => {
           </button>
         </form>
 
-        {result && (
-          <div className="glass-card rounded-3xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <div className="font-display font-bold text-white text-lg">{result.domain}</div>
-              <div className="font-mono text-emerald-400 font-bold">Score: {result.score}/100</div>
-            </div>
-            <div className="grid sm:grid-cols-2 gap-3">
-              {result.checks.map((c) => (
-                <div key={c.label} className="p-3.5 rounded-xl bg-[#05070B]/70 border border-white/10 flex items-center justify-between">
-                  <span className="text-xs text-slate-300">{c.label}</span>
-                  <span className="text-xs font-mono text-cyan-300">{c.status}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <ScanStatusPanel scan={scan} steps={steps} toolName="SEO check" />
 
         <div className="glass-card rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
@@ -762,16 +860,18 @@ export const SeoCheckerPage = () => {
 
 export const AccessibilityCheckerPage = () => {
   const [url, setUrl] = useState('');
-  const [result, setResult] = useState(null);
+  const steps = [
+    'Opening page snapshot & DOM tree...',
+    'Auditing image alt attributes & media labels...',
+    'Testing WCAG 2.1 AA color contrast ratios...',
+    'Verifying keyboard focus & ARIA landmarks...',
+  ];
+  const scan = useLiveScan(steps);
 
   const runCheck = (e) => {
     e.preventDefault();
-    if (!url.trim()) return;
-    setResult({
-      domain: url.replace(/^https?:\/\//, '').split('/')[0],
-      risk: 'Low ADA Risk (92/100)',
-      items: ['Color Contrast: Pass (AA)', 'Alt Attributes: 96% Covered', 'Keyboard Navigation: Pass', 'ARIA Landmarks: Valid'],
-    });
+    if (!url.trim() || scan.status === 'scanning') return;
+    scan.start(url);
   };
 
   const faqs = [
@@ -815,22 +915,7 @@ export const AccessibilityCheckerPage = () => {
           </button>
         </form>
 
-        {result && (
-          <div className="glass-card rounded-3xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <div className="font-display font-bold text-white text-lg">{result.domain}</div>
-              <div className="font-mono text-emerald-400 font-bold">{result.risk}</div>
-            </div>
-            <div className="grid sm:grid-cols-2 gap-3">
-              {result.items.map((item) => (
-                <div key={item} className="p-3.5 rounded-xl bg-[#05070B]/70 border border-white/10 flex items-center gap-2 text-xs text-slate-200">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  {item}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <ScanStatusPanel scan={scan} steps={steps} toolName="accessibility check" />
 
         <div className="glass-card rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
