@@ -75,24 +75,18 @@ export const Navbar = () => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'bg-[#090B10]/85 backdrop-blur-xl border-b border-white/10 py-3 shadow-lg shadow-black/40'
-          : 'bg-transparent py-5'
-      }`}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
+        ? 'bg-[#090B10]/85 backdrop-blur-xl border-b border-white/10 py-3 shadow-lg shadow-black/40'
+        : 'bg-transparent py-5'
+        }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 group">
           <BrandLogo className="w-11 h-8 group-hover:scale-105 transition-transform" />
-          <div className="leading-tight">
-            <span className="font-display font-bold text-white tracking-tight text-base block">
-              Avinash Gour
-            </span>
-            <span className="text-[11px] font-mono text-cyan-400/90 tracking-wider uppercase block">
-              Infotive Solutions
-            </span>
-          </div>
+          <span className="font-display font-bold text-white tracking-tight text-lg">
+            Avinash Gour
+          </span>
         </Link>
 
         {/* Desktop Nav */}
@@ -103,10 +97,9 @@ export const Navbar = () => {
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 font-medium ${
-                  isActive
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                    : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
+                `px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 font-medium ${isActive
+                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                  : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
                 }`
               }
             >
@@ -172,10 +165,9 @@ export const Navbar = () => {
           <NavLink
             to="/contact"
             className={({ isActive }) =>
-              `px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 font-medium ${
-                isActive
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
+              `px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 font-medium ${isActive
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
               }`
             }
           >
@@ -214,10 +206,9 @@ export const Navbar = () => {
               end={item.to === '/'}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `block px-4 py-2.5 rounded-lg text-sm font-medium ${
-                  isActive
-                    ? 'bg-cyan-500/15 text-cyan-300'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5'
+                `block px-4 py-2.5 rounded-lg text-sm font-medium ${isActive
+                  ? 'bg-cyan-500/15 text-cyan-300'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
                 }`
               }
             >

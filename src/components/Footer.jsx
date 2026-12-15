@@ -12,14 +12,9 @@ export const Footer = () => {
           <div className="lg:col-span-4 space-y-4">
             <Link to="/" className="flex items-center gap-2.5">
               <BrandLogo className="w-11 h-8" />
-              <div>
-                <span className="font-display font-bold text-white text-base block">
-                  Avinash Gour
-                </span>
-                <span className="text-[11px] font-mono text-cyan-400 tracking-wider uppercase block">
-                  Infotive Solutions
-                </span>
-              </div>
+              <span className="font-display font-bold text-white text-lg">
+                Avinash Gour
+              </span>
             </Link>
             <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
               Architecting autonomous AI systems, high-converting websites, digital marketing
