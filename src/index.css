@@ -180,6 +180,57 @@ a[class*="from-cyan-400"]:active {
   transform: scale(0.97);
 }
 
+/* Smooth cascade entrance for top-level blocks inside every page */
+@keyframes fadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter h1 {
+  animation: fadeRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+
+.animate-page-enter h1 + p {
+  animation: fadeRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.animate-page-enter main section,
+.animate-page-enter .glass-card {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.35s ease,
+              box-shadow 0.35s ease;
+}
+
+/* Smooth animated underline glow on text links inside main */
+main a.hover\:underline {
+  text-decoration: none;
+  position: relative;
+}
+
+main a.hover\:underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+main a.hover\:underline:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
