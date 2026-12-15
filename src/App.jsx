@@ -21,6 +21,32 @@ import {
   AccessibilityCheckerPage,
 } from './pages/ResourcePages';
 
+function ScrollProgressBar() {
+  const barRef = useRef(null);
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - doc.clientHeight;
+      const pct = total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0;
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${pct})`;
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return (
+    <div className="fixed top-0 left-0 right-0 z-[60] h-[2px] bg-transparent pointer-events-none">
+      <div
+        ref={barRef}
+        style={{ transform: 'scaleX(0)' }}
+        className="h-full w-full origin-left bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 shadow-[0_0_10px_rgba(34,211,238,0.6)] will-change-transform"
+      />
+    </div>
+  );
+}
+
 function ScrollToTop({ lenisRef }) {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -93,12 +119,13 @@ export function App() {
 
   return (
     <BrowserRouter>
+      <ScrollProgressBar />
       <ScrollToTop lenisRef={lenisRef} />
       <div className="min-h-screen bg-obsidian-base text-slate-100 selection:bg-cyan-500/30 relative overflow-x-hidden flex flex-col">
-        {/* Whisper-soft ambient aurora layers + gentle cursor-following glow */}
+        {/* Whisper-soft animated ambient aurora layers + gentle cursor-following glow */}
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-          <div className="absolute -top-[15%] -left-[10%] w-[55vw] h-[55vw] rounded-full bg-cyan-500/[0.03] blur-[150px]" />
-          <div className="absolute top-[35%] -right-[15%] w-[50vw] h-[50vw] rounded-full bg-indigo-600/[0.04] blur-[160px]" />
+          <div className="absolute -top-[15%] -left-[10%] w-[55vw] h-[55vw] rounded-full bg-cyan-500/[0.03] blur-[150px] animate-aurora" />
+          <div className="absolute top-[35%] -right-[15%] w-[50vw] h-[50vw] rounded-full bg-indigo-600/[0.04] blur-[160px] animate-aurora [animation-delay:-9s]" />
           <div
             ref={cursorGlowRef}
             className="hidden md:block w-[480px] h-[480px] rounded-full bg-cyan-400/[0.045] blur-[120px] transition-transform duration-300 ease-out will-change-transform"
