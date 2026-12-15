@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, ArrowUpRight, Mail, MapPin } from 'lucide-react';
+import { ArrowUpRight, Mail, MapPin } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
 export const Footer = () => {
   return (
@@ -10,9 +11,7 @@ export const Footer = () => {
           {/* Brand */}
           <div className="lg:col-span-4 space-y-4">
             <Link to="/" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center shadow-md shadow-cyan-500/20">
-                <Sparkles className="w-4 h-4 text-white" />
-              </div>
+              <BrandLogo className="w-11 h-8" />
               <div>
                 <span className="font-display font-bold text-white text-base block">
                   Avinash Gour
