@@ -180,41 +180,6 @@ a[class*="from-cyan-400"]:active {
   transform: scale(0.97);
 }
 
-/* Smooth horizontal slide-in from left (subtle & crisp) */
-@keyframes textSlideInLeft {
-  0% {
-    opacity: 0;
-    transform: translateX(-24px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.animate-page-enter h1 {
-  animation: textSlideInLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
-}
-
-.animate-page-enter h1 + p {
-  animation: textSlideInLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
-}
-
-.animate-page-enter h2 {
-  animation: textSlideInLeft 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
-}
-
-/* Subtle live gradient shimmer on highlighted hero words */
-@keyframes gradientShimmer {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-
-.animate-page-enter h1 span[class*="bg-clip-text"] {
-  background-size: 200% auto;
-  animation: gradientShimmer 5s ease-in-out infinite;
-}
-
 .animate-page-enter main section,
 .animate-page-enter .glass-card {
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
