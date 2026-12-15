@@ -135,13 +135,22 @@ export function App() {
       <ScrollProgressBar />
       <ScrollToTop lenisRef={lenisRef} />
       <div className="min-h-screen bg-obsidian-base text-slate-100 selection:bg-cyan-500/30 relative overflow-x-hidden flex flex-col">
-        {/* Whisper-soft animated ambient aurora layers + gentle cursor-following glow */}
+        {/* Zero-lag radial-gradient ambient glows + gentle cursor glow (no heavy CSS blur filters) */}
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-          <div className="absolute -top-[15%] -left-[10%] w-[55vw] h-[55vw] rounded-full bg-cyan-500/[0.03] blur-[150px] animate-aurora" />
-          <div className="absolute top-[35%] -right-[15%] w-[50vw] h-[50vw] rounded-full bg-indigo-600/[0.04] blur-[160px] animate-aurora [animation-delay:-9s]" />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(45vw 45vw at 12% 10%, rgba(6, 182, 212, 0.045), transparent 70%), radial-gradient(45vw 45vw at 90% 45%, rgba(79, 70, 229, 0.05), transparent 70%)',
+            }}
+          />
           <div
             ref={cursorGlowRef}
-            className="hidden md:block w-[480px] h-[480px] rounded-full bg-cyan-400/[0.045] blur-[120px] transition-transform duration-300 ease-out will-change-transform"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(34, 211, 238, 0.055) 0%, transparent 65%)',
+            }}
+            className="hidden md:block w-[460px] h-[460px] rounded-full will-change-transform"
           />
         </div>
 
