@@ -47,27 +47,27 @@ export const UseCasesPage = () => {
       heading: 'AI & Automation',
       sub: 'Autonomous workflows that eliminate manual handoffs across your CRM and operations.',
       cards: [
-        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'B2B SaaS', title: 'Autonomous Inbound & CRM Engine', desc: 'Qualifies leads in 4 seconds, enriches data, and syncs HubSpot + Slack.', metric: '140+ hrs/mo saved' },
-        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'Real Estate', title: '24/7 Property & Booking Concierge', desc: 'Answers buyer questions, shares walkthroughs, and books site visits.', metric: '85% fewer missed leads' },
-        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'Agencies', title: 'Client Onboarding & Reporting Bot', desc: 'Auto-creates Notion boards, Slack channels, and weekly ROI reports.', metric: '3x faster onboarding' },
+        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'AI Automation', title: 'n8n & Make Lead-to-CRM Pipeline', desc: 'Automatically captures website & ad leads, enriches data, and syncs HubSpot + Slack in seconds.', metric: '140+ hrs/mo saved' },
+        { img: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&q=80', tag: 'AI Chatbot', title: '24/7 Website & WhatsApp AI Agent', desc: 'Answers client questions, qualifies budgets, and books strategy calls directly on your calendar.', metric: '85% faster response' },
+        { img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&q=80', tag: 'Operations', title: 'Automated Client Onboarding & Reporting', desc: 'Auto-generates Notion workspaces, Slack channels, and weekly ROI reports for agencies.', metric: '3x faster onboarding' },
       ],
     },
     {
       heading: 'Website Development',
       sub: 'High-converting Webflow, React, and MERN websites wired directly to AI & automation.',
       cards: [
-        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'FinTech', title: 'Webflow + RAG Knowledge Assistant', desc: 'Interactive Webflow site with an embedded AI trained on 500+ docs.', metric: '+210% Demo Bookings' },
-        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'EdTech', title: 'Code of School Learning Portal', desc: 'Fast MERN platform with automated student enrollment & progress tracking.', metric: '1,500+ Learners' },
-        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'Startups', title: 'Launch-Ready SaaS Marketing Site', desc: 'Sub-second load speed, SEO schema, and automated Cal.com booking.', metric: '3.4x Conversion Lift' },
+        { img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80', tag: 'Webflow + AI', title: 'High-Converting Business & Agency Websites', desc: 'Custom-designed Webflow sites with smooth animations, SEO schema, and embedded AI advisors.', metric: '+210% Demo Bookings' },
+        { img: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80', tag: 'MERN Stack', title: 'Custom Web Apps & Admin Dashboards', desc: 'Full-stack MongoDB, Express, React & Node.js portals for managing leads, clients, and workflows.', metric: '99.9% Uptime' },
+        { img: 'https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80', tag: 'Landing Pages', title: 'Conversion-Focused SaaS & Product Pages', desc: 'Sub-second load speed, interactive ROI calculators, and automated Cal.com booking.', metric: '3.4x Conversion Lift' },
       ],
     },
     {
       heading: 'Digital Marketing & Video Production',
       sub: 'Scroll-stopping brand films, reels, and performance ad funnels that scale revenue.',
       cards: [
-        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'D2C Brands', title: 'Short-Form Reels + Meta Ads Funnel', desc: 'High-retention video creatives paired with automated retargeting.', metric: '3.5x Ad ROAS' },
-        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'B2B Founders', title: 'Executive Personal Brand Engine', desc: 'Studio-grade video production + automated LinkedIn & YouTube distribution.', metric: '500K+ Organic Views' },
-        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'E-Commerce', title: 'Product Launch Video + Landing Page', desc: 'Motion graphics, 3D product visuals, and conversion-focused checkout.', metric: '+68% Launch Revenue' },
+        { img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80', tag: 'Digital Marketing', title: 'Meta & Google Performance Ads + Funnels', desc: 'Data-driven ad campaigns paired with automated email/WhatsApp retargeting to maximize ROAS.', metric: '3.5x Ad ROAS' },
+        { img: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=800&q=80', tag: 'Video Production', title: 'Brand Films, Reels & Founder Content', desc: 'Studio-grade shooting, editing, and motion graphics crafted for Instagram, YouTube & LinkedIn.', metric: '500K+ Organic Views' },
+        { img: 'https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=800&q=80', tag: 'Growth + Media', title: 'Product Launch Video + Ad Creatives', desc: 'High-retention ad creatives and explainer videos built to convert cold traffic into booked calls.', metric: '+68% Launch Revenue' },
       ],
     },
   ];
