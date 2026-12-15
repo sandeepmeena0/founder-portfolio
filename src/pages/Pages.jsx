@@ -88,39 +88,41 @@ export const HomePage = () => (
 
 export const AboutPage = () => (
   <div className="pt-32 pb-24">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-24">
+      {/* Editorial Hero */}
       <div className="grid lg:grid-cols-12 gap-12 items-center">
         <div className="lg:col-span-7 space-y-6">
-          <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+          <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
             About The Founder &amp; Team
           </span>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold text-white leading-tight">
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-white leading-[1.06]">
             Building the AI-First Operating System for Modern Businesses.
           </h1>
-          <p className="text-slate-300 leading-relaxed text-base">
-            I&apos;m <strong>{FOUNDER_INFO.name}</strong>, Founder &amp; CEO of{' '}
-            <strong>Infotive Solutions</strong> and Founder &amp; Managing Director of{' '}
-            <strong>Code of School</strong>. Alongside my specialized team of AI Engineers,
-            Automation Architects, Web Developers, Digital Marketers, and Video Creators, we help
-            ambitious brands scale faster with autonomous systems.
+          <p className="text-slate-300 leading-relaxed text-base sm:text-lg max-w-2xl">
+            I&apos;m <strong className="text-white">{FOUNDER_INFO.name}</strong>, Founder &amp; CEO of{' '}
+            <strong className="text-white">Infotive Solutions</strong> and Founder &amp; Managing Director of{' '}
+            <strong className="text-white">Code of School</strong>. Alongside my specialized team of AI
+            Engineers, Automation Architects, Web Developers, Digital Marketers, and Video Creators,
+            we help ambitious brands turn messy manual work into calm, autonomous systems.
           </p>
-          <div className="grid sm:grid-cols-2 gap-4 pt-2">
-            <div className="glass-card rounded-2xl p-5">
-              <Users className="w-5 h-5 text-cyan-400 mb-2" />
-              <div className="font-display font-bold text-white text-lg">Infotive Solutions</div>
-              <p className="text-xs text-slate-400 mt-1">
-                Full-stack AI Automation, Web Development, Digital Marketing &amp; Video Production agency.
-              </p>
+
+          {/* Clean inline stats (no card boxes) */}
+          <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/10 max-w-lg">
+            <div>
+              <div className="font-display text-3xl font-bold text-white">40+</div>
+              <div className="text-xs font-mono text-slate-400 mt-1">Systems Shipped</div>
             </div>
-            <div className="glass-card rounded-2xl p-5">
-              <Cpu className="w-5 h-5 text-indigo-400 mb-2" />
-              <div className="font-display font-bold text-white text-lg">Code of School</div>
-              <p className="text-xs text-slate-400 mt-1">
-                1,500+ learners mastering practical AI, Automation, and modern software engineering.
-              </p>
+            <div>
+              <div className="font-display text-3xl font-bold text-cyan-400">1,500+</div>
+              <div className="text-xs font-mono text-slate-400 mt-1">Code of School Learners</div>
+            </div>
+            <div>
+              <div className="font-display text-3xl font-bold text-white">11</div>
+              <div className="text-xs font-mono text-slate-400 mt-1">Countries Served</div>
             </div>
           </div>
         </div>
+
         <div className="lg:col-span-5">
           <div className="glass-card rounded-3xl p-3 max-w-sm mx-auto">
             <img
@@ -132,74 +134,97 @@ export const AboutPage = () => (
         </div>
       </div>
 
-      {/* Founder Journey Timeline */}
-      <div className="pt-12 border-t border-white/10">
-        <h2 className="font-display text-2xl font-bold text-white mb-6">Founder Journey</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* Editorial Pull Quote (no box card) */}
+      <div className="border-l-2 border-cyan-400 pl-6 sm:pl-10 py-2 max-w-4xl">
+        <p className="font-display text-2xl sm:text-3xl font-medium text-slate-100 leading-snug">
+          “Technology should remove friction, not add another dashboard your team has to babysit.
+          Every system we ship is built to run quietly, reliably, and measurably.”
+        </p>
+        <div className="text-xs font-mono text-cyan-400 uppercase tracking-widest mt-4">
+          — Avinash Gour, Founder &amp; CEO
+        </div>
+      </div>
+
+      {/* Open-Typography Founder Journey (clean ruled rows, no cards) */}
+      <div className="space-y-8">
+        <div>
+          <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">Milestones</span>
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-2">
+            Founder Journey
+          </h2>
+        </div>
+        <div className="divide-y divide-white/10 border-t border-b border-white/10">
           {[
-            { year: '2021', title: 'Started Web & Tech', desc: 'Built custom websites and digital products for early-stage startups.' },
-            { year: '2023', title: 'Founded Infotive Solutions', desc: 'Expanded into full-stack Website Development, Digital Marketing & Video Production.' },
-            { year: '2024', title: 'Launched Code of School', desc: 'Empowered 1,500+ students with practical AI, Automation & coding skills.' },
-            { year: '2026', title: 'Autonomous AI Systems', desc: '40+ enterprise AI agents & automation pipelines deployed across 6+ countries.' },
+            { year: '2021', title: 'Started in Web & Product Engineering', desc: 'Built custom websites, landing pages, and digital products for early-stage startups seeking clean UX and fast load times.' },
+            { year: '2023', title: 'Founded Infotive Solutions', desc: 'Brought AI Automation, Website Development, Digital Marketing, and Video Production together under one unified agency roof.' },
+            { year: '2024', title: 'Launched Code of School', desc: 'Created an EdTech ecosystem empowering 1,500+ learners with practical AI, Automation, and modern software skills.' },
+            { year: '2026', title: 'Autonomous AI Systems Globally', desc: '40+ enterprise AI agents, n8n/Make pipelines, and growth ecosystems deployed across India, USA, UK, UAE, Singapore, Australia & more.' },
           ].map((item) => (
-            <div key={item.year} className="glass-card rounded-2xl p-5">
-              <span className="text-xs font-mono text-cyan-400 font-bold">{item.year}</span>
-              <h3 className="font-display font-bold text-white text-lg mt-1">{item.title}</h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{item.desc}</p>
+            <div key={item.year} className="py-7 grid sm:grid-cols-12 gap-4 items-baseline">
+              <div className="sm:col-span-2 font-mono text-sm font-bold text-cyan-400">{item.year}</div>
+              <h3 className="sm:col-span-4 font-display text-xl font-bold text-white">{item.title}</h3>
+              <p className="sm:col-span-6 text-sm text-slate-400 leading-relaxed">{item.desc}</p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Specialized Team & Core Values */}
-      <div className="pt-12 border-t border-white/10 space-y-8">
-        <div>
-          <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">The Team Behind the Systems</span>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
+      {/* Open-Typography Team & Operating Principles (hairlines, no boxes) */}
+      <div className="grid lg:grid-cols-12 gap-14 items-start">
+        <div className="lg:col-span-5 space-y-4">
+          <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
+            The Team Behind the Systems
+          </span>
+          <h2 className="font-display text-3xl font-bold text-white leading-tight">
             One Unified, Cross-Functional Team
           </h2>
+          <p className="text-sm text-slate-400 leading-relaxed">
+            Instead of forcing you to juggle four disconnected freelancers, Infotive Solutions puts
+            engineering, automation, performance marketing, and video production in the same room.
+          </p>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+
+        <div className="lg:col-span-7 divide-y divide-white/10 border-t border-white/10">
           {[
-            { role: 'AI Engineers', focus: 'RAG pipelines, tool-calling agents, prompt guardrails & evals.' },
+            { role: 'AI Engineers', focus: 'RAG pipelines, tool-calling agents, prompt guardrails & real-time evals.' },
             { role: 'Automation Architects', focus: 'Fault-tolerant n8n, Make, Zapier & custom API orchestration.' },
             { role: 'Web Developers', focus: 'Sub-second Webflow, React, Vite & MERN stack applications.' },
             { role: 'Growth Marketers', focus: 'Meta CAPI, Google Ads, technical SEO & conversion funnels.' },
             { role: 'Video Production', focus: 'Scripting, studio shoots, Reels, motion graphics & ad edits.' },
           ].map((member) => (
-            <div key={member.role} className="glass-card rounded-2xl p-5">
+            <div key={member.role} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <h3 className="font-display font-bold text-white text-base">{member.role}</h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{member.focus}</p>
+              <p className="text-xs text-slate-400 sm:text-right max-w-sm">{member.focus}</p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Operating Principles */}
-      <div className="pt-12 border-t border-white/10">
-        <h2 className="font-display text-2xl font-bold text-white mb-6">Core Operating Principles</h2>
-        <div className="grid md:grid-cols-4 gap-5">
+      {/* Core Operating Principles (thin top hairlines, zero card clutter) */}
+      <div className="space-y-8">
+        <h2 className="font-display text-3xl font-bold text-white">Core Operating Principles</h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {[
             { num: '01', title: 'Systems Over Hacks', desc: 'We build documented, monitored infrastructure—never fragile one-off scripts.' },
             { num: '02', title: 'Measurable ROI First', desc: 'Every workflow is tied to real hours saved, faster response, or revenue lift.' },
-            { num: '03', title: 'Human-in-the-Loop', desc: 'AI moves the request fast; your rules and team stay in full control of decisions.' },
+            { num: '03', title: 'Human-in-the-Loop', desc: 'AI moves the request fast; your rules and team stay in full control.' },
             { num: '04', title: '100% Ownership', desc: 'You own your codebase, automations, ad accounts, and creative assets completely.' },
           ].map((p) => (
-            <div key={p.num} className="glass-card rounded-2xl p-5">
+            <div key={p.num} className="pt-5 border-t border-white/15">
               <span className="text-xs font-mono text-cyan-400">{p.num}</span>
-              <h3 className="font-display font-bold text-white text-base mt-1">{p.title}</h3>
+              <h3 className="font-display font-bold text-white text-lg mt-2">{p.title}</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">{p.desc}</p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Ventures */}
+      {/* Ventures (cards reserved here so they pop!) */}
       <div className="pt-12 border-t border-white/10">
-        <h2 className="font-display text-2xl font-bold text-white mb-6">Ventures &amp; Leadership</h2>
+        <h2 className="font-display text-3xl font-bold text-white mb-6">Ventures &amp; Leadership</h2>
         <div className="grid md:grid-cols-3 gap-6">
           {VENTURES.map((v) => (
-            <div key={v.name} className="glass-card rounded-2xl p-6">
+            <div key={v.name} className="glass-card glass-card-hover rounded-2xl p-6">
               <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
                 {v.badge}
               </span>
