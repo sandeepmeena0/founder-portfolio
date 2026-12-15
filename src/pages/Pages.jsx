@@ -245,84 +245,178 @@ export const AboutPage = () => (
 export const ExpertisePage = () => {
   const pillars = [
     {
+      num: '01',
       icon: Bot,
       title: 'AI & Automation',
       desc: 'We build production-grade AI agents (RAG chatbots, Voice-to-CRM, WhatsApp bots) and fault-tolerant n8n/Make pipelines with error-retry, logging, and human-in-the-loop approvals.',
-      tools: ['OpenAI / Gemini', 'n8n & Make', 'Custom RAG + Vector DB', 'Python & Node APIs', 'WhatsApp & CRM Sync'],
+      deliverables: [
+        'Custom RAG Chatbots trained on your docs',
+        'n8n & Make CRM / Slack orchestration',
+        'WhatsApp & Web 24/7 lead qualification',
+        'Voice-to-CRM & automated reporting',
+      ],
+      tools: ['OpenAI / Gemini', 'n8n & Make', 'Vector DB (RAG)', 'Python & Node APIs', 'WhatsApp Cloud'],
     },
     {
+      num: '02',
       icon: Globe,
       title: 'Website Development',
       desc: 'Sub-second Webflow, React, and MERN stack websites engineered for conversion—complete with Schema.org JSON-LD, Lenis smooth scroll, and live API/AI integrations.',
-      tools: ['Webflow + CMS', 'React / MERN Stack', 'Tailwind CSS', 'Technical SEO & Schema', 'Core Web Vitals <1s'],
+      deliverables: [
+        'Custom Webflow CMS & animated UI',
+        'Full-stack React / MERN web apps',
+        'Admin dashboards & client portals',
+        'Technical SEO & Core Web Vitals (<1s)',
+      ],
+      tools: ['Webflow + CMS', 'React / Vite', 'MongoDB & Express', 'Tailwind CSS', 'JSON-LD Schema'],
     },
     {
+      num: '03',
       icon: Megaphone,
       title: 'Digital Marketing',
       desc: 'Full-funnel performance marketing combining Meta Conversions API (CAPI), Google Search/YouTube Ads, technical SEO, and automated WhatsApp/email nurture sequences.',
-      tools: ['Meta CAPI & Pixel', 'Google & YouTube Ads', 'Technical SEO', 'Automated Retargeting', 'CRO & ROAS Tracking'],
+      deliverables: [
+        'Meta & Google performance ad campaigns',
+        'Server-side CAPI & GA4 attribution',
+        'Automated email & WhatsApp retargeting',
+        'Conversion rate optimization & weekly KPIs',
+      ],
+      tools: ['Meta CAPI & Pixel', 'Google Ads', 'Technical SEO', 'Looker Studio', 'CRM Funnels'],
     },
     {
+      num: '04',
       icon: Video,
       title: 'Video Production',
       desc: 'End-to-end video production from 3-second hook scripting and studio shoots to high-retention Reels, brand films, and motion graphics built to convert cold traffic.',
-      tools: ['3-Sec Hook Scripting', 'Brand Films', 'Short-Form Reels', 'Motion Graphics', 'Ad Creative Testing'],
+      deliverables: [
+        'Flagship brand films & founder stories',
+        'Monthly Reels, Shorts & LinkedIn clips',
+        'Motion graphics & UI product explainers',
+        '3-second hook variations for paid ads',
+      ],
+      tools: ['Premiere Pro', 'After Effects', 'DaVinci Resolve', 'Hook Scripting', 'Sound Design'],
     },
   ];
 
   return (
     <div className="pt-32 pb-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl mb-12">
-          <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
+        {/* Editorial Header */}
+        <div className="max-w-3xl space-y-5">
+          <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
             What We Do Best
           </span>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold text-white mt-2">
-            Core Expertise
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-white leading-[1.06]">
+            Four integrated capabilities under one roof.
           </h1>
-          <p className="text-slate-400 mt-3 text-base">
-            Four integrated capabilities under one roof at Infotive Solutions.
+          <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
+            Most agencies split technology, marketing, and creative into disconnected silos.
+            Infotive Solutions unites <strong className="text-white">AI Automation</strong>,{' '}
+            <strong className="text-white">Website Development</strong>,{' '}
+            <strong className="text-white">Digital Marketing</strong>, and{' '}
+            <strong className="text-white">Video Production</strong> into one cohesive growth engine.
           </p>
+          <div className="flex flex-wrap gap-8 pt-4 border-t border-white/10 text-xs font-mono text-slate-400">
+            <div><span className="text-white font-bold text-lg font-display block">4</span>Core Pillars</div>
+            <div><span className="text-cyan-400 font-bold text-lg font-display block">14 Days</span>Avg. Sprint Delivery</div>
+            <div><span className="text-white font-bold text-lg font-display block">100%</span>Client Ownership</div>
+          </div>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        {/* Clean Ruled Service Breakdown (no boxy clutter) */}
+        <div className="divide-y divide-white/10 border-t border-b border-white/10">
           {pillars.map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.title} className="glass-card glass-card-hover rounded-3xl p-8">
-                <Icon className="w-8 h-8 text-cyan-400 mb-4" />
-                <h2 className="font-display text-2xl font-bold text-white">{item.title}</h2>
-                <p className="text-sm text-slate-300 mt-2 leading-relaxed">{item.desc}</p>
-                <div className="flex flex-wrap gap-2 mt-5 pt-5 border-t border-white/10">
-                  {item.tools.map((t) => (
-                    <span
-                      key={t}
-                      className="text-xs font-mono px-3 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-cyan-200"
-                    >
-                      {t}
-                    </span>
-                  ))}
+              <div key={item.title} className="py-12 grid lg:grid-cols-12 gap-8 items-start">
+                <div className="lg:col-span-5 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-mono text-cyan-400 font-bold">{item.num}</span>
+                    <Icon className="w-5 h-5 text-cyan-400" />
+                  </div>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                    {item.title}
+                  </h2>
+                  <p className="text-sm text-slate-400 leading-relaxed">{item.desc}</p>
+                  <div className="flex flex-wrap gap-1.5 pt-2">
+                    {item.tools.map((t) => (
+                      <span
+                        key={t}
+                        className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-cyan-200"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-7 lg:pl-8 space-y-4">
+                  <div className="text-[11px] font-mono uppercase tracking-widest text-slate-400">
+                    Key Deliverables
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {item.deliverables.map((d) => (
+                      <div key={d} className="flex items-start gap-2.5 text-sm text-slate-200">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <span>{d}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="pt-3 flex flex-wrap gap-4">
+                    <Link to="/use-cases" className="text-xs font-semibold text-cyan-300 hover:underline">
+                      Explore {item.title} use cases →
+                    </Link>
+                    <Link to="/contact" className="text-xs font-semibold text-slate-300 hover:text-white">
+                      Request scope →
+                    </Link>
+                  </div>
                 </div>
               </div>
             );
           })}
         </div>
-      </div>
-      {/* Frequently Asked Questions */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
-        <h2 className="font-display text-2xl font-bold text-white mb-6">Frequently Asked Questions</h2>
-        <div className="grid md:grid-cols-2 gap-5">
-          {[
-            { q: 'How fast can you launch an AI Automation system?', a: 'Most custom AI agents and n8n/Make pipelines go live within 2–3 weeks.' },
-            { q: 'Do you handle both Website Development and Marketing?', a: 'Yes! Infotive Solutions provides end-to-end Webflow/MERN sites, Digital Marketing, and Video Production.' },
-            { q: 'Do you work with international clients?', a: 'Yes, we serve clients across USA, UK, UAE, Singapore, Australia, Canada, Germany, Switzerland, Japan & Saudi Arabia.' },
-            { q: 'Can we start with a small pilot project?', a: 'Absolutely. We begin with a focused Understand → Plan sprint before scaling.' },
-          ].map((faq) => (
-            <div key={faq.q} className="glass-card rounded-2xl p-5">
-              <h3 className="font-display font-semibold text-white text-base">{faq.q}</h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{faq.a}</p>
+
+        {/* Comparison: Traditional Agency vs Infotive AI-First */}
+        <div className="space-y-6">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            Why Founders Choose Infotive Solutions
+          </h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="pt-5 border-t border-white/15">
+              <div className="text-xs font-mono uppercase text-slate-400 mb-3">Traditional Agencies</div>
+              <ul className="space-y-2.5 text-sm text-slate-400">
+                <li>• Separate vendors for Website, Ads, Video &amp; Automation</li>
+                <li>• Static websites with slow manual email follow-ups</li>
+                <li>• 8–12 week timelines with vague deliverables</li>
+              </ul>
             </div>
-          ))}
+            <div className="pt-5 border-t border-cyan-400/50">
+              <div className="text-xs font-mono uppercase text-cyan-400 mb-3">Infotive Solutions (AI-First)</div>
+              <ul className="space-y-2.5 text-sm text-slate-200">
+                <li>• Unified team: AI Automation + Web + Marketing + Video</li>
+                <li>• Every website wired to live AI agents &amp; CRM pipelines</li>
+                <li>• 14-day rapid sprints with measurable ROI &amp; full ownership</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* CTA Banner */}
+        <div className="glass-card rounded-3xl p-8 sm:p-10 border border-cyan-500/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div>
+            <h3 className="font-display text-2xl font-bold text-white">
+              Ready to build your AI-first growth engine?
+            </h3>
+            <p className="text-sm text-slate-400 mt-1">
+              Share your goals with Avinash Gour &amp; our team for a custom 14-day roadmap.
+            </p>
+          </div>
+          <Link
+            to="/contact"
+            className="shrink-0 px-7 py-3.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-sm font-semibold transition-all"
+          >
+            Book Strategy Call →
+          </Link>
         </div>
       </div>
     </div>
