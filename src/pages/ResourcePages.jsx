@@ -69,6 +69,18 @@ export const UseCasesPage = () => {
             </div>
           ))}
         </div>
+        <div className="mt-16 pt-12 border-t border-white/10 grid md:grid-cols-3 gap-6">
+          {[
+            { title: '1. Audit & Bottleneck Mapping', desc: 'We identify repetitive manual tasks, slow lead handoffs, and conversion leaks across your website and CRM.' },
+            { title: '2. AI + Web + Media Integration', desc: 'Our team connects custom AI agents, n8n workflows, Webflow/MERN pages, and high-converting video creatives.' },
+            { title: '3. Autonomous Growth Loop', desc: 'Your business runs 24/7 with automated lead capture, instant qualification, and real-time analytics.' },
+          ].map((step) => (
+            <div key={step.title} className="glass-card rounded-2xl p-6">
+              <h3 className="font-display font-bold text-white text-lg">{step.title}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{step.desc}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -122,6 +134,18 @@ export const BusinessAIDemosPage = () => {
             <div className="text-xs font-mono text-cyan-300 mb-1">Autonomous AI Action</div>
             <div className="text-slate-100">{demos[active].output}</div>
           </div>
+        </div>
+        <div className="mt-16 pt-12 border-t border-white/10 grid md:grid-cols-3 gap-6">
+          {[
+            { title: '1. Audit & Bottleneck Mapping', desc: 'We identify repetitive manual tasks, slow lead handoffs, and conversion leaks across your website and CRM.' },
+            { title: '2. AI + Web + Media Integration', desc: 'Our team connects custom AI agents, n8n workflows, Webflow/MERN pages, and high-converting video creatives.' },
+            { title: '3. Autonomous Growth Loop', desc: 'Your business runs 24/7 with automated lead capture, instant qualification, and real-time analytics.' },
+          ].map((step) => (
+            <div key={step.title} className="glass-card rounded-2xl p-6">
+              <h3 className="font-display font-bold text-white text-lg">{step.title}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{step.desc}</p>
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -188,6 +212,18 @@ export const SeoCheckerPage = () => {
             </div>
           </div>
         )}
+        <div className="mt-16 pt-12 border-t border-white/10 grid md:grid-cols-3 gap-6">
+          {[
+            { title: '1. Audit & Bottleneck Mapping', desc: 'We identify repetitive manual tasks, slow lead handoffs, and conversion leaks across your website and CRM.' },
+            { title: '2. AI + Web + Media Integration', desc: 'Our team connects custom AI agents, n8n workflows, Webflow/MERN pages, and high-converting video creatives.' },
+            { title: '3. Autonomous Growth Loop', desc: 'Your business runs 24/7 with automated lead capture, instant qualification, and real-time analytics.' },
+          ].map((step) => (
+            <div key={step.title} className="glass-card rounded-2xl p-6">
+              <h3 className="font-display font-bold text-white text-lg">{step.title}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{step.desc}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -248,6 +284,18 @@ export const AccessibilityCheckerPage = () => {
             </div>
           </div>
         )}
+        <div className="mt-16 pt-12 border-t border-white/10 grid md:grid-cols-3 gap-6">
+          {[
+            { title: '1. Audit & Bottleneck Mapping', desc: 'We identify repetitive manual tasks, slow lead handoffs, and conversion leaks across your website and CRM.' },
+            { title: '2. AI + Web + Media Integration', desc: 'Our team connects custom AI agents, n8n workflows, Webflow/MERN pages, and high-converting video creatives.' },
+            { title: '3. Autonomous Growth Loop', desc: 'Your business runs 24/7 with automated lead capture, instant qualification, and real-time analytics.' },
+          ].map((step) => (
+            <div key={step.title} className="glass-card rounded-2xl p-6">
+              <h3 className="font-display font-bold text-white text-lg">{step.title}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{step.desc}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -309,6 +357,18 @@ export const WhoHostsPage = () => {
             </div>
           </div>
         )}
+        <div className="mt-16 pt-12 border-t border-white/10 grid md:grid-cols-3 gap-6">
+          {[
+            { title: '1. Audit & Bottleneck Mapping', desc: 'We identify repetitive manual tasks, slow lead handoffs, and conversion leaks across your website and CRM.' },
+            { title: '2. AI + Web + Media Integration', desc: 'Our team connects custom AI agents, n8n workflows, Webflow/MERN pages, and high-converting video creatives.' },
+            { title: '3. Autonomous Growth Loop', desc: 'Your business runs 24/7 with automated lead capture, instant qualification, and real-time analytics.' },
+          ].map((step) => (
+            <div key={step.title} className="glass-card rounded-2xl p-6">
+              <h3 className="font-display font-bold text-white text-lg">{step.title}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{step.desc}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
