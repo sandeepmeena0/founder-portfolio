@@ -21,11 +21,15 @@ import {
   AccessibilityCheckerPage,
 } from './pages/ResourcePages';
 
-function ScrollToTop() {
+function ScrollToTop({ lenisRef }) {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, lenisRef]);
   return null;
 }
 
@@ -54,6 +58,7 @@ function AnimatedRoutes() {
 
 export function App() {
   const cursorGlowRef = useRef(null);
+  const lenisRef = useRef(null);
 
   useEffect(() => {
     const handleMouseMove = (e) => {
@@ -71,6 +76,7 @@ export function App() {
       smoothWheel: true,
       wheelMultiplier: 0.9,
     });
+    lenisRef.current = lenis;
 
     let rafId;
     function raf(time) {
@@ -87,7 +93,7 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <ScrollToTop />
+      <ScrollToTop lenisRef={lenisRef} />
       <div className="min-h-screen bg-obsidian-base text-slate-100 selection:bg-cyan-500/30 relative overflow-x-hidden flex flex-col">
         {/* Whisper-soft ambient aurora layers + gentle cursor-following glow */}
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
