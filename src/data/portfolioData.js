@@ -16,6 +16,7 @@ export const VENTURES = [
     tagline: 'AI Agents, Enterprise Automation & Custom Web Engineering',
     metric: '40+ Systems Deployed',
     badge: 'Core Agency',
+    url: 'https://infotivesolutions.com/',
   },
   {
     name: 'Code of School',
@@ -23,6 +24,7 @@ export const VENTURES = [
     tagline: 'Practical AI, Automation & Modern Tech Education Ecosystem',
     metric: '1,500+ Learners',
     badge: 'EdTech Venture',
+    url: 'https://www.codeofschool.com/',
   },
   {
     name: 'Webflow + AI Stack',
@@ -30,6 +32,7 @@ export const VENTURES = [
     tagline: 'Interactive Webflow frontends wired directly to LLM backends',
     metric: '3.4x Avg. Conversion',
     badge: 'Digital Experience',
+    url: 'https://portfolio.infotivesolutions.com/',
   },
 ];
 

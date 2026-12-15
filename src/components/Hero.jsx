@@ -123,15 +123,18 @@ export const Hero = () => {
 
         {/* Ventures Ecosystem */}
         <div className="mt-20 pt-12 border-t border-white/10">
-          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-slate-400 mb-6">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+          <div className="flex items-center gap-2.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-cyan-400 mb-7">
+            <Sparkles className="w-6 h-6 text-cyan-400" />
             Ventures &amp; Ecosystem
           </div>
           <div className="grid md:grid-cols-3 gap-6">
             {VENTURES.map((v, idx) => (
-              <div
+              <a
                 key={v.name}
-                className="glass-card glass-card-hover rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden"
+                href={v.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="glass-card glass-card-hover rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden cursor-pointer block"
               >
                 <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent" />
                 <div>
@@ -154,7 +157,7 @@ export const Hero = () => {
                   <span className="text-slate-400 font-medium">{v.role}</span>
                   <span className="font-mono text-cyan-300 font-semibold">{v.metric}</span>
                 </div>
-              </div>
+              </a>
             ))}
           </div>
         </div>

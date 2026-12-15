@@ -314,7 +314,13 @@ export const AboutPage = () => (
         <h2 className="font-display text-3xl font-bold text-white mb-6">Ventures &amp; Leadership</h2>
         <div className="grid md:grid-cols-3 gap-6">
           {VENTURES.map((v) => (
-            <div key={v.name} className="glass-card glass-card-hover rounded-2xl p-6">
+            <a
+              key={v.name}
+              href={v.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="glass-card glass-card-hover rounded-2xl p-6 block cursor-pointer"
+            >
               <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
                 {v.badge}
               </span>
@@ -324,7 +330,7 @@ export const AboutPage = () => (
                 <span className="text-slate-300">{v.role}</span>
                 <span className="font-mono text-cyan-300">{v.metric}</span>
               </div>
-            </div>
+            </a>
           ))}
         </div>
       </div>
