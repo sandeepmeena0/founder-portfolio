@@ -161,7 +161,27 @@ export const CASE_STUDIES = [
     metric: '99.4% Order Accuracy',
     description: 'Automated invoice parsing, WhatsApp order updates, and inventory alerts using Make, OpenAI, and custom APIs.',
   },
-
+  {
+    title: 'MERN Client Portal & Lead CRM',
+    client: 'Global Consulting Agency (Singapore)',
+    category: 'Website Development',
+    metric: '3.2x Faster Delivery',
+    description: 'Engineered a full-stack React, Node.js, and MongoDB client dashboard with automated reporting and billing sync.',
+  },
+  {
+    title: 'Performance Ads + Video Funnel',
+    client: 'Luxury Real Estate Group (Dubai)',
+    category: 'Digital Marketing',
+    metric: '4.1x Ad ROAS',
+    description: 'Combined Meta & Google Ads with high-retention reels and automated WhatsApp follow-ups to triple site visits.',
+  },
+  {
+    title: 'Executive Brand Film & Reels Engine',
+    client: 'SaaS Founder & EdTech Brand (India)',
+    category: 'Video Production',
+    metric: '1.2M+ Organic Views',
+    description: 'Scripted, shot, and edited 30+ short-form reels and flagship brand films driving inbound consulting calls.',
+  },
 ];
 
 export const AI_LAB_ITEMS = [
@@ -180,7 +200,21 @@ export const AI_LAB_ITEMS = [
     status: 'R&D',
     desc: 'Autonomous browser + API testing agents that verify automation webhooks before deployment.',
   },
-
+  {
+    name: 'AI Ad Creative Analyzer',
+    status: 'Live Prototype',
+    desc: 'Scores video ad hooks in the first 3 seconds and suggests higher-converting opening frames.',
+  },
+  {
+    name: 'WhatsApp Invoice & Receipt OCR',
+    status: 'Production Ready',
+    desc: 'Extracts vendor totals, GST/tax, and line items from photos sent on WhatsApp straight into Google Sheets.',
+  },
+  {
+    name: 'Code of School AI Tutor',
+    status: 'EdTech Lab',
+    desc: 'Interactive coding mentor helping 1,500+ students debug JavaScript, Python, and n8n workflows.',
+  },
 ];
 
 export const INSIGHTS = [
@@ -202,5 +236,22 @@ export const INSIGHTS = [
     title: 'Connecting Webflow Forms to Autonomous AI Qualification Pipelines',
     date: 'Oct 2026',
   },
-
+  {
+    tag: 'Digital Marketing',
+    readTime: '5 min read',
+    title: 'How Meta CAPI + Automated WhatsApp Follow-Ups Double Your Ad ROAS',
+    date: 'Sep 2026',
+  },
+  {
+    tag: 'Video Production',
+    readTime: '4 min read',
+    title: 'The 3-Second Hook Formula Behind 1M+ B2B Founder Reels',
+    date: 'Aug 2026',
+  },
+  {
+    tag: 'MERN Stack',
+    readTime: '7 min read',
+    title: 'Designing Sub-Second Full-Stack Dashboards with React, Express & MongoDB',
+    date: 'Jul 2026',
+  },
 ];

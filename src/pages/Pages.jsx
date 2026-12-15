@@ -34,6 +34,55 @@ export const HomePage = () => (
     <ScrollReveal delay={60}><ChallengeSelector /></ScrollReveal>
     <ScrollReveal delay={60}><DigitalImpactMap /></ScrollReveal>
     <ScrollReveal delay={60}><BehindTheSystems3D /></ScrollReveal>
+
+    {/* Client Outcomes & Testimonials Band */}
+    <ScrollReveal delay={60}>
+      <section className="py-20 border-t border-white/5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+                Proven Outcomes
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-2">
+                Trusted by Founders &amp; Growing Teams
+              </h2>
+            </div>
+            <Link to="/portfolio" className="text-xs font-mono text-cyan-300 hover:underline">
+              Explore all case studies →
+            </Link>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {[
+              {
+                quote: '“Avinash and the Infotive team automated our entire HubSpot + Slack lead pipeline in 12 days. We saved 140+ hours in month one.”',
+                author: 'Marcus Vance',
+                role: 'COO, CloudScale SaaS (USA)',
+              },
+              {
+                quote: '“Our new Webflow site paired with their RAG AI Advisor doubled our qualified demo bookings within 4 weeks of launch.”',
+                author: 'Elena Rostova',
+                role: 'Managing Partner, Apex FinTech (UK)',
+              },
+              {
+                quote: '“Their combination of Video Production, Meta Ads, and WhatsApp automation delivered a 4.1x ROAS on our Dubai campaign.”',
+                author: 'Tariq Al-Mansoor',
+                role: 'Director, Horizon Properties (UAE)',
+              },
+            ].map((t) => (
+              <div key={t.author} className="glass-card rounded-3xl p-6 flex flex-col justify-between">
+                <p className="text-sm text-slate-300 leading-relaxed italic">{t.quote}</p>
+                <div className="mt-5 pt-4 border-t border-white/10">
+                  <div className="font-display font-bold text-white text-sm">{t.author}</div>
+                  <div className="text-xs font-mono text-cyan-400">{t.role}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </ScrollReveal>
   </>
 );
 
@@ -191,21 +240,28 @@ export const ExpertisePage = () => {
           })}
         </div>
       </div>
-      {/* FAQ Section */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
-        <h2 className="font-display text-2xl font-bold text-white mb-6">Frequently Asked Questions</h2>
-        <div className="grid md:grid-cols-2 gap-5">
-          {[
-            { q: 'How fast can you launch an AI Automation system?', a: 'Most custom AI agents and n8n/Make pipelines go live within 2–3 weeks.' },
-            { q: 'Do you handle both Website Development and Marketing?', a: 'Yes! Infotive Solutions provides end-to-end Webflow/MERN sites, Digital Marketing, and Video Production.' },
-            { q: 'Do you work with international clients?', a: 'Yes, we serve clients across USA, UK, UAE, Singapore, Australia, and Canada from our India HQ.' },
-            { q: 'Can we start with a small pilot project?', a: 'Absolutely. We begin with an Understand → Plan sprint before scaling.' },
-          ].map((faq) => (
-            <div key={faq.q} className="glass-card rounded-2xl p-5">
-              <h3 className="font-display font-semibold text-white text-base">{faq.q}</h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{faq.a}</p>
-            </div>
-          ))}
+      {/* Comparison: Traditional Agency vs Infotive AI-First */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
+        <h2 className="font-display text-2xl font-bold text-white mb-6">
+          Why Founders Choose Infotive Solutions
+        </h2>
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="glass-card rounded-3xl p-6 border border-white/10">
+            <div className="text-xs font-mono uppercase text-slate-400 mb-3">Traditional Agencies</div>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li>• Separate vendors for Website, Ads, Video &amp; Automation</li>
+              <li>• Static websites with slow manual email follow-ups</li>
+              <li>• 8–12 week timelines with vague deliverables</li>
+            </ul>
+          </div>
+          <div className="glass-card rounded-3xl p-6 border border-cyan-500/30">
+            <div className="text-xs font-mono uppercase text-cyan-400 mb-3">Infotive Solutions (AI-First)</div>
+            <ul className="space-y-2.5 text-sm text-slate-200">
+              <li>• Unified team: AI Automation + Web + Marketing + Video</li>
+              <li>• Every website wired to live AI agents &amp; CRM pipelines</li>
+              <li>• 14-day rapid sprints with measurable ROI &amp; full ownership</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
@@ -214,7 +270,7 @@ export const ExpertisePage = () => {
 
 export const PortfolioPage = () => {
   const [filter, setFilter] = useState('All');
-  const categories = ['All', 'AI Agents + n8n', 'Webflow + RAG', 'Automation'];
+  const categories = ['All', 'AI Agents + n8n', 'Webflow + RAG', 'Automation', 'Website Development', 'Digital Marketing', 'Video Production'];
   const filtered =
     filter === 'All' ? CASE_STUDIES : CASE_STUDIES.filter((c) => c.category === filter);
 
@@ -271,21 +327,28 @@ export const PortfolioPage = () => {
           ))}
         </div>
       </div>
-      {/* FAQ Section */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
-        <h2 className="font-display text-2xl font-bold text-white mb-6">Frequently Asked Questions</h2>
-        <div className="grid md:grid-cols-2 gap-5">
-          {[
-            { q: 'How fast can you launch an AI Automation system?', a: 'Most custom AI agents and n8n/Make pipelines go live within 2–3 weeks.' },
-            { q: 'Do you handle both Website Development and Marketing?', a: 'Yes! Infotive Solutions provides end-to-end Webflow/MERN sites, Digital Marketing, and Video Production.' },
-            { q: 'Do you work with international clients?', a: 'Yes, we serve clients across USA, UK, UAE, Singapore, Australia, and Canada from our India HQ.' },
-            { q: 'Can we start with a small pilot project?', a: 'Absolutely. We begin with an Understand → Plan sprint before scaling.' },
-          ].map((faq) => (
-            <div key={faq.q} className="glass-card rounded-2xl p-5">
-              <h3 className="font-display font-semibold text-white text-base">{faq.q}</h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{faq.a}</p>
-            </div>
-          ))}
+      {/* Comparison: Traditional Agency vs Infotive AI-First */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
+        <h2 className="font-display text-2xl font-bold text-white mb-6">
+          Why Founders Choose Infotive Solutions
+        </h2>
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="glass-card rounded-3xl p-6 border border-white/10">
+            <div className="text-xs font-mono uppercase text-slate-400 mb-3">Traditional Agencies</div>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li>• Separate vendors for Website, Ads, Video &amp; Automation</li>
+              <li>• Static websites with slow manual email follow-ups</li>
+              <li>• 8–12 week timelines with vague deliverables</li>
+            </ul>
+          </div>
+          <div className="glass-card rounded-3xl p-6 border border-cyan-500/30">
+            <div className="text-xs font-mono uppercase text-cyan-400 mb-3">Infotive Solutions (AI-First)</div>
+            <ul className="space-y-2.5 text-sm text-slate-200">
+              <li>• Unified team: AI Automation + Web + Marketing + Video</li>
+              <li>• Every website wired to live AI agents &amp; CRM pipelines</li>
+              <li>• 14-day rapid sprints with measurable ROI &amp; full ownership</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
@@ -460,21 +523,28 @@ export const ContactPage = () => {
           )}
         </div>
       </div>
-      {/* FAQ Section */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
-        <h2 className="font-display text-2xl font-bold text-white mb-6">Frequently Asked Questions</h2>
-        <div className="grid md:grid-cols-2 gap-5">
-          {[
-            { q: 'How fast can you launch an AI Automation system?', a: 'Most custom AI agents and n8n/Make pipelines go live within 2–3 weeks.' },
-            { q: 'Do you handle both Website Development and Marketing?', a: 'Yes! Infotive Solutions provides end-to-end Webflow/MERN sites, Digital Marketing, and Video Production.' },
-            { q: 'Do you work with international clients?', a: 'Yes, we serve clients across USA, UK, UAE, Singapore, Australia, and Canada from our India HQ.' },
-            { q: 'Can we start with a small pilot project?', a: 'Absolutely. We begin with an Understand → Plan sprint before scaling.' },
-          ].map((faq) => (
-            <div key={faq.q} className="glass-card rounded-2xl p-5">
-              <h3 className="font-display font-semibold text-white text-base">{faq.q}</h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{faq.a}</p>
-            </div>
-          ))}
+      {/* Comparison: Traditional Agency vs Infotive AI-First */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
+        <h2 className="font-display text-2xl font-bold text-white mb-6">
+          Why Founders Choose Infotive Solutions
+        </h2>
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="glass-card rounded-3xl p-6 border border-white/10">
+            <div className="text-xs font-mono uppercase text-slate-400 mb-3">Traditional Agencies</div>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li>• Separate vendors for Website, Ads, Video &amp; Automation</li>
+              <li>• Static websites with slow manual email follow-ups</li>
+              <li>• 8–12 week timelines with vague deliverables</li>
+            </ul>
+          </div>
+          <div className="glass-card rounded-3xl p-6 border border-cyan-500/30">
+            <div className="text-xs font-mono uppercase text-cyan-400 mb-3">Infotive Solutions (AI-First)</div>
+            <ul className="space-y-2.5 text-sm text-slate-200">
+              <li>• Unified team: AI Automation + Web + Marketing + Video</li>
+              <li>• Every website wired to live AI agents &amp; CRM pipelines</li>
+              <li>• 14-day rapid sprints with measurable ROI &amp; full ownership</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
