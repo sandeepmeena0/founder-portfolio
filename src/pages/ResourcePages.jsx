@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   ArrowRight,
   Bot,
@@ -130,30 +130,38 @@ export const UseCasesPage = () => {
   );
 };
 
+export const BUSINESS_DEMOS = [
+  {
+    slug: 'home-services-dispatch',
+    type: 'Home Services & Agencies',
+    title: 'Turn an after-hours service request into a dispatch-ready job',
+    desc: 'The AI collects facts, checks real calendar availability, and creates the CRM handoff without inventing prices.',
+    input: '"Can someone look at a leaking water heater tomorrow morning?"',
+    output: '"I can check the 9:00 AM slot. What is your street address and is there active water shutoff?"',
+    tests: ['Test 01: Ask for a morning slot & confirm intake.', 'Test 02: Verify CRM handoff without price guessing.', 'Test 03: Escalate emergency shutoff to owner.'],
+  },
+  {
+    slug: 'appointments-booking',
+    type: 'Appointments & Clinics',
+    title: 'Let a customer find and request the right appointment after hours',
+    desc: 'Answers approved questions, finds a real slot, and routes sensitive medical/billing cases to a human.',
+    input: '"Do you have a consultation slot open this Friday afternoon?"',
+    output: '"Yes, 2:30 PM and 4:00 PM are open with Dr. Mehta. Which slot should I reserve for you?"',
+    tests: ['Test 01: Check live calendar availability.', 'Test 02: Reserve slot & send confirmation.', 'Test 03: Route billing questions to staff.'],
+  },
+  {
+    slug: 'professional-services-intake',
+    type: 'Professional Services & SaaS',
+    title: 'Turn an unstructured inquiry into a qualified, review-ready intake',
+    desc: 'Gathers scope, budget, and timeline against written rules, preparing a clean brief for your team.',
+    input: '"We need AI automation + a new Webflow site before Q2."',
+    output: '"Got it! What is your current CRM (HubSpot/Pipedrive) and target launch week so I can prep the brief?"',
+    tests: ['Test 01: Capture scope, CRM & timeline.', 'Test 02: Score lead fit against written rules.', 'Test 03: Send structured brief to Slack & CRM.'],
+  },
+];
+
 export const BusinessAIDemosPage = () => {
-  const demos = [
-    {
-      type: 'Home Services & Agencies',
-      title: 'Turn an after-hours service request into a dispatch-ready job',
-      desc: 'The AI collects facts, checks real calendar availability, and creates the CRM handoff without inventing prices.',
-      input: '"Can someone look at a leaking water heater tomorrow morning?"',
-      output: '"I can check the 9:00 AM slot. What is your street address and is there active water shutoff?"',
-    },
-    {
-      type: 'Appointments & Clinics',
-      title: 'Let a customer find and request the right appointment after hours',
-      desc: 'Answers approved questions, finds a real slot, and routes sensitive medical/billing cases to a human.',
-      input: '"Do you have a consultation slot open this Friday afternoon?"',
-      output: '"Yes, 2:30 PM and 4:00 PM are open with Dr. Mehta. Which slot should I reserve for you?"',
-    },
-    {
-      type: 'Professional Services & SaaS',
-      title: 'Turn an unstructured inquiry into a qualified, review-ready intake',
-      desc: 'Gathers scope, budget, and timeline against written rules, preparing a clean brief for your team.',
-      input: '"We need AI automation + a new Webflow site before Q2."',
-      output: '"Got it! What is your current CRM (HubSpot/Pipedrive) and target launch week so I can prep the brief?"',
-    },
-  ];
+  const demos = BUSINESS_DEMOS;
   const [active, setActive] = useState(0);
 
   return (
@@ -183,9 +191,12 @@ export const BusinessAIDemosPage = () => {
                 <h2 className="font-display text-lg font-bold text-white">{d.title}</h2>
                 <p className="text-xs text-slate-400 mt-2 leading-relaxed">{d.desc}</p>
               </div>
-              <button className="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold cursor-pointer">
+              <Link
+                to={`/business-ai/${d.slug}`}
+                className="mt-5 block text-center w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold"
+              >
                 Walk through the demo →
-              </button>
+              </Link>
             </div>
           ))}
         </div>
@@ -221,6 +232,64 @@ export const BusinessAIDemosPage = () => {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const BusinessAIDemoDetailPage = () => {
+  const { slug } = useParams();
+  const demo = BUSINESS_DEMOS.find((d) => d.slug === slug) || BUSINESS_DEMOS[0];
+
+  return (
+    <div className="pt-32 pb-24">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div>
+          <div className="text-xs font-mono text-slate-400 mb-3">
+            <Link to="/" className="hover:text-white">Home</Link> ›{' '}
+            <Link to="/business-ai" className="hover:text-white">Business AI</Link> ›{' '}
+            <span className="text-cyan-400">{demo.type}</span>
+          </div>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-tight">
+            {demo.title}
+          </h1>
+          <p className="text-slate-300 mt-3 max-w-2xl text-base">{demo.desc}</p>
+        </div>
+
+        <div className="glass-card rounded-3xl p-8 border border-cyan-500/20 space-y-6">
+          <div className="text-xs font-mono text-cyan-400 uppercase">Example Conversation</div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="p-4 rounded-2xl bg-[#05070B] border border-white/10">
+              <div className="text-xs font-mono text-slate-400 mb-1">Customer</div>
+              <div className="text-sm text-white">{demo.input}</div>
+            </div>
+            <div className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/25">
+              <div className="text-xs font-mono text-cyan-300 mb-1">Infotive AI Agent</div>
+              <div className="text-sm text-slate-100">{demo.output}</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h2 className="font-display text-2xl font-bold text-white mb-4">Acceptance Tests</h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            {demo.tests.map((t) => (
+              <div key={t} className="glass-card rounded-2xl p-5 text-sm text-slate-200">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 mb-2" />
+                {t}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4">
+          <Link to="/contact" className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold">
+            Deploy This For My Business →
+          </Link>
+          <Link to="/business-ai" className="px-6 py-3 rounded-full bg-white/[0.05] border border-white/15 text-slate-200 text-sm font-semibold">
+            ← Back to All Demos
+          </Link>
         </div>
       </div>
     </div>

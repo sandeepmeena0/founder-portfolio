@@ -15,6 +15,7 @@ import {
 import {
   UseCasesPage,
   BusinessAIDemosPage,
+  BusinessAIDemoDetailPage,
   SeoCheckerPage,
   AccessibilityCheckerPage,
 } from './pages/ResourcePages';
@@ -40,6 +41,7 @@ function AnimatedRoutes() {
         <Route path="/insights" element={<InsightsPage />} />
         <Route path="/use-cases" element={<UseCasesPage />} />
         <Route path="/business-ai" element={<BusinessAIDemosPage />} />
+        <Route path="/business-ai/:slug" element={<BusinessAIDemoDetailPage />} />
         <Route path="/tools/seo-checker" element={<SeoCheckerPage />} />
         <Route path="/tools/accessibility-checker" element={<AccessibilityCheckerPage />} />
         <Route path="/contact" element={<ContactPage />} />
