@@ -180,33 +180,28 @@ a[class*="from-cyan-400"]:active {
   transform: scale(0.97);
 }
 
-/* Cinematic Blur + Letter-Spacing Focus Settle for headings & paragraphs */
-@keyframes textFocusSettle {
+/* Smooth horizontal slide-in from left (subtle & crisp) */
+@keyframes textSlideInLeft {
   0% {
     opacity: 0;
-    filter: blur(10px);
-    letter-spacing: 0.06em;
-    transform: scale(1.03);
+    transform: translateX(-24px);
   }
   100% {
     opacity: 1;
-    filter: blur(0);
-    letter-spacing: -0.025em;
-    transform: scale(1);
+    transform: translateX(0);
   }
 }
 
 .animate-page-enter h1 {
-  animation: textFocusSettle 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+  animation: textSlideInLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
 }
 
 .animate-page-enter h1 + p {
-  animation: textFocusSettle 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
-  letter-spacing: normal;
+  animation: textSlideInLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }
 
 .animate-page-enter h2 {
-  animation: textFocusSettle 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+  animation: textSlideInLeft 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
 
 /* Subtle live gradient shimmer on highlighted hero words */
