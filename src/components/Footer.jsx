@@ -80,7 +80,7 @@ export const Footer = () => {
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-white/10 text-center sm:text-left text-xs text-slate-500 font-mono">
+        <div className="mt-12 pt-6 border-t border-white/10 text-center text-xs text-slate-500 font-mono">
           <span>© {new Date().getFullYear()} Avinash Gour • Infotive Solutions. All rights reserved.</span>
         </div>
       </div>
