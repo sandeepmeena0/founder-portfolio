@@ -758,25 +758,27 @@ export const SeoCheckerPage = () => {
           </p>
         </div>
 
-        <form onSubmit={runCheck} className="glass-card p-2 rounded-2xl flex flex-col sm:flex-row gap-2">
-          <input
-            required
-            type="text"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="yourbusiness.com"
-            className="flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none"
-          />
-          <button
-            type="submit"
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Search className="w-4 h-4" />
-            Check my SEO →
-          </button>
-        </form>
+        <div className="space-y-3">
+          <form onSubmit={runCheck} className="glass-card p-2 rounded-2xl flex flex-col sm:flex-row gap-2">
+            <input
+              required
+              type="text"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="yourbusiness.com"
+              className="flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none"
+            />
+            <button
+              type="submit"
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+              Check my SEO →
+            </button>
+          </form>
 
-        <ScanStatusPanel scan={scan} steps={steps} toolName="SEO check" />
+          <ScanStatusPanel scan={scan} steps={steps} toolName="SEO check" />
+        </div>
 
         <div className="glass-card rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
@@ -856,25 +858,27 @@ export const AccessibilityCheckerPage = () => {
           </p>
         </div>
 
-        <form onSubmit={runCheck} className="glass-card p-2 rounded-2xl flex flex-col sm:flex-row gap-2">
-          <input
-            required
-            type="text"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="yourbusiness.com"
-            className="flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none"
-          />
-          <button
-            type="submit"
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <ShieldCheck className="w-4 h-4" />
-            Check accessibility →
-          </button>
-        </form>
+        <div className="space-y-3">
+          <form onSubmit={runCheck} className="glass-card p-2 rounded-2xl flex flex-col sm:flex-row gap-2">
+            <input
+              required
+              type="text"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="yourbusiness.com"
+              className="flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none"
+            />
+            <button
+              type="submit"
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              Check accessibility →
+            </button>
+          </form>
 
-        <ScanStatusPanel scan={scan} steps={steps} toolName="accessibility check" />
+          <ScanStatusPanel scan={scan} steps={steps} toolName="accessibility check" />
+        </div>
 
         <div className="glass-card rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
