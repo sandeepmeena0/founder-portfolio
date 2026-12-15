@@ -130,26 +130,26 @@ export const ExpertisePage = () => {
     {
       icon: Bot,
       title: 'AI & Automation',
-      desc: 'Custom AI agents, RAG chatbots, Voice-to-CRM assistants, and n8n/Make workflows that eliminate manual operations.',
-      tools: ['OpenAI / Gemini', 'n8n & Make', 'Custom RAG', 'Python & Node APIs'],
+      desc: 'We build production-grade AI agents (RAG chatbots, Voice-to-CRM, WhatsApp bots) and fault-tolerant n8n/Make pipelines with error-retry, logging, and human-in-the-loop approvals.',
+      tools: ['OpenAI / Gemini', 'n8n & Make', 'Custom RAG + Vector DB', 'Python & Node APIs', 'WhatsApp & CRM Sync'],
     },
     {
       icon: Globe,
       title: 'Website Development',
-      desc: 'High-converting Webflow, React & MERN web applications engineered for speed, SEO, and seamless AI integration.',
-      tools: ['Webflow', 'React / MERN', 'Tailwind CSS', 'CMS & Webhooks'],
+      desc: 'Sub-second Webflow, React, and MERN stack websites engineered for conversion—complete with Schema.org JSON-LD, Lenis smooth scroll, and live API/AI integrations.',
+      tools: ['Webflow + CMS', 'React / MERN Stack', 'Tailwind CSS', 'Technical SEO & Schema', 'Core Web Vitals <1s'],
     },
     {
       icon: Megaphone,
       title: 'Digital Marketing',
-      desc: 'Data-driven Meta & Google Ads, technical SEO, and automated lead-nurture funnels built to maximize ROAS.',
-      tools: ['Meta & Google Ads', 'Technical SEO', 'Funnel Automation', 'CRM Retargeting'],
+      desc: 'Full-funnel performance marketing combining Meta Conversions API (CAPI), Google Search/YouTube Ads, technical SEO, and automated WhatsApp/email nurture sequences.',
+      tools: ['Meta CAPI & Pixel', 'Google & YouTube Ads', 'Technical SEO', 'Automated Retargeting', 'CRO & ROAS Tracking'],
     },
     {
       icon: Video,
       title: 'Video Production',
-      desc: 'Scroll-stopping brand films, short-form reels, and motion graphics crafted for social growth and high-converting ads.',
-      tools: ['Brand Films', 'Short-Form Reels', 'Motion Graphics', 'Ad Creatives'],
+      desc: 'End-to-end video production from 3-second hook scripting and studio shoots to high-retention Reels, brand films, and motion graphics built to convert cold traffic.',
+      tools: ['3-Sec Hook Scripting', 'Brand Films', 'Short-Form Reels', 'Motion Graphics', 'Ad Creative Testing'],
     },
   ];
 
