@@ -151,6 +151,49 @@ export const AboutPage = () => (
         </div>
       </div>
 
+      {/* Specialized Team & Core Values */}
+      <div className="pt-12 border-t border-white/10 space-y-8">
+        <div>
+          <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">The Team Behind the Systems</span>
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
+            One Unified, Cross-Functional Team
+          </h2>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {[
+            { role: 'AI Engineers', focus: 'RAG pipelines, tool-calling agents, prompt guardrails & evals.' },
+            { role: 'Automation Architects', focus: 'Fault-tolerant n8n, Make, Zapier & custom API orchestration.' },
+            { role: 'Web Developers', focus: 'Sub-second Webflow, React, Vite & MERN stack applications.' },
+            { role: 'Growth Marketers', focus: 'Meta CAPI, Google Ads, technical SEO & conversion funnels.' },
+            { role: 'Video Production', focus: 'Scripting, studio shoots, Reels, motion graphics & ad edits.' },
+          ].map((member) => (
+            <div key={member.role} className="glass-card rounded-2xl p-5">
+              <h3 className="font-display font-bold text-white text-base">{member.role}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{member.focus}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Operating Principles */}
+      <div className="pt-12 border-t border-white/10">
+        <h2 className="font-display text-2xl font-bold text-white mb-6">Core Operating Principles</h2>
+        <div className="grid md:grid-cols-4 gap-5">
+          {[
+            { num: '01', title: 'Systems Over Hacks', desc: 'We build documented, monitored infrastructure—never fragile one-off scripts.' },
+            { num: '02', title: 'Measurable ROI First', desc: 'Every workflow is tied to real hours saved, faster response, or revenue lift.' },
+            { num: '03', title: 'Human-in-the-Loop', desc: 'AI moves the request fast; your rules and team stay in full control of decisions.' },
+            { num: '04', title: '100% Ownership', desc: 'You own your codebase, automations, ad accounts, and creative assets completely.' },
+          ].map((p) => (
+            <div key={p.num} className="glass-card rounded-2xl p-5">
+              <span className="text-xs font-mono text-cyan-400">{p.num}</span>
+              <h3 className="font-display font-bold text-white text-base mt-1">{p.title}</h3>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{p.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Ventures */}
       <div className="pt-12 border-t border-white/10">
         <h2 className="font-display text-2xl font-bold text-white mb-6">Ventures &amp; Leadership</h2>
@@ -240,6 +283,62 @@ export const ExpertisePage = () => {
           })}
         </div>
       </div>
+      {/* Engagement Models */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
+        <div className="mb-8">
+          <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">How to Work With Us</span>
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
+            Flexible Engagement Models
+          </h2>
+        </div>
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            {
+              badge: '2–3 Weeks',
+              title: 'Rapid Implementation Sprint',
+              desc: 'Fixed-scope delivery for one high-impact AI automation pipeline, Webflow/MERN site, or launch video batch.',
+              points: ['Full system architecture', 'Production deploy & QA', 'Team handoff docs'],
+            },
+            {
+              badge: 'Monthly',
+              title: 'Growth & Automation Retainer',
+              desc: 'Continuous AI optimization, Meta/Google performance ads, monthly Reels/video production, and CRO.',
+              points: ['Weekly KPI & ROAS reviews', 'New ad creatives & reels', '24/7 workflow monitoring'],
+            },
+            {
+              badge: 'Custom',
+              title: 'Dedicated AI Partner',
+              desc: 'Embed Avinash & the Infotive Solutions team directly into your company to architect your AI operating system.',
+              points: ['Direct founder strategy', 'Cross-team automation roadmap', 'Priority engineering support'],
+            },
+          ].map((m) => (
+            <div key={m.title} className="glass-card glass-card-hover rounded-3xl p-7 flex flex-col justify-between">
+              <div>
+                <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                  {m.badge}
+                </span>
+                <h3 className="font-display text-xl font-bold text-white mt-4">{m.title}</h3>
+                <p className="text-sm text-slate-400 mt-2 leading-relaxed">{m.desc}</p>
+                <ul className="space-y-2 mt-5 pt-4 border-t border-white/10 text-xs text-slate-300">
+                  {m.points.map((pt) => (
+                    <li key={pt} className="flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      {pt}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <Link
+                to="/contact"
+                className="mt-6 block text-center py-2.5 rounded-xl bg-white/[0.06] hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-400/40 text-xs font-semibold text-white transition-all"
+              >
+                Discuss This Model →
+              </Link>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Comparison: Traditional Agency vs Infotive AI-First */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
         <h2 className="font-display text-2xl font-bold text-white mb-6">
@@ -386,6 +485,26 @@ export const AILabPage = () => (
           Request Prototype
         </Link>
       </div>
+
+      {/* R&D Guardrails & Safety Architecture */}
+      <div className="mt-16 pt-12 border-t border-white/10">
+        <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">Production Standards</span>
+        <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2 mb-6">
+          How We Make AI Reliable in Production
+        </h2>
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            { title: 'Strict RAG Grounding', desc: 'Agents only answer from your verified company knowledge base and decline off-topic prompts cleanly.' },
+            { title: 'Human-in-the-Loop Controls', desc: 'Pricing approvals, refunds, and sensitive customer escalations always route to your team.' },
+            { title: 'Observability & Error Retries', desc: 'Every webhook and LLM call is logged with automatic retries and instant Slack failure alerts.' },
+          ].map((g) => (
+            <div key={g.title} className="glass-card rounded-2xl p-6">
+              <h3 className="font-display font-bold text-white text-lg">{g.title}</h3>
+              <p className="text-sm text-slate-400 mt-2 leading-relaxed">{g.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   </div>
 );
@@ -515,6 +634,62 @@ export const ContactPage = () => {
           )}
         </div>
       </div>
+      {/* Engagement Models */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
+        <div className="mb-8">
+          <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">How to Work With Us</span>
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
+            Flexible Engagement Models
+          </h2>
+        </div>
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            {
+              badge: '2–3 Weeks',
+              title: 'Rapid Implementation Sprint',
+              desc: 'Fixed-scope delivery for one high-impact AI automation pipeline, Webflow/MERN site, or launch video batch.',
+              points: ['Full system architecture', 'Production deploy & QA', 'Team handoff docs'],
+            },
+            {
+              badge: 'Monthly',
+              title: 'Growth & Automation Retainer',
+              desc: 'Continuous AI optimization, Meta/Google performance ads, monthly Reels/video production, and CRO.',
+              points: ['Weekly KPI & ROAS reviews', 'New ad creatives & reels', '24/7 workflow monitoring'],
+            },
+            {
+              badge: 'Custom',
+              title: 'Dedicated AI Partner',
+              desc: 'Embed Avinash & the Infotive Solutions team directly into your company to architect your AI operating system.',
+              points: ['Direct founder strategy', 'Cross-team automation roadmap', 'Priority engineering support'],
+            },
+          ].map((m) => (
+            <div key={m.title} className="glass-card glass-card-hover rounded-3xl p-7 flex flex-col justify-between">
+              <div>
+                <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                  {m.badge}
+                </span>
+                <h3 className="font-display text-xl font-bold text-white mt-4">{m.title}</h3>
+                <p className="text-sm text-slate-400 mt-2 leading-relaxed">{m.desc}</p>
+                <ul className="space-y-2 mt-5 pt-4 border-t border-white/10 text-xs text-slate-300">
+                  {m.points.map((pt) => (
+                    <li key={pt} className="flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      {pt}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <Link
+                to="/contact"
+                className="mt-6 block text-center py-2.5 rounded-xl bg-white/[0.06] hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-400/40 text-xs font-semibold text-white transition-all"
+              >
+                Discuss This Model →
+              </Link>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Comparison: Traditional Agency vs Infotive AI-First */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
         <h2 className="font-display text-2xl font-bold text-white mb-6">

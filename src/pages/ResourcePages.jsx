@@ -639,6 +639,26 @@ export const SeoCheckerPage = () => {
           </Link>
         </div>
 
+        {/* What Our SEO Check Covers */}
+        <div>
+          <h2 className="font-display text-2xl font-bold text-white mb-4">What Our Audit Checks</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              { title: 'Title & Meta Tags', desc: 'Verifies length, keyword relevance, and click-through snippet preview.' },
+              { title: 'Heading Structure', desc: 'Checks single H1 hierarchy and clean H2/H3 topical flow.' },
+              { title: 'Schema.org JSON-LD', desc: 'Detects Organization, FAQ, and LocalBusiness rich snippets.' },
+              { title: 'XML Sitemap', desc: 'Confirms sitemap availability and valid indexable URL entries.' },
+              { title: 'Robots & Crawlability', desc: 'Ensures key landing pages are not accidentally blocked from Google.' },
+              { title: 'Core Web Vitals', desc: 'Flags slow hero media and heavy scripts hurting mobile rankings.' },
+            ].map((item) => (
+              <div key={item.title} className="glass-card rounded-2xl p-5">
+                <div className="font-display font-bold text-white text-sm">{item.title}</div>
+                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div>
           <h2 className="font-display text-2xl font-bold text-white mb-4">Questions</h2>
           <FAQAccordion items={faqs} />
@@ -728,6 +748,26 @@ export const AccessibilityCheckerPage = () => {
           <Link to="/tools/seo-checker" className="text-xs font-semibold text-cyan-300 hover:underline shrink-0">
             Run the SEO check →
           </Link>
+        </div>
+
+        {/* What Our Accessibility Audit Covers */}
+        <div>
+          <h2 className="font-display text-2xl font-bold text-white mb-4">Key WCAG 2.1 AA Basics We Check</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[
+              { title: 'Image Alt Text', desc: 'Ensures product and brand visuals are readable by screen readers.' },
+              { title: 'Color Contrast', desc: 'Checks text-to-background contrast ratios for low-vision clarity.' },
+              { title: 'Form Labels', desc: 'Confirms every input field has a clear accessible label.' },
+              { title: 'Keyboard Focus', desc: 'Verifies buttons, menus, and modals work without a mouse.' },
+              { title: 'Heading Order', desc: 'Ensures logical H1 → H2 → H3 structure for assistive tech.' },
+              { title: 'ARIA Landmarks', desc: 'Checks semantic nav, main, header, and footer regions.' },
+            ].map((item) => (
+              <div key={item.title} className="glass-card rounded-2xl p-5">
+                <div className="font-display font-bold text-white text-sm">{item.title}</div>
+                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div>
