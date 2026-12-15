@@ -12,6 +12,13 @@ import {
   InsightsPage,
   ContactPage,
 } from './pages/Pages';
+import {
+  UseCasesPage,
+  BusinessAIDemosPage,
+  SeoCheckerPage,
+  AccessibilityCheckerPage,
+  WhoHostsPage,
+} from './pages/ResourcePages';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -32,6 +39,11 @@ function AnimatedRoutes() {
         <Route path="/portfolio" element={<PortfolioPage />} />
         <Route path="/ai-lab" element={<AILabPage />} />
         <Route path="/insights" element={<InsightsPage />} />
+        <Route path="/use-cases" element={<UseCasesPage />} />
+        <Route path="/business-ai" element={<BusinessAIDemosPage />} />
+        <Route path="/tools/seo-checker" element={<SeoCheckerPage />} />
+        <Route path="/tools/accessibility-checker" element={<AccessibilityCheckerPage />} />
+        <Route path="/tools/who-hosts-my-website" element={<WhoHostsPage />} />
         <Route path="/contact" element={<ContactPage />} />
       </Routes>
     </div>
