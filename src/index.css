@@ -133,6 +133,53 @@
   will-change: transform;
 }
 
+/* Signature diagonal light-sheen sweep on primary gradient CTA buttons */
+a[class*="from-cyan-500"],
+button[class*="from-cyan-500"],
+a[class*="from-cyan-400"] {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.3s ease,
+              filter 0.3s ease;
+}
+
+a[class*="from-cyan-500"]::after,
+button[class*="from-cyan-500"]::after,
+a[class*="from-cyan-400"]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 60%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-20deg);
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+a[class*="from-cyan-500"]:hover::after,
+button[class*="from-cyan-500"]:hover::after,
+a[class*="from-cyan-400"]:hover::after {
+  transform: translateX(260%) skewX(-20deg);
+}
+
+a[class*="from-cyan-500"]:hover,
+button[class*="from-cyan-500"]:hover,
+a[class*="from-cyan-400"]:hover {
+  transform: translateY(-2px);
+}
+
+a[class*="from-cyan-500"]:active,
+button[class*="from-cyan-500"]:active,
+a[class*="from-cyan-400"]:active {
+  transform: scale(0.97);
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
