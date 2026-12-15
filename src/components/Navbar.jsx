@@ -127,8 +127,8 @@ export const Navbar = () => {
             </button>
 
             {resOpen && (
-              <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[540px]">
-                <div className="glass-card rounded-2xl p-5 border border-white/15 shadow-2xl grid grid-cols-2 gap-6">
+              <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[540px] z-50">
+                <div className="bg-[#0B0F17] rounded-2xl p-5 border border-white/15 shadow-2xl shadow-black/80 grid grid-cols-2 gap-6">
                   <div>
                     <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 mb-3">
                       Learn
