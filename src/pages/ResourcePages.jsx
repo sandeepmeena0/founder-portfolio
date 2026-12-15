@@ -239,6 +239,25 @@ export const UseCaseDetailPage = () => {
           </div>
         </div>
 
+        {/* 2-Week Delivery Timeline */}
+        <div className="glass-card rounded-3xl p-7 border border-white/10">
+          <h2 className="font-display text-xl font-bold text-white mb-4">How We Ship This in 14 Days</h2>
+          <div className="grid sm:grid-cols-4 gap-4">
+            {[
+              { phase: 'Days 1–2', title: 'Audit & Map', desc: 'Map your current tools, data fields, and exact handoff rules.' },
+              { phase: 'Days 3–7', title: 'Core Build', desc: 'Engineer the AI/automation pipeline, web UI, or media assets.' },
+              { phase: 'Days 8–11', title: 'QA & Edge Cases', desc: 'Run acceptance tests, error-retry checks, and team review.' },
+              { phase: 'Days 12–14', title: 'Live Launch', desc: 'Deploy to production with full documentation & monitoring.' },
+            ].map((step) => (
+              <div key={step.phase} className="p-4 rounded-2xl bg-[#05070B]/70 border border-white/10">
+                <span className="text-[11px] font-mono text-cyan-400">{step.phase}</span>
+                <div className="font-display font-bold text-white text-sm mt-1">{step.title}</div>
+                <p className="text-xs text-slate-400 mt-1 leading-relaxed">{step.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="flex flex-wrap gap-4 pt-2">
           <Link to="/contact" className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold">
             Build This For My Business →
