@@ -91,12 +91,8 @@ export const Navbar = () => {
             </NavLink>
           ))}
 
-          {/* Insights/Res Dropdown (only dropdown) */}
-          <div
-            className="relative"
-            onMouseEnter={() => setResOpen(true)}
-            onMouseLeave={() => setResOpen(false)}
-          >
+          {/* Insights/Res Dropdown (click only) */}
+          <div className="relative">
             <button
               type="button"
               onClick={() => setResOpen(!resOpen)}
