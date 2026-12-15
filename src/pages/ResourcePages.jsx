@@ -41,36 +41,38 @@ const FAQAccordion = ({ items }) => {
   );
 };
 
+export const USE_CASE_GROUPS = [
+  {
+    heading: 'AI & Automation',
+    sub: 'Autonomous workflows that eliminate manual handoffs across your CRM and operations.',
+    cards: [
+      { slug: 'n8n-lead-to-crm', img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'AI Automation', title: 'n8n & Make Lead-to-CRM Pipeline', desc: 'Automatically captures website & ad leads, enriches data, and syncs HubSpot + Slack in seconds.', metric: '140+ hrs/mo saved' },
+      { slug: 'whatsapp-web-ai-agent', img: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&q=80', tag: 'AI Chatbot', title: '24/7 Website & WhatsApp AI Agent', desc: 'Answers client questions, qualifies budgets, and books strategy calls directly on your calendar.', metric: '85% faster response' },
+      { slug: 'client-onboarding-automation', img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&q=80', tag: 'Operations', title: 'Automated Client Onboarding & Reporting', desc: 'Auto-generates Notion workspaces, Slack channels, and weekly ROI reports for agencies.', metric: '3x faster onboarding' },
+    ],
+  },
+  {
+    heading: 'Website Development',
+    sub: 'High-converting Webflow, React, and MERN websites wired directly to AI & automation.',
+    cards: [
+      { slug: 'webflow-ai-websites', img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80', tag: 'Webflow + AI', title: 'High-Converting Business & Agency Websites', desc: 'Custom-designed Webflow sites with smooth animations, SEO schema, and embedded AI advisors.', metric: '+210% Demo Bookings' },
+      { slug: 'mern-admin-dashboards', img: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80', tag: 'MERN Stack', title: 'Custom Web Apps & Admin Dashboards', desc: 'Full-stack MongoDB, Express, React & Node.js portals for managing leads, clients, and workflows.', metric: '99.9% Uptime' },
+      { slug: 'saas-landing-pages', img: 'https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80', tag: 'Landing Pages', title: 'Conversion-Focused SaaS & Product Pages', desc: 'Sub-second load speed, interactive ROI calculators, and automated Cal.com booking.', metric: '3.4x Conversion Lift' },
+    ],
+  },
+  {
+    heading: 'Digital Marketing & Video Production',
+    sub: 'Scroll-stopping brand films, reels, and performance ad funnels that scale revenue.',
+    cards: [
+      { slug: 'meta-google-ads-funnel', img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80', tag: 'Digital Marketing', title: 'Meta & Google Performance Ads + Funnels', desc: 'Data-driven ad campaigns paired with automated email/WhatsApp retargeting to maximize ROAS.', metric: '3.5x Ad ROAS' },
+      { slug: 'brand-films-reels', img: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=800&q=80', tag: 'Video Production', title: 'Brand Films, Reels & Founder Content', desc: 'Studio-grade shooting, editing, and motion graphics crafted for Instagram, YouTube & LinkedIn.', metric: '500K+ Organic Views' },
+      { slug: 'product-launch-video-ads', img: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=800&q=80', tag: 'Growth + Media', title: 'Product Launch Video + Ad Creatives', desc: 'High-retention ad creatives and explainer videos built to convert cold traffic into booked calls.', metric: '+68% Launch Revenue' },
+    ],
+  },
+];
+
 export const UseCasesPage = () => {
-  const groups = [
-    {
-      heading: 'AI & Automation',
-      sub: 'Autonomous workflows that eliminate manual handoffs across your CRM and operations.',
-      cards: [
-        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'AI Automation', title: 'n8n & Make Lead-to-CRM Pipeline', desc: 'Automatically captures website & ad leads, enriches data, and syncs HubSpot + Slack in seconds.', metric: '140+ hrs/mo saved' },
-        { img: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&q=80', tag: 'AI Chatbot', title: '24/7 Website & WhatsApp AI Agent', desc: 'Answers client questions, qualifies budgets, and books strategy calls directly on your calendar.', metric: '85% faster response' },
-        { img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&q=80', tag: 'Operations', title: 'Automated Client Onboarding & Reporting', desc: 'Auto-generates Notion workspaces, Slack channels, and weekly ROI reports for agencies.', metric: '3x faster onboarding' },
-      ],
-    },
-    {
-      heading: 'Website Development',
-      sub: 'High-converting Webflow, React, and MERN websites wired directly to AI & automation.',
-      cards: [
-        { img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80', tag: 'Webflow + AI', title: 'High-Converting Business & Agency Websites', desc: 'Custom-designed Webflow sites with smooth animations, SEO schema, and embedded AI advisors.', metric: '+210% Demo Bookings' },
-        { img: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80', tag: 'MERN Stack', title: 'Custom Web Apps & Admin Dashboards', desc: 'Full-stack MongoDB, Express, React & Node.js portals for managing leads, clients, and workflows.', metric: '99.9% Uptime' },
-        { img: 'https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80', tag: 'Landing Pages', title: 'Conversion-Focused SaaS & Product Pages', desc: 'Sub-second load speed, interactive ROI calculators, and automated Cal.com booking.', metric: '3.4x Conversion Lift' },
-      ],
-    },
-    {
-      heading: 'Digital Marketing & Video Production',
-      sub: 'Scroll-stopping brand films, reels, and performance ad funnels that scale revenue.',
-      cards: [
-        { img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80', tag: 'Digital Marketing', title: 'Meta & Google Performance Ads + Funnels', desc: 'Data-driven ad campaigns paired with automated email/WhatsApp retargeting to maximize ROAS.', metric: '3.5x Ad ROAS' },
-        { img: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=800&q=80', tag: 'Video Production', title: 'Brand Films, Reels & Founder Content', desc: 'Studio-grade shooting, editing, and motion graphics crafted for Instagram, YouTube & LinkedIn.', metric: '500K+ Organic Views' },
-        { img: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=800&q=80', tag: 'Growth + Media', title: 'Product Launch Video + Ad Creatives', desc: 'High-retention ad creatives and explainer videos built to convert cold traffic into booked calls.', metric: '+68% Launch Revenue' },
-      ],
-    },
-  ];
+  const groups = USE_CASE_GROUPS;
 
   return (
     <div className="pt-32 pb-24">
@@ -108,8 +110,8 @@ export const UseCasesPage = () => {
                   </div>
                   <div className="p-6 pt-4 mt-4 border-t border-white/10 flex items-center justify-between">
                     <span className="text-xs font-mono text-emerald-400 font-semibold">{c.metric}</span>
-                    <Link to="/contact" className="text-xs text-cyan-300 hover:underline inline-flex items-center gap-1">
-                      Build this <ArrowRight className="w-3 h-3" />
+                    <Link to={`/use-cases/${c.slug}`} className="text-xs text-cyan-300 hover:underline inline-flex items-center gap-1 font-semibold">
+                      See more <ArrowRight className="w-3 h-3" />
                     </Link>
                   </div>
                 </div>
@@ -128,6 +130,63 @@ export const UseCasesPage = () => {
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold"
           >
             Book Strategy Call <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const UseCaseDetailPage = () => {
+  const { slug } = useParams();
+  const allCards = USE_CASE_GROUPS.flatMap((g) => g.cards);
+  const item = allCards.find((c) => c.slug === slug) || allCards[0];
+
+  return (
+    <div className="pt-32 pb-24">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div>
+          <div className="text-xs font-mono text-slate-400 mb-3">
+            <Link to="/" className="hover:text-white">Home</Link> ›{' '}
+            <Link to="/use-cases" className="hover:text-white">Use cases</Link> ›{' '}
+            <span className="text-cyan-400">{item.tag}</span>
+          </div>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-tight">
+            {item.title}
+          </h1>
+          <p className="text-slate-300 mt-3 max-w-2xl text-base">{item.desc}</p>
+        </div>
+
+        <div className="glass-card rounded-3xl overflow-hidden border border-white/10">
+          <img src={item.img} alt={item.title} className="w-full h-64 sm:h-80 object-cover" />
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-6">
+          <div className="glass-card rounded-2xl p-6">
+            <div className="text-xs font-mono text-cyan-400 uppercase mb-2">01 • The Bottleneck</div>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Manual handoffs, slow response times, and disconnected tools cost teams hours every week and leak high-intent leads.
+            </p>
+          </div>
+          <div className="glass-card rounded-2xl p-6">
+            <div className="text-xs font-mono text-cyan-400 uppercase mb-2">02 • Infotive Architecture</div>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              We deploy a custom end-to-end system combining AI, n8n/Make automation, Webflow/MERN, and conversion-focused media.
+            </p>
+          </div>
+          <div className="glass-card rounded-2xl p-6">
+            <div className="text-xs font-mono text-emerald-400 uppercase mb-2">03 • Measurable Impact</div>
+            <div className="font-display text-2xl font-bold text-white mt-1">{item.metric}</div>
+            <p className="text-xs text-slate-400 mt-1">Verified across client deployments.</p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-2">
+          <Link to="/contact" className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold">
+            Build This For My Business →
+          </Link>
+          <Link to="/use-cases" className="px-6 py-3 rounded-full bg-white/[0.05] border border-white/15 text-slate-200 text-sm font-semibold">
+            ← Back to Use Cases
           </Link>
         </div>
       </div>
