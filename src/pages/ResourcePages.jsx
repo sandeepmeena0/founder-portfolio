@@ -3,11 +3,13 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowRight,
   Bot,
+  Check,
   CheckCircle2,
   ChevronDown,
   Search,
   ShieldCheck,
   Sparkles,
+  X,
 } from 'lucide-react';
 
 const FAQAccordion = ({ items }) => {
@@ -319,6 +321,38 @@ export const UseCaseDetailPage = () => {
                 {d}
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* What this fixes vs What it actually does */}
+        <div className="glass-card rounded-3xl p-7 sm:p-8 border border-white/10 grid md:grid-cols-2 gap-8">
+          <div>
+            <h2 className="font-display text-xl font-bold text-white mb-5">What this fixes</h2>
+            <ul className="space-y-3.5 text-sm text-slate-300 leading-relaxed">
+              <li className="flex items-start gap-3">
+                <X className="w-4 h-4 text-rose-400 shrink-0 mt-1" />
+                <span>{info.bottleneck}</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <X className="w-4 h-4 text-rose-400 shrink-0 mt-1" />
+                <span>Team time leaks into repetitive manual checks, follow-ups, and copy-paste updates.</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <X className="w-4 h-4 text-rose-400 shrink-0 mt-1" />
+                <span>High-intent prospects go cold when response times slip past a few minutes.</span>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2 className="font-display text-xl font-bold text-white mb-5">What it actually does</h2>
+            <ul className="space-y-3.5 text-sm text-slate-200 leading-relaxed">
+              {info.deliverables.map((d) => (
+                <li key={d} className="flex items-start gap-3">
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-1" />
+                  <span>{d} — integrated directly into your existing workflow &amp; tools.</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
