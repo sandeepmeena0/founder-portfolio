@@ -243,11 +243,14 @@ export const AboutPage = () => (
 );
 
 export const ExpertisePage = () => {
+  const [activeIdx, setActiveIdx] = useState(0);
   const pillars = [
     {
       num: '01',
       icon: Bot,
       title: 'AI & Automation',
+      metric: '140+ hrs/mo saved',
+      img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=900&q=80',
       desc: 'We build production-grade AI agents (RAG chatbots, Voice-to-CRM, WhatsApp bots) and fault-tolerant n8n/Make pipelines with error-retry, logging, and human-in-the-loop approvals.',
       deliverables: [
         'Custom RAG Chatbots trained on your docs',
@@ -261,6 +264,8 @@ export const ExpertisePage = () => {
       num: '02',
       icon: Globe,
       title: 'Website Development',
+      metric: '3.4x conversion lift',
+      img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80',
       desc: 'Sub-second Webflow, React, and MERN stack websites engineered for conversion—complete with Schema.org JSON-LD, Lenis smooth scroll, and live API/AI integrations.',
       deliverables: [
         'Custom Webflow CMS & animated UI',
@@ -274,6 +279,8 @@ export const ExpertisePage = () => {
       num: '03',
       icon: Megaphone,
       title: 'Digital Marketing',
+      metric: '3.5x–4.1x ad ROAS',
+      img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80',
       desc: 'Full-funnel performance marketing combining Meta Conversions API (CAPI), Google Search/YouTube Ads, technical SEO, and automated WhatsApp/email nurture sequences.',
       deliverables: [
         'Meta & Google performance ad campaigns',
@@ -287,6 +294,8 @@ export const ExpertisePage = () => {
       num: '04',
       icon: Video,
       title: 'Video Production',
+      metric: '1.2M+ organic views',
+      img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=900&q=80',
       desc: 'End-to-end video production from 3-second hook scripting and studio shoots to high-retention Reels, brand films, and motion graphics built to convert cold traffic.',
       deliverables: [
         'Flagship brand films & founder stories',
@@ -297,6 +306,7 @@ export const ExpertisePage = () => {
       tools: ['Premiere Pro', 'After Effects', 'DaVinci Resolve', 'Hook Scripting', 'Sound Design'],
     },
   ];
+  const activePillar = pillars[activeIdx];
 
   return (
     <div className="pt-32 pb-24">
@@ -320,6 +330,67 @@ export const ExpertisePage = () => {
             <div><span className="text-white font-bold text-lg font-display block">4</span>Core Pillars</div>
             <div><span className="text-cyan-400 font-bold text-lg font-display block">14 Days</span>Avg. Sprint Delivery</div>
             <div><span className="text-white font-bold text-lg font-display block">100%</span>Client Ownership</div>
+          </div>
+        </div>
+
+        {/* Interactive Visual Pillar Spotlight */}
+        <div className="space-y-6">
+          <div className="flex flex-wrap gap-2">
+            {pillars.map((p, idx) => (
+              <button
+                key={p.num}
+                onClick={() => setActiveIdx(idx)}
+                className={`px-4 py-2 rounded-full text-xs font-mono border transition-all cursor-pointer ${
+                  activeIdx === idx
+                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                    : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+                }`}
+              >
+                {p.num} • {p.title}
+              </button>
+            ))}
+          </div>
+
+          <div className="glass-card rounded-3xl overflow-hidden grid lg:grid-cols-12 border border-cyan-500/20">
+            <div className="lg:col-span-6 h-64 lg:h-auto min-h-[280px] overflow-hidden bg-slate-900">
+              <img
+                src={activePillar.img}
+                alt={activePillar.title}
+                className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+              />
+            </div>
+            <div className="lg:col-span-6 p-7 sm:p-9 flex flex-col justify-between space-y-6">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-400">
+                    Spotlight • {activePillar.num}
+                  </span>
+                  <span className="text-xs font-mono text-emerald-400 font-semibold">
+                    {activePillar.metric}
+                  </span>
+                </div>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                  {activePillar.title}
+                </h2>
+                <p className="text-sm text-slate-300 mt-3 leading-relaxed">
+                  {activePillar.desc}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3 pt-4 border-t border-white/10">
+                <Link
+                  to="/contact"
+                  className="px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold"
+                >
+                  Start {activePillar.title} →
+                </Link>
+                <Link
+                  to="/use-cases"
+                  className="px-5 py-2.5 rounded-full bg-white/[0.05] border border-white/15 text-slate-200 text-xs font-semibold"
+                >
+                  View Use Cases
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
 
