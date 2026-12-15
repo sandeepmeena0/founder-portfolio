@@ -88,7 +88,7 @@ export const HomePage = () => (
 
 export const AboutPage = () => (
   <div className="pt-32 pb-24">
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-24">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
       {/* Editorial Hero */}
       <div className="grid lg:grid-cols-12 gap-12 items-center">
         <div className="lg:col-span-7 space-y-6">
@@ -172,7 +172,7 @@ export const AboutPage = () => (
             Key milestones and the lessons learned building products, agencies, and education platforms.
           </p>
         </div>
-        <div className="divide-y divide-white/10 border-t border-b border-white/10">
+        <div className="divide-y divide-white/10 border-t border-white/10">
           {[
             {
               year: '2021',
@@ -493,7 +493,7 @@ export const ExpertisePage = () => {
         </div>
 
         {/* Clean Ruled Service Breakdown (no boxy clutter) */}
-        <div className="divide-y divide-white/10 border-t border-b border-white/10">
+        <div className="divide-y divide-white/10 border-t border-white/10">
           {pillars.map((item) => {
             const Icon = item.icon;
             return (
@@ -934,7 +934,7 @@ export const AILabPage = () => {
         {/* Upcoming R&D Roadmap */}
         <div className="pt-12 border-t border-white/10">
           <h2 className="font-display text-2xl font-bold text-white mb-6">Upcoming Lab Roadmap</h2>
-          <div className="divide-y divide-white/10 border-t border-b border-white/10">
+          <div className="divide-y divide-white/10 border-t border-white/10">
             {[
               { q: 'Q1 2027', name: 'Autonomous Video Script-to-Edit Pipeline', desc: 'Turns raw founder Looms into cut Reels with kinetic captions and B-roll cues.' },
               { q: 'Q2 2027', name: 'Real-Time Multilingual Voice Receptionist', desc: 'Answers Hindi + English inbound calls, qualifies leads, and updates CRM live.' },
