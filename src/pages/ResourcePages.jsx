@@ -147,50 +147,114 @@ export const UseCaseDetailPage = () => {
       bottleneck: 'Inbound leads from website forms and Meta/Google Ads sit in spreadsheets for hours, causing 60%+ drop-off before sales ever calls.',
       architecture: 'Webhooks trigger an n8n workflow that enriches company data, scores lead intent with AI, creates a HubSpot/Pipedrive deal, and pings Slack.',
       deliverables: ['Custom n8n / Make Workflow', 'HubSpot / Pipedrive 2-Way Sync', 'Instant Slack & Email Alerts', 'Error-Retry & Telemetry Logs'],
+      tools: ['n8n', 'HubSpot API', 'OpenAI / Gemini', 'Slack Webhooks', 'PostgreSQL'],
+      timeline: [
+        { phase: 'Days 1–2', title: 'CRM & Field Audit', desc: 'Map lead sources, deduplication rules, and required HubSpot/Pipedrive fields.' },
+        { phase: 'Days 3–7', title: 'n8n Pipeline Build', desc: 'Wire webhooks, Clearbit/Apollo enrichment, and AI intent scoring nodes.' },
+        { phase: 'Days 8–11', title: 'Retry & Stress Test', desc: 'Simulate malformed payloads, rate limits, and duplicate-lead edge cases.' },
+        { phase: 'Days 12–14', title: 'Live Sync & Alerts', desc: 'Activate production routing with real-time Slack alerts for sales reps.' },
+      ],
     },
     'whatsapp-web-ai-agent': {
       bottleneck: 'Prospects ask questions after business hours and leave when nobody replies within 5 minutes.',
       architecture: 'A RAG-powered AI Agent trained on your services & pricing answers questions 24/7 on Web + WhatsApp and books Cal.com slots.',
       deliverables: ['Custom RAG Knowledge Base', 'WhatsApp + Web Chat Widget', 'Cal.com / Calendly Auto-Booking', 'Human Handoff Escalation'],
+      tools: ['Gemini / OpenAI', 'WhatsApp Cloud API', 'Vector DB (RAG)', 'Cal.com API', 'Node.js'],
+      timeline: [
+        { phase: 'Days 1–2', title: 'Knowledge Ingestion', desc: 'Collect FAQs, service PDFs, pricing boundaries, and escalation rules.' },
+        { phase: 'Days 3–7', title: 'Agent & RAG Build', desc: 'Index embeddings, craft strict guardrails, and connect WhatsApp + Web chat.' },
+        { phase: 'Days 8–11', title: 'Red-Team QA', desc: 'Test off-topic prompts, tricky objections, and human-handoff triggers.' },
+        { phase: 'Days 12–14', title: '24/7 Go-Live', desc: 'Launch widget with conversation logs and weekly prompt tuning.' },
+      ],
     },
     'client-onboarding-automation': {
       bottleneck: 'Every new client requires 3+ hours of manual Notion setup, Slack channel creation, and invoice/welcome emails.',
       architecture: 'Stripe or contract-sign webhook automatically provisions Notion client portals, Slack channels, Google Drive folders, and kickoff tasks.',
       deliverables: ['One-Click Client Portal Setup', 'Automated Welcome & Invoice Flow', 'Weekly KPI Slack Digest', 'Zero Manual Copy-Paste'],
+      tools: ['Make / n8n', 'Notion API', 'Slack API', 'Google Drive', 'Stripe Webhooks'],
+      timeline: [
+        { phase: 'Days 1–2', title: 'SOP Mapping', desc: 'Document every folder, Notion template, and email sent to new clients.' },
+        { phase: 'Days 3–7', title: 'Provisioning Flow', desc: 'Build contract-signed triggers that spin up Slack, Drive, and Notion.' },
+        { phase: 'Days 8–11', title: 'Dry-Run Onboarding', desc: 'Run 5 mock client signups to verify permissions and welcome sequences.' },
+        { phase: 'Days 12–14', title: 'Agency Rollout', desc: 'Hand over live dashboard with weekly automated client KPI digests.' },
+      ],
     },
     'webflow-ai-websites': {
       bottleneck: 'Generic template websites fail to communicate authority and convert less than 1% of visitors into booked calls.',
       architecture: 'Bespoke Webflow design with smooth Lenis/GSAP motion, technical SEO schema, and an embedded AI Advisor.',
       deliverables: ['Custom Webflow UI/UX', 'Technical SEO & Schema Setup', 'Embedded AI Lead Qualifier', 'Sub-Second Global CDN'],
+      tools: ['Webflow CMS', 'GSAP / Lenis', 'JSON-LD Schema', 'Custom JS', 'AI Widget'],
+      timeline: [
+        { phase: 'Days 1–3', title: 'Wireframe & Copy', desc: 'Craft positioning, sitemap, and conversion-focused hero/section copy.' },
+        { phase: 'Days 4–8', title: 'Webflow Build', desc: 'Develop responsive layouts, CMS collections, and smooth scroll interactions.' },
+        { phase: 'Days 9–11', title: 'AI & SEO Wiring', desc: 'Embed AI advisor, hook forms to CRM, and configure Schema.org metadata.' },
+        { phase: 'Days 12–14', title: 'Speed QA & Launch', desc: 'Optimize Core Web Vitals (<1s) and publish on custom domain.' },
+      ],
     },
     'mern-admin-dashboards': {
       bottleneck: 'Managing leads, team tasks, and client analytics across 6 disconnected spreadsheets slows down decisions.',
       architecture: 'Full-stack MongoDB, Express, React & Node.js dashboard with role-based access, live charts, and automated API sync.',
       deliverables: ['MongoDB + Express REST API', 'React Admin & Client Portal', 'Real-Time Analytics & Exports', 'JWT Auth & Security'],
+      tools: ['MongoDB Atlas', 'Express.js', 'React + Vite', 'Node.js', 'Render + Vercel'],
+      timeline: [
+        { phase: 'Days 1–2', title: 'Schema & API Spec', desc: 'Design MongoDB collections, user roles, and REST endpoint contracts.' },
+        { phase: 'Days 3–8', title: 'Full-Stack Build', desc: 'Ship Express API with JWT auth alongside responsive React dashboard views.' },
+        { phase: 'Days 9–11', title: 'Security & Load QA', desc: 'Test role permissions, CSV exports, and live error-handling states.' },
+        { phase: 'Days 12–14', title: 'Cloud Deploy', desc: 'Deploy backend to Render, frontend to Vercel, and connect Atlas DB.' },
+      ],
     },
     'saas-landing-pages': {
       bottleneck: 'Paid ad traffic bounces because landing pages are slow, cluttered, and lack clear interactive proof.',
       architecture: 'High-velocity React/Webflow landing pages with interactive ROI calculators, social proof, and instant calendar booking.',
       deliverables: ['Conversion-Focused Copy & UI', 'Interactive ROI Calculator', 'A/B Test Ready Sections', 'CRM & Pixel Tracking'],
+      tools: ['React / Webflow', 'Tailwind CSS', 'Meta Pixel / CAPI', 'GA4 Events', 'Cal.com'],
+      timeline: [
+        { phase: 'Days 1–2', title: 'Funnel & Hook Copy', desc: 'Align headline, offer, and objection-handling copy with ad campaigns.' },
+        { phase: 'Days 3–7', title: 'Page & Widget Build', desc: 'Build blazing-fast hero, interactive ROI calculator, and booking flow.' },
+        { phase: 'Days 8–11', title: 'Tracking & A/B QA', desc: 'Verify GA4, Meta CAPI, and form-to-CRM attribution events.' },
+        { phase: 'Days 12–14', title: 'Traffic Launch', desc: 'Ship to CDN and monitor first-week bounce and conversion rates.' },
+      ],
     },
     'meta-google-ads-funnel': {
       bottleneck: 'Running ads without automated follow-up wastes 50%+ of ad spend on cold clicks that never convert.',
       architecture: 'Full-funnel Meta & Google Ads connected to high-converting landing pages and automated WhatsApp/email retargeting.',
       deliverables: ['Meta & Google Ad Campaigns', 'Conversion Pixel & CAPI Setup', 'Automated Lead Nurture', 'Weekly ROAS Reporting'],
+      tools: ['Meta Ads Manager', 'Google Ads', 'Conversions API', 'n8n Nurture', 'Looker Studio'],
+      timeline: [
+        { phase: 'Days 1–2', title: 'Pixel & Audit', desc: 'Audit past ad spend, install Meta CAPI, and map target audiences.' },
+        { phase: 'Days 3–7', title: 'Campaign & Funnel', desc: 'Launch creative variations linked to high-speed landing pages.' },
+        { phase: 'Days 8–11', title: 'Retargeting Flows', desc: 'Activate automated WhatsApp/email sequences for non-booked leads.' },
+        { phase: 'Days 12–14', title: 'ROAS Optimization', desc: 'Cut losing ad sets, scale winners, and deliver weekly KPI reports.' },
+      ],
     },
     'brand-films-reels': {
       bottleneck: 'Static posts get ignored on social media, leaving founders invisible to high-ticket clients.',
       architecture: 'Studio-grade scripting, shooting, editing, and motion graphics packaged for Instagram Reels, YouTube Shorts, and LinkedIn.',
       deliverables: ['Monthly Reels & Shorts Batch', 'Founder Brand Film', 'Dynamic Motion Graphics', 'Hook & Retention Optimization'],
+      tools: ['Premiere Pro', 'After Effects', 'DaVinci Resolve', '3-Sec Hook Script', 'Auto-Captions'],
+      timeline: [
+        { phase: 'Days 1–2', title: 'Content Strategy', desc: 'Research winning hooks and write 15–30 short-form scripts for your niche.' },
+        { phase: 'Days 3–5', title: 'Shoot / Raw Capture', desc: 'Direct lighting, framing, and crisp audio capture in studio or remote.' },
+        { phase: 'Days 6–11', title: 'Edit & Motion FX', desc: 'Fast pacing, kinetic captions, B-roll overlays, and color grading.' },
+        { phase: 'Days 12–14', title: 'Multi-Platform Ship', desc: 'Export in 9:16 & 16:9 with thumbnails and posting schedule.' },
+      ],
     },
     'product-launch-video-ads': {
       bottleneck: 'New products fail to gain traction when customers cannot visually understand the value in the first 3 seconds.',
       architecture: 'High-impact product explainer videos, 3D/motion visuals, and paid ad variations built to drive immediate conversions.',
       deliverables: ['3-Second Hook Ad Variations', 'Product Explainer Video', 'Motion Graphics & Sound Design', 'Landing Page Video Embed'],
+      tools: ['After Effects', 'Blender / 3D UI', 'Sound Design', 'Ad Testing Matrix', 'WebM Optimization'],
+      timeline: [
+        { phase: 'Days 1–2', title: 'Storyboard & Script', desc: 'Map visual hooks, problem-solution beats, and call-to-action end cards.' },
+        { phase: 'Days 3–7', title: 'Motion & Visuals', desc: 'Animate product UI mockups, 3D callouts, and kinetic typography.' },
+        { phase: 'Days 8–11', title: 'SFX & Variations', desc: 'Add voiceover, sound design, and cut 3 different opening hooks for ads.' },
+        { phase: 'Days 12–14', title: 'Embed & Ad Launch', desc: 'Compress for fast web playback and push live into Meta/YouTube ads.' },
+      ],
     },
   };
 
   const info = detailsMap[item.slug] || detailsMap['n8n-lead-to-crm'];
+  const related = allCards.filter((c) => c.slug !== item.slug).slice(0, 3);
 
   return (
     <div className="pt-32 pb-24">
@@ -239,21 +303,53 @@ export const UseCaseDetailPage = () => {
           </div>
         </div>
 
+        {/* Tools & Production Stack */}
+        <div className="glass-card rounded-3xl p-7 border border-white/10">
+          <h2 className="font-display text-xl font-bold text-white mb-4">Tools &amp; Stack Used</h2>
+          <div className="flex flex-wrap gap-2.5">
+            {info.tools.map((tool) => (
+              <span
+                key={tool}
+                className="text-xs font-mono px-3.5 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-200"
+              >
+                {tool}
+              </span>
+            ))}
+          </div>
+        </div>
+
         {/* 2-Week Delivery Timeline */}
         <div className="glass-card rounded-3xl p-7 border border-white/10">
           <h2 className="font-display text-xl font-bold text-white mb-4">How We Ship This in 14 Days</h2>
           <div className="grid sm:grid-cols-4 gap-4">
-            {[
-              { phase: 'Days 1–2', title: 'Audit & Map', desc: 'Map your current tools, data fields, and exact handoff rules.' },
-              { phase: 'Days 3–7', title: 'Core Build', desc: 'Engineer the AI/automation pipeline, web UI, or media assets.' },
-              { phase: 'Days 8–11', title: 'QA & Edge Cases', desc: 'Run acceptance tests, error-retry checks, and team review.' },
-              { phase: 'Days 12–14', title: 'Live Launch', desc: 'Deploy to production with full documentation & monitoring.' },
-            ].map((step) => (
+            {info.timeline.map((step) => (
               <div key={step.phase} className="p-4 rounded-2xl bg-[#05070B]/70 border border-white/10">
                 <span className="text-[11px] font-mono text-cyan-400">{step.phase}</span>
                 <div className="font-display font-bold text-white text-sm mt-1">{step.title}</div>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">{step.desc}</p>
               </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Related Use Cases */}
+        <div className="pt-4">
+          <h2 className="font-display text-xl font-bold text-white mb-4">Explore Related Use Cases</h2>
+          <div className="grid md:grid-cols-3 gap-5">
+            {related.map((r) => (
+              <Link
+                key={r.slug}
+                to={`/use-cases/${r.slug}`}
+                className="glass-card glass-card-hover rounded-2xl overflow-hidden block"
+              >
+                <div className="h-32 overflow-hidden bg-slate-900">
+                  <img src={r.img} alt={r.title} className="w-full h-full object-cover" loading="lazy" />
+                </div>
+                <div className="p-4">
+                  <div className="text-[10px] font-mono text-cyan-400 uppercase">{r.tag}</div>
+                  <div className="font-display font-bold text-white text-sm mt-1">{r.title}</div>
+                </div>
+              </Link>
             ))}
           </div>
         </div>
