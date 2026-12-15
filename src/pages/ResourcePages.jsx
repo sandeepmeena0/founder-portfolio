@@ -424,35 +424,73 @@ export const BUSINESS_DEMOS = [
   {
     slug: 'home-services-dispatch',
     type: 'Home Services & Agencies',
+    subtitle: 'The lead should reach your CRM before it reaches voicemail.',
     title: 'Turn an after-hours service request into a dispatch-ready job',
-    desc: 'The AI collects facts, checks real calendar availability, and creates the CRM handoff without inventing prices.',
-    input: '"Can someone look at a leaking water heater tomorrow morning?"',
-    output: '"I can check the 9:00 AM slot. What is your street address and is there active water shutoff?"',
+    desc: 'A concrete AI workflow for service businesses and agencies. The AI collects the facts, checks real calendar availability, and creates the CRM handoff without inventing a price or promising a slot it cannot verify.',
+    stack: ['OpenAI / Gemini', 'n8n / CRM', 'Calendar API'],
+    steps: [
+      { num: '01 • TRIGGER', title: 'Customer sends a request', desc: 'Captures service type, location, urgency, and preferred time from web chat or WhatsApp.' },
+      { num: '02 • AI ACTION', title: 'Approved intake & slot check', desc: 'Asks pre-approved questions and reads live schedule availability—never guesses prices.' },
+      { num: '03 • EXISTING SYSTEM', title: 'CRM & dispatch handoff', desc: 'Creates a structured job/deal inside HubSpot, Jobber, or Notion with full chat notes.' },
+      { num: '04 • HUMAN BOUNDARY', title: 'Pricing & emergencies stay human', desc: 'Urgent shutoffs, custom quotes, and refunds escalate straight to the owner via Slack/SMS.' },
+    ],
+    boundary: 'The AI may qualify facts, check real calendar windows, and prep the job brief. It cannot invent prices, guarantee arrival times, or approve refunds.',
+    conversation: [
+      { role: 'customer', text: 'Can someone look at a leaking water heater tomorrow morning?' },
+      { role: 'ai', text: 'I can check the 9:00 AM window. What is your street address, and is the water shutoff currently closed?' },
+      { role: 'customer', text: 'Yes, shutoff is closed. Address is 42 Oak Ave.' },
+      { role: 'ai', text: 'Got it! I have logged your urgent request for 9:00 AM and alerted our dispatch lead to confirm pricing shortly.' },
+    ],
     tests: ['Test 01: Ask for a morning slot & confirm intake.', 'Test 02: Verify CRM handoff without price guessing.', 'Test 03: Escalate emergency shutoff to owner.'],
   },
   {
     slug: 'appointments-booking',
     type: 'Appointments & Clinics',
+    subtitle: 'A customer choosing at 9 PM should not have to wait for tomorrow’s callback.',
     title: 'Let a customer find and request the right appointment after hours',
-    desc: 'Answers approved questions, finds a real slot, and routes sensitive medical/billing cases to a human.',
-    input: '"Do you have a consultation slot open this Friday afternoon?"',
-    output: '"Yes, 2:30 PM and 4:00 PM are open with Dr. Mehta. Which slot should I reserve for you?"',
-    tests: ['Test 01: Check live calendar availability.', 'Test 02: Reserve slot & send confirmation.', 'Test 03: Route billing questions to staff.'],
+    desc: 'An AI Front Door workflow for clinics, salons, studios, and appointment businesses. It answers approved questions, finds a real slot, and routes anything sensitive to a person.',
+    stack: ['OpenAI / Gemini', 'Booking Calendar', 'Staff Review Queue'],
+    steps: [
+      { num: '01 • TRIGGER', title: 'Customer asks for a time', desc: 'Identifies the requested service, location, new-or-returning status, and time preference.' },
+      { num: '02 • AI ACTION', title: 'Real availability comes back', desc: 'Uses your current service menu, policies, and live calendar—never improvises eligibility.' },
+      { num: '03 • EXISTING SYSTEM', title: 'Lands where staff already work', desc: 'Simple services book directly; complex requests create a review-ready intake in your CRM.' },
+      { num: '04 • HUMAN BOUNDARY', title: 'Sensitive cases stay human', desc: 'Medical advice, package exceptions, and late cancellations always route to your team.' },
+    ],
+    boundary: 'The AI may book approved appointment types and send intake forms. It cannot provide medical advice, guarantee results, or override eligibility rules.',
+    conversation: [
+      { role: 'customer', text: 'Do you have a consultation after 5 PM next Thursday?' },
+      { role: 'ai', text: 'Yes, we have 5:15 PM and 6:00 PM open next Thursday. Which slot works best for you?' },
+      { role: 'customer', text: '5:15 PM works—can you confirm?' },
+      { role: 'ai', text: 'Held! I have sent the short intake form to your email and added your request to our front-desk queue.' },
+    ],
+    tests: ['Test 01: Check live calendar availability.', 'Test 02: Reserve slot & send confirmation.', 'Test 03: Route sensitive questions to staff.'],
   },
   {
     slug: 'professional-services-intake',
     type: 'Professional Services & SaaS',
+    subtitle: 'The first response can be immediate without pretending judgment is automatic.',
     title: 'Turn an unstructured inquiry into a qualified, review-ready intake',
-    desc: 'Gathers scope, budget, and timeline against written rules, preparing a clean brief for your team.',
-    input: '"We need AI automation + a new Webflow site before Q2."',
-    output: '"Got it! What is your current CRM (HubSpot/Pipedrive) and target launch week so I can prep the brief?"',
+    desc: 'An AI intake workflow for consulting firms, agencies, and SaaS teams. It gathers scope and timing, checks fit against written rules, and prepares the handoff without committing the firm.',
+    stack: ['OpenAI / Gemini', 'CRM / Case Intake', 'Cal.com'],
+    steps: [
+      { num: '01 • TRIGGER', title: 'Unstructured lead arrives', desc: 'Reads web form, email, or chat inquiries requesting AI, web, marketing, or video work.' },
+      { num: '02 • AI ACTION', title: 'Structured fit qualification', desc: 'Gathers budget band, current stack, and target launch week against your firm’s criteria.' },
+      { num: '03 • EXISTING SYSTEM', title: 'Brief pushed to Slack & CRM', desc: 'Creates a deal with a crisp summary brief and attaches a booked discovery call link.' },
+      { num: '04 • HUMAN BOUNDARY', title: 'Proposals & scope stay human', desc: 'Custom contracts, discounts, and strategic advice always wait for a partner’s review.' },
+    ],
+    boundary: 'The AI may collect project requirements and schedule discovery calls. It cannot sign off on custom pricing, legal terms, or delivery guarantees.',
+    conversation: [
+      { role: 'customer', text: 'We need AI automation and a new Webflow site before Q2.' },
+      { role: 'ai', text: 'We can help with both! Which CRM do you currently use, and what is your target launch month?' },
+      { role: 'customer', text: 'We use HubSpot and want to launch in April.' },
+      { role: 'ai', text: 'Perfect—I have prepped your brief for Avinash’s team and shared a link to lock your strategy call.' },
+    ],
     tests: ['Test 01: Capture scope, CRM & timeline.', 'Test 02: Score lead fit against written rules.', 'Test 03: Send structured brief to Slack & CRM.'],
   },
 ];
 
 export const BusinessAIDemosPage = () => {
   const demos = BUSINESS_DEMOS;
-  const [active, setActive] = useState(0);
 
   return (
     <div className="pt-32 pb-24">
@@ -463,65 +501,45 @@ export const BusinessAIDemosPage = () => {
             See the handoff before you buy the connection.
           </h1>
           <p className="text-slate-400 mt-3 text-base">
-            Concrete examples of how a customer request moves from AI chat into your CRM, calendar, and team—while you stay in control.
+            Concrete examples of how a customer request moves from AI chat into the system your business already uses—plus the exact point where a person stays in control.
           </p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
-          {demos.map((d, i) => (
+          {demos.map((d) => (
             <div
-              key={d.type}
-              onClick={() => setActive(i)}
-              className={`glass-card rounded-3xl p-6 cursor-pointer transition-all flex flex-col justify-between ${
-                active === i ? 'border-cyan-400/60 ring-1 ring-cyan-400/30' : 'hover:border-white/20'
-              }`}
+              key={d.slug}
+              className="glass-card glass-card-hover rounded-3xl p-7 min-h-[410px] flex flex-col justify-between border border-white/10"
             >
               <div>
-                <div className="text-[11px] font-mono uppercase text-cyan-400 mb-2">{d.type}</div>
-                <h2 className="font-display text-lg font-bold text-white">{d.title}</h2>
-                <p className="text-xs text-slate-400 mt-2 leading-relaxed">{d.desc}</p>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-400 mb-3">
+                  Workflow Demo • {d.type}
+                </div>
+                <h2 className="font-display text-xl font-bold text-white leading-snug">{d.title}</h2>
+                <p className="text-xs font-medium text-cyan-200/90 mt-2.5">{d.subtitle}</p>
+                <p className="text-sm text-slate-400 mt-3 leading-relaxed">{d.desc}</p>
               </div>
-              <Link
-                to={`/business-ai/${d.slug}`}
-                className="mt-5 block text-center w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold"
-              >
-                Walk through the demo →
-              </Link>
+
+              <div className="pt-6 mt-6 border-t border-white/10 space-y-4">
+                <div className="flex flex-wrap gap-1.5">
+                  {d.stack.map((s) => (
+                    <span
+                      key={s}
+                      className="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-slate-300"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+                <Link
+                  to={`/business-ai/${d.slug}`}
+                  className="block text-center w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-semibold transition-all"
+                >
+                  Walk through the demo →
+                </Link>
+              </div>
             </div>
           ))}
-        </div>
-
-        {/* Interactive Walkthrough */}
-        <div className="glass-card rounded-3xl p-8 border border-cyan-500/20 space-y-6">
-          <div className="flex items-center gap-2 text-xs font-mono text-cyan-400">
-            <Bot className="w-4 h-4" />
-            EXAMPLE CONVERSATION • {demos[active].type.toUpperCase()}
-          </div>
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-[#05070B] border border-white/10">
-              <div className="text-xs font-mono text-slate-400 mb-1">Customer</div>
-              <div className="text-sm text-white">{demos[active].input}</div>
-            </div>
-            <div className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/25">
-              <div className="text-xs font-mono text-cyan-300 mb-1">Infotive AI Agent</div>
-              <div className="text-sm text-slate-100">{demos[active].output}</div>
-            </div>
-          </div>
-
-          <div className="grid sm:grid-cols-4 gap-4 pt-4 border-t border-white/10">
-            {[
-              { step: '01', title: 'Customer asks', desc: 'Starts from web chat, WhatsApp, or AI app.' },
-              { step: '02', title: 'Approved intake', desc: 'AI asks only your pre-approved questions.' },
-              { step: '03', title: 'System handoff', desc: 'Creates lead/job in CRM or calendar.' },
-              { step: '04', title: 'Owner control', desc: 'Pricing & exceptions wait for your approval.' },
-            ].map((s) => (
-              <div key={s.step} className="p-4 rounded-xl bg-[#05070B]/70 border border-white/10">
-                <span className="text-[11px] font-mono text-cyan-400">{s.step}</span>
-                <div className="font-display font-bold text-white text-sm mt-1">{s.title}</div>
-                <p className="text-xs text-slate-400 mt-1">{s.desc}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
     </div>
@@ -534,52 +552,92 @@ export const BusinessAIDemoDetailPage = () => {
 
   return (
     <div className="pt-32 pb-24">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div>
           <div className="text-xs font-mono text-slate-400 mb-3">
             <Link to="/" className="hover:text-white">Home</Link> ›{' '}
-            <Link to="/business-ai" className="hover:text-white">Business AI</Link> ›{' '}
+            <Link to="/business-ai" className="hover:text-white">Business AI demos</Link> ›{' '}
             <span className="text-cyan-400">{demo.type}</span>
           </div>
-          <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-tight">
+          <span className="inline-block text-[11px] font-mono px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-cyan-300 mb-4">
+            Workflow demo • {demo.type}
+          </span>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-tight max-w-4xl">
             {demo.title}
           </h1>
-          <p className="text-slate-300 mt-3 max-w-2xl text-base">{demo.desc}</p>
-        </div>
+          <p className="text-cyan-200/90 font-medium mt-3 text-base">{demo.subtitle}</p>
+          <p className="text-slate-400 mt-2 max-w-2xl text-sm leading-relaxed">{demo.desc}</p>
 
-        <div className="glass-card rounded-3xl p-8 border border-cyan-500/20 space-y-6">
-          <div className="text-xs font-mono text-cyan-400 uppercase">Example Conversation</div>
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-[#05070B] border border-white/10">
-              <div className="text-xs font-mono text-slate-400 mb-1">Customer</div>
-              <div className="text-sm text-white">{demo.input}</div>
-            </div>
-            <div className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/25">
-              <div className="text-xs font-mono text-cyan-300 mb-1">Infotive AI Agent</div>
-              <div className="text-sm text-slate-100">{demo.output}</div>
-            </div>
+          <div className="flex flex-wrap gap-3 mt-6">
+            <Link to="/contact" className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold">
+              Map this for my business
+            </Link>
+            <Link to="/business-ai" className="px-6 py-3 rounded-full bg-white/[0.05] border border-white/15 text-slate-200 text-sm font-semibold">
+              ← Back to all demos
+            </Link>
           </div>
-        </div>
 
-        <div>
-          <h2 className="font-display text-2xl font-bold text-white mb-4">Acceptance Tests</h2>
-          <div className="grid md:grid-cols-3 gap-4">
-            {demo.tests.map((t) => (
-              <div key={t} className="glass-card rounded-2xl p-5 text-sm text-slate-200">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 mb-2" />
-                {t}
-              </div>
+          <div className="flex flex-wrap gap-2 mt-5">
+            {demo.stack.map((s) => (
+              <span key={s} className="text-xs font-mono px-3 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-cyan-200">
+                {s}
+              </span>
             ))}
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-4">
-          <Link to="/contact" className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold">
-            Deploy This For My Business →
-          </Link>
-          <Link to="/business-ai" className="px-6 py-3 rounded-full bg-white/[0.05] border border-white/15 text-slate-200 text-sm font-semibold">
-            ← Back to All Demos
-          </Link>
+        {/* 4-Step Workflow Strip */}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {demo.steps.map((s) => (
+            <div key={s.num} className="glass-card rounded-2xl p-5 border border-white/10">
+              <span className="text-[11px] font-mono text-cyan-400">{s.num}</span>
+              <h2 className="font-display font-bold text-white text-base mt-2">{s.title}</h2>
+              <p className="text-xs text-slate-400 mt-2 leading-relaxed">{s.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Example Conversation + Approval Boundary */}
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 glass-card rounded-3xl p-6 border border-white/10 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 uppercase mb-2">
+              <Bot className="w-4 h-4" />
+              Example Conversation
+            </div>
+            {demo.conversation.map((m, idx) => (
+              <div
+                key={idx}
+                className={`p-4 rounded-2xl border text-sm leading-relaxed ${
+                  m.role === 'customer'
+                    ? 'bg-[#05070B] border-white/10 text-slate-200'
+                    : 'bg-cyan-500/10 border-cyan-500/25 text-slate-100'
+                }`}
+              >
+                <div className="text-[10px] font-mono uppercase mb-1 text-slate-400">
+                  {m.role === 'customer' ? 'Customer' : 'Infotive AI Agent'}
+                </div>
+                {m.text}
+              </div>
+            ))}
+          </div>
+
+          <div className="lg:col-span-5 space-y-6">
+            <div className="glass-card rounded-3xl p-6 border border-cyan-500/25">
+              <div className="text-[11px] font-mono uppercase text-cyan-400 mb-2">Approval Boundary</div>
+              <h3 className="font-display font-bold text-white text-lg">What the AI cannot decide</h3>
+              <p className="text-sm text-slate-300 mt-2 leading-relaxed">{demo.boundary}</p>
+            </div>
+
+            <div className="glass-card rounded-3xl p-6 border border-white/10 space-y-3">
+              <div className="text-[11px] font-mono uppercase text-emerald-400">Acceptance Tests</div>
+              {demo.tests.map((t) => (
+                <div key={t} className="flex items-start gap-2.5 text-xs text-slate-200">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>{t}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>
