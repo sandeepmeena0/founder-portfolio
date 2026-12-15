@@ -668,68 +668,213 @@ export const PortfolioPage = () => {
   );
 };
 
-export const AILabPage = () => (
-  <div className="pt-32 pb-24">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-        <FlaskConical className="w-4 h-4" />
-        Experimental R&amp;D
-      </div>
-      <h1 className="font-display text-4xl sm:text-5xl font-bold text-white mt-2 mb-4">
-        AI Lab
-      </h1>
-      <p className="text-slate-400 max-w-2xl mb-12">
-        Internal prototypes, autonomous agents, and experimental workflows built by Avinash &amp; the Infotive Solutions team.
-      </p>
-      <div className="grid md:grid-cols-3 gap-6">
-        {AI_LAB_ITEMS.map((item) => (
-          <div key={item.name} className="glass-card glass-card-hover rounded-2xl p-6">
-            <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-              {item.status}
-            </span>
-            <h2 className="font-display text-lg font-bold text-white mt-4">{item.name}</h2>
-            <p className="text-sm text-slate-400 mt-2 leading-relaxed">{item.desc}</p>
+export const AILabPage = () => {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [statusFilter, setStatusFilter] = useState('All');
+  const statuses = ['All', 'Live Prototype', 'Internal Tool', 'R&D', 'Production Ready', 'EdTech Lab'];
+  const filtered =
+    statusFilter === 'All' ? AI_LAB_ITEMS : AI_LAB_ITEMS.filter((i) => i.status === statusFilter);
+  const spotlight = filtered[selectedIdx] || filtered[0] || AI_LAB_ITEMS[0];
+
+  const LOGS = {
+    'Voice-to-CRM Agent': [
+      '[09:14:02] WhatsApp voice note received (0:24s)',
+      '[09:14:04] Transcribed via Whisper API (98.7% conf)',
+      '[09:14:05] Extracted deal: "Acme Corp • Webflow + n8n"',
+      '[09:14:06] Updated Notion + HubSpot CRM → Done',
+    ],
+    'Webflow CMS Auto-Publisher': [
+      '[11:02:11] Loom transcript ingested (1,420 words)',
+      '[11:02:14] Structured H1/H2, FAQ schema & meta tags',
+      '[11:02:17] Generated hero thumbnail & alt text',
+      '[11:02:19] Pushed draft to Webflow CMS → Ready',
+    ],
+    'Multi-Agent QA Swarm': [
+      '[14:30:01] Spawning 3 parallel webhook test agents',
+      '[14:30:04] Validating HubSpot payload retry logic',
+      '[14:30:07] Edge case caught: missing email fallback',
+      '[14:30:08] Alert dispatched to #engineering-qa',
+    ],
+    'AI Ad Creative Analyzer': [
+      '[16:45:10] Scanning first 3 seconds of Reel #14',
+      '[16:45:13] Hook clarity score: 8.9/10 (strong contrast)',
+      '[16:45:15] Suggesting kinetic caption at 0:01.2s',
+      '[16:45:16] Exported A/B creative brief → Ready',
+    ],
+    'WhatsApp Invoice & Receipt OCR': [
+      '[18:10:03] Receipt photo received from field team',
+      '[18:10:05] Parsed vendor, GSTIN, subtotal & tax',
+      '[18:10:06] Verified duplicate hash → Unique',
+      '[18:10:07] Appended row to Google Sheets ledger',
+    ],
+    'Code of School AI Tutor': [
+      '[20:05:22] Student asked about async/await bug',
+      '[20:05:24] Analyzed snippet with sandboxed linter',
+      '[20:05:25] Returned step-by-step hint (no spoilers)',
+      '[20:05:26] Logged progress to learner dashboard',
+    ],
+  };
+
+  return (
+    <div className="pt-32 pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+        {/* Editorial Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
+              <FlaskConical className="w-4 h-4" />
+              Experimental R&amp;D Lab
+            </div>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-white mt-2 leading-[1.06]">
+              Where tomorrow&apos;s autonomous tools are prototyped.
+            </h1>
           </div>
-        ))}
-      </div>
-      <div className="mt-12 glass-card rounded-3xl p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Sparkles className="w-6 h-6 text-cyan-400" />
+          <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
+            Internal agents, automation experiments, and AI utilities built by Avinash Gour &amp; the Infotive Solutions lab before rolling out to clients.
+          </p>
+        </div>
+
+        {/* Interactive Status Filter */}
+        <div className="flex flex-wrap gap-2 pt-4 border-t border-white/10">
+          {statuses.map((st) => (
+            <button
+              key={st}
+              onClick={() => {
+                setStatusFilter(st);
+                setSelectedIdx(0);
+              }}
+              className={`px-4 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer ${
+                statusFilter === st
+                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                  : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+              }`}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+
+        {/* Interactive Live Console Spotlight */}
+        {spotlight && (
+          <div className="glass-card rounded-3xl p-7 sm:p-9 border border-cyan-500/25 grid lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-4">
+              <span className="inline-flex items-center gap-2 text-[11px] font-mono px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                {spotlight.status}
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                {spotlight.name}
+              </h2>
+              <p className="text-sm text-slate-300 leading-relaxed">{spotlight.desc}</p>
+              <Link
+                to="/contact"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold"
+              >
+                Deploy This Prototype →
+              </Link>
+            </div>
+            <div className="lg:col-span-6 bg-[#05070B] border border-white/10 rounded-2xl p-5 font-mono text-xs space-y-2.5">
+              <div className="flex items-center justify-between text-slate-500 pb-2 border-b border-white/10">
+                <span>agent-trace.log</span>
+                <span className="text-emerald-400">● live sim</span>
+              </div>
+              {(LOGS[spotlight.name] || LOGS['Voice-to-CRM Agent']).map((line) => (
+                <div key={line} className="text-cyan-200/90 leading-relaxed">
+                  {line}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Experiments Grid (click any card to inspect live log!) */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filtered.map((item, idx) => {
+            const isSelected = spotlight?.name === item.name;
+            return (
+              <div
+                key={item.name}
+                onClick={() => setSelectedIdx(idx)}
+                className={`glass-card glass-card-hover rounded-2xl p-6 cursor-pointer transition-all ${
+                  isSelected ? 'border-cyan-400/50 ring-1 ring-cyan-400/25' : ''
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                    {item.status}
+                  </span>
+                  <span className="text-[10px] font-mono text-cyan-400">
+                    {isSelected ? 'Inspecting' : 'Inspect →'}
+                  </span>
+                </div>
+                <h3 className="font-display text-lg font-bold text-white mt-4">{item.name}</h3>
+                <p className="text-sm text-slate-400 mt-2 leading-relaxed">{item.desc}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* R&D Guardrails & Safety Architecture (open hairlines, no boxy clutter) */}
+        <div className="pt-12 border-t border-white/10 space-y-8">
           <div>
-            <h3 className="font-display font-bold text-white text-lg">Want a custom AI prototype?</h3>
-            <p className="text-xs text-slate-400">We ship working MVP agents in 7–14 days.</p>
+            <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">Production Standards</span>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
+              How We Make AI Reliable in Production
+            </h2>
+          </div>
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              { num: '01', title: 'Strict RAG Grounding', desc: 'Agents only answer from your verified company knowledge base and decline off-topic prompts cleanly.' },
+              { num: '02', title: 'Human-in-the-Loop Controls', desc: 'Pricing approvals, refunds, and sensitive customer escalations always route to your team.' },
+              { num: '03', title: 'Observability & Error Retries', desc: 'Every webhook and LLM call is logged with automatic retries and instant Slack failure alerts.' },
+            ].map((g) => (
+              <div key={g.title} className="pt-5 border-t border-white/15">
+                <span className="text-xs font-mono text-cyan-400">{g.num}</span>
+                <h3 className="font-display font-bold text-white text-lg mt-2">{g.title}</h3>
+                <p className="text-sm text-slate-400 mt-2 leading-relaxed">{g.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
-        <Link
-          to="/contact"
-          className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold"
-        >
-          Request Prototype
-        </Link>
-      </div>
 
-      {/* R&D Guardrails & Safety Architecture */}
-      <div className="mt-16 pt-12 border-t border-white/10">
-        <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">Production Standards</span>
-        <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2 mb-6">
-          How We Make AI Reliable in Production
-        </h2>
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            { title: 'Strict RAG Grounding', desc: 'Agents only answer from your verified company knowledge base and decline off-topic prompts cleanly.' },
-            { title: 'Human-in-the-Loop Controls', desc: 'Pricing approvals, refunds, and sensitive customer escalations always route to your team.' },
-            { title: 'Observability & Error Retries', desc: 'Every webhook and LLM call is logged with automatic retries and instant Slack failure alerts.' },
-          ].map((g) => (
-            <div key={g.title} className="glass-card rounded-2xl p-6">
-              <h3 className="font-display font-bold text-white text-lg">{g.title}</h3>
-              <p className="text-sm text-slate-400 mt-2 leading-relaxed">{g.desc}</p>
+        {/* Upcoming R&D Roadmap */}
+        <div className="pt-12 border-t border-white/10">
+          <h2 className="font-display text-2xl font-bold text-white mb-6">Upcoming Lab Roadmap</h2>
+          <div className="divide-y divide-white/10 border-t border-b border-white/10">
+            {[
+              { q: 'Q1 2027', name: 'Autonomous Video Script-to-Edit Pipeline', desc: 'Turns raw founder Looms into cut Reels with kinetic captions and B-roll cues.' },
+              { q: 'Q2 2027', name: 'Real-Time Multilingual Voice Receptionist', desc: 'Answers Hindi + English inbound calls, qualifies leads, and updates CRM live.' },
+              { q: 'Q3 2027', name: 'Full-Funnel Ad Budget Autopilot', desc: 'Monitors Meta/Google ROAS hourly and alerts or pauses underperforming ad sets.' },
+            ].map((r) => (
+              <div key={r.q} className="py-5 grid sm:grid-cols-12 gap-3 items-baseline">
+                <div className="sm:col-span-2 font-mono text-xs text-cyan-400 font-bold">{r.q}</div>
+                <div className="sm:col-span-4 font-display font-bold text-white text-base">{r.name}</div>
+                <div className="sm:col-span-6 text-sm text-slate-400">{r.desc}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* CTA Banner */}
+        <div className="glass-card rounded-3xl p-8 flex flex-col sm:flex-row items-center justify-between gap-4 border border-cyan-500/20">
+          <div className="flex items-center gap-3">
+            <Sparkles className="w-6 h-6 text-cyan-400" />
+            <div>
+              <h3 className="font-display font-bold text-white text-lg">Want a custom AI prototype?</h3>
+              <p className="text-xs text-slate-400">We ship working MVP agents in 7–14 days.</p>
             </div>
-          ))}
+          </div>
+          <Link
+            to="/contact"
+            className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold"
+          >
+            Request Prototype →
+          </Link>
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const InsightsPage = () => (
   <div className="pt-32 pb-24">
