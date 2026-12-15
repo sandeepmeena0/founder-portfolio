@@ -695,35 +695,24 @@ const ScanStatusPanel = ({ scan, steps, toolName }) => {
   }
 
   return (
-    <div className="glass-card rounded-3xl p-7 border border-amber-500/30 space-y-4">
-      <div className="flex items-center justify-between border-b border-white/10 pb-4">
-        <div>
-          <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400">
-            Scan Interrupted • {scan.domain}
-          </div>
-          <h3 className="font-display text-xl font-bold text-white mt-1">
-            Automated {toolName} couldn&apos;t complete right now
-          </h3>
-        </div>
+    <div className="glass-card rounded-2xl px-5 py-4 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="text-sm text-slate-200">
+        <span className="text-amber-400 font-mono text-xs uppercase mr-2">Failed:</span>
+        Couldn&apos;t scan <strong className="text-white">{scan.domain}</strong> right now.
       </div>
-      <p className="text-sm text-slate-300 leading-relaxed">
-        The remote server blocked headless inspection or our live scanner reached its request timeout
-        while checking <strong className="text-white">{scan.domain}</strong>. No fake score was
-        generated—our team can run a real manual check and send you a plain-English report within 24 hours.
-      </p>
-      <div className="flex flex-wrap gap-3 pt-2">
+      <div className="flex items-center gap-2 shrink-0">
         <Link
           to="/contact"
-          className="px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold"
+          className="px-4 py-1.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-xs font-semibold hover:bg-cyan-500/30 transition-all"
         >
-          Request Free Manual Audit →
+          Manual Audit →
         </Link>
         <button
           type="button"
           onClick={scan.reset}
-          className="px-5 py-2.5 rounded-full bg-white/[0.05] border border-white/15 text-slate-200 text-xs font-semibold cursor-pointer"
+          className="px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/10 text-slate-300 text-xs cursor-pointer"
         >
-          Try Again
+          Retry
         </button>
       </div>
     </div>
