@@ -310,7 +310,7 @@ export const AboutPage = () => (
       </div>
 
       {/* Ventures (cards reserved here so they pop!) */}
-      <div className="pt-12 border-t border-white/10">
+      <div id="code-of-school" className="pt-12 border-t border-white/10">
         <h2 className="font-display text-3xl font-bold text-white mb-6">Ventures &amp; Leadership</h2>
         <div className="grid md:grid-cols-3 gap-6">
           {VENTURES.map((v) => (
@@ -439,11 +439,10 @@ export const ExpertisePage = () => {
               <button
                 key={p.num}
                 onClick={() => setActiveIdx(idx)}
-                className={`px-4 py-2 rounded-full text-xs font-mono border transition-all cursor-pointer ${
-                  activeIdx === idx
-                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                    : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
-                }`}
+                className={`px-4 py-2 rounded-full text-xs font-mono border transition-all cursor-pointer ${activeIdx === idx
+                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                  : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+                  }`}
               >
                 {p.num} • {p.title}
               </button>
@@ -633,11 +632,10 @@ export const PortfolioPage = () => {
               <button
                 key={cat}
                 onClick={() => setFilter(cat)}
-                className={`px-4 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer ${
-                  filter === cat
-                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                    : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
-                }`}
+                className={`px-4 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer ${filter === cat
+                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                  : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+                  }`}
               >
                 {cat}
               </button>
@@ -694,9 +692,8 @@ export const PortfolioPage = () => {
             return (
               <div
                 key={cs.title}
-                className={`glass-card glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between ${
-                  isWide ? 'lg:col-span-7' : 'lg:col-span-5'
-                }`}
+                className={`glass-card glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between ${isWide ? 'lg:col-span-7' : 'lg:col-span-5'
+                  }`}
               >
                 <div className={`${isWide ? 'h-56' : 'h-48'} overflow-hidden bg-slate-900`}>
                   <img
@@ -842,11 +839,10 @@ export const AILabPage = () => {
                 setStatusFilter(st);
                 setSelectedIdx(0);
               }}
-              className={`px-4 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer ${
-                statusFilter === st
-                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                  : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
-              }`}
+              className={`px-4 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer ${statusFilter === st
+                ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+                }`}
             >
               {st}
             </button>
@@ -894,9 +890,8 @@ export const AILabPage = () => {
               <div
                 key={item.name}
                 onClick={() => setSelectedIdx(idx)}
-                className={`glass-card glass-card-hover rounded-2xl p-6 cursor-pointer transition-all ${
-                  isSelected ? 'border-cyan-400/50 ring-1 ring-cyan-400/25' : ''
-                }`}
+                className={`glass-card glass-card-hover rounded-2xl p-6 cursor-pointer transition-all ${isSelected ? 'border-cyan-400/50 ring-1 ring-cyan-400/25' : ''
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">

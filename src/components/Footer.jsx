@@ -57,7 +57,7 @@ export const Footer = () => {
               <li><Link to="/expertise?service=web" className="hover:text-cyan-300 transition-colors">Website Development</Link></li>
               <li><Link to="/expertise?service=marketing" className="hover:text-cyan-300 transition-colors">Digital Marketing &amp; Ads</Link></li>
               <li><Link to="/expertise?service=video" className="hover:text-cyan-300 transition-colors">Video Production &amp; Reels</Link></li>
-              <li><Link to="/about" className="hover:text-cyan-300 transition-colors">Code of School (EdTech)</Link></li>
+              <li><Link to="/about#code-of-school" className="hover:text-cyan-300 transition-colors">Code of School (EdTech)</Link></li>
             </ul>
           </div>
 

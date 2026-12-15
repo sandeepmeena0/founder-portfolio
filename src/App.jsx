@@ -48,14 +48,27 @@ function ScrollProgressBar() {
 }
 
 function ScrollToTop({ lenisRef }) {
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
   useEffect(() => {
+    if (hash) {
+      const target = document.querySelector(hash);
+      if (target) {
+        setTimeout(() => {
+          if (lenisRef.current) {
+            lenisRef.current.scrollTo(target, { offset: -90, duration: 0.9 });
+          } else {
+            target.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 80);
+        return;
+      }
+    }
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true });
     } else {
       window.scrollTo(0, 0);
     }
-  }, [pathname, search, lenisRef]);
+  }, [pathname, search, hash, lenisRef]);
   return null;
 }
 
