@@ -47,27 +47,27 @@ export const UseCasesPage = () => {
       heading: 'AI & Automation',
       sub: 'Autonomous workflows that eliminate manual handoffs across your CRM and operations.',
       cards: [
-        { tag: 'B2B SaaS', title: 'Autonomous Inbound & CRM Engine', desc: 'Qualifies leads in 4 seconds, enriches data, and syncs HubSpot + Slack.', metric: '140+ hrs/mo saved' },
-        { tag: 'Real Estate', title: '24/7 Property & Booking Concierge', desc: 'Answers buyer questions, shares walkthroughs, and books site visits.', metric: '85% fewer missed leads' },
-        { tag: 'Agencies', title: 'Client Onboarding & Reporting Bot', desc: 'Auto-creates Notion boards, Slack channels, and weekly ROI reports.', metric: '3x faster onboarding' },
+        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'B2B SaaS', title: 'Autonomous Inbound & CRM Engine', desc: 'Qualifies leads in 4 seconds, enriches data, and syncs HubSpot + Slack.', metric: '140+ hrs/mo saved' },
+        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'Real Estate', title: '24/7 Property & Booking Concierge', desc: 'Answers buyer questions, shares walkthroughs, and books site visits.', metric: '85% fewer missed leads' },
+        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'Agencies', title: 'Client Onboarding & Reporting Bot', desc: 'Auto-creates Notion boards, Slack channels, and weekly ROI reports.', metric: '3x faster onboarding' },
       ],
     },
     {
       heading: 'Website Development',
       sub: 'High-converting Webflow, React, and MERN websites wired directly to AI & automation.',
       cards: [
-        { tag: 'FinTech', title: 'Webflow + RAG Knowledge Assistant', desc: 'Interactive Webflow site with an embedded AI trained on 500+ docs.', metric: '+210% Demo Bookings' },
-        { tag: 'EdTech', title: 'Code of School Learning Portal', desc: 'Fast MERN platform with automated student enrollment & progress tracking.', metric: '1,500+ Learners' },
-        { tag: 'Startups', title: 'Launch-Ready SaaS Marketing Site', desc: 'Sub-second load speed, SEO schema, and automated Cal.com booking.', metric: '3.4x Conversion Lift' },
+        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'FinTech', title: 'Webflow + RAG Knowledge Assistant', desc: 'Interactive Webflow site with an embedded AI trained on 500+ docs.', metric: '+210% Demo Bookings' },
+        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'EdTech', title: 'Code of School Learning Portal', desc: 'Fast MERN platform with automated student enrollment & progress tracking.', metric: '1,500+ Learners' },
+        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'Startups', title: 'Launch-Ready SaaS Marketing Site', desc: 'Sub-second load speed, SEO schema, and automated Cal.com booking.', metric: '3.4x Conversion Lift' },
       ],
     },
     {
       heading: 'Digital Marketing & Video Production',
       sub: 'Scroll-stopping brand films, reels, and performance ad funnels that scale revenue.',
       cards: [
-        { tag: 'D2C Brands', title: 'Short-Form Reels + Meta Ads Funnel', desc: 'High-retention video creatives paired with automated retargeting.', metric: '3.5x Ad ROAS' },
-        { tag: 'B2B Founders', title: 'Executive Personal Brand Engine', desc: 'Studio-grade video production + automated LinkedIn & YouTube distribution.', metric: '500K+ Organic Views' },
-        { tag: 'E-Commerce', title: 'Product Launch Video + Landing Page', desc: 'Motion graphics, 3D product visuals, and conversion-focused checkout.', metric: '+68% Launch Revenue' },
+        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'D2C Brands', title: 'Short-Form Reels + Meta Ads Funnel', desc: 'High-retention video creatives paired with automated retargeting.', metric: '3.5x Ad ROAS' },
+        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'B2B Founders', title: 'Executive Personal Brand Engine', desc: 'Studio-grade video production + automated LinkedIn & YouTube distribution.', metric: '500K+ Organic Views' },
+        { img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80', tag: 'E-Commerce', title: 'Product Launch Video + Landing Page', desc: 'Motion graphics, 3D product visuals, and conversion-focused checkout.', metric: '+68% Launch Revenue' },
       ],
     },
   ];
