@@ -24,6 +24,7 @@ import { ChallengeSelector } from '../components/ChallengeSelector';
 import { DigitalImpactMap } from '../components/DigitalImpactMap';
 import { BehindTheSystems3D } from '../components/BehindTheSystems3D';
 import { ScrollReveal } from '../components/ScrollReveal';
+import { TypewriterText } from '../components/TypewriterText';
 import { AI_LAB_ITEMS, CASE_STUDIES, FOUNDER_INFO, INSIGHTS } from '../data/portfolioData';
 
 export const HomePage = () => (
@@ -270,8 +271,12 @@ export const AboutPage = () => (
           04 • My Digital Philosophy
         </span>
         <p className="font-display text-2xl sm:text-3xl font-medium text-slate-100 leading-snug">
-          “Technology builds speed. Trust builds longevity. When AI and automation are designed with
-          human judgment and transparency, businesses scale without losing their soul.”
+          “<TypewriterText
+            words={['Technology builds speed. Trust builds longevity.']}
+            loop={false}
+            typeSpeed={42}
+          />{' '}
+          When AI and automation are designed with human judgment and transparency, businesses scale without losing their soul.”
         </p>
         <div className="text-xs font-mono text-slate-400 uppercase tracking-widest pt-1">
           — Avinash Gour, Technology &amp; Trust Philosophy
