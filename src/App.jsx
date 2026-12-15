@@ -48,14 +48,14 @@ function ScrollProgressBar() {
 }
 
 function ScrollToTop({ lenisRef }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useEffect(() => {
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true });
     } else {
       window.scrollTo(0, 0);
     }
-  }, [pathname, lenisRef]);
+  }, [pathname, search, lenisRef]);
   return null;
 }
 
