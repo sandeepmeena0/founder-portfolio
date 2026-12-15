@@ -26,9 +26,8 @@ const FAQAccordion = ({ items }) => {
             >
               <span className="font-display font-medium text-white text-sm sm:text-base">{item.q}</span>
               <ChevronDown
-                className={`w-4 h-4 text-cyan-400 shrink-0 transition-transform ${
-                  isOpen ? 'rotate-180' : ''
-                }`}
+                className={`w-4 h-4 text-cyan-400 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''
+                  }`}
               />
             </button>
             {isOpen && (
@@ -607,11 +606,10 @@ export const BusinessAIDemoDetailPage = () => {
             {demo.conversation.map((m, idx) => (
               <div
                 key={idx}
-                className={`p-4 rounded-2xl border text-sm leading-relaxed ${
-                  m.role === 'customer'
-                    ? 'bg-[#05070B] border-white/10 text-slate-200'
-                    : 'bg-cyan-500/10 border-cyan-500/25 text-slate-100'
-                }`}
+                className={`p-4 rounded-2xl border text-sm leading-relaxed ${m.role === 'customer'
+                  ? 'bg-[#05070B] border-white/10 text-slate-200'
+                  : 'bg-cyan-500/10 border-cyan-500/25 text-slate-100'
+                  }`}
               >
                 <div className="text-[10px] font-mono uppercase mb-1 text-slate-400">
                   {m.role === 'customer' ? 'Customer' : 'Infotive AI Agent'}
@@ -658,7 +656,7 @@ const useLiveScan = (steps) => {
     setProgress(8);
     setStepIdx(0);
 
-    const stepDuration = 4000; // 4 steps x 4s = 16 seconds
+    const stepDuration = 1500; // 4 steps x 1.5s = 6 seconds
     steps.forEach((_, idx) => {
       if (idx === 0) return;
       setTimeout(() => {
@@ -687,38 +685,19 @@ const ScanStatusPanel = ({ scan, steps, toolName }) => {
 
   if (scan.status === 'scanning') {
     return (
-      <div className="glass-card rounded-3xl p-7 border border-cyan-500/25 space-y-5">
+      <div className="glass-card rounded-2xl p-5 border border-cyan-500/25 space-y-3">
         <div className="flex items-center justify-between text-xs font-mono">
           <span className="text-cyan-300 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-            Scanning {scan.domain}...
+            {steps[scan.stepIdx]}
           </span>
           <span className="text-slate-400">{scan.progress}%</span>
         </div>
-
-        <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+        <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
           <div
             style={{ width: `${scan.progress}%` }}
-            className="h-full bg-gradient-to-r from-cyan-400 to-blue-600 transition-all duration-700 ease-out"
+            className="h-full bg-gradient-to-r from-cyan-400 to-blue-600 transition-all duration-500 ease-out"
           />
-        </div>
-
-        <div className="space-y-2.5 pt-1">
-          {steps.map((s, idx) => (
-            <div
-              key={s}
-              className={`text-xs font-mono flex items-center gap-2.5 transition-opacity duration-300 ${
-                idx < scan.stepIdx
-                  ? 'text-emerald-400'
-                  : idx === scan.stepIdx
-                  ? 'text-cyan-300'
-                  : 'text-slate-600'
-              }`}
-            >
-              <span>{idx < scan.stepIdx ? '✓' : idx === scan.stepIdx ? '●' : '○'}</span>
-              <span>{s}</span>
-            </div>
-          ))}
         </div>
       </div>
     );
