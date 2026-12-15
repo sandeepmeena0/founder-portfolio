@@ -353,7 +353,7 @@ export const ExpertisePage = () => {
       icon: Bot,
       title: 'AI & Automation',
       metric: '140+ hrs/mo saved',
-      img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1600&q=90',
+      img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fm=webp&fit=crop&w=1400&q=82',
       desc: 'We build production-grade AI agents (RAG chatbots, Voice-to-CRM, WhatsApp bots) and fault-tolerant n8n/Make pipelines with error-retry, logging, and human-in-the-loop approvals.',
       deliverables: [
         'Custom RAG Chatbots trained on your docs',
@@ -368,7 +368,7 @@ export const ExpertisePage = () => {
       icon: Globe,
       title: 'Website Development',
       metric: '3.4x conversion lift',
-      img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1600&q=90',
+      img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fm=webp&fit=crop&w=1400&q=82',
       desc: 'Sub-second Webflow, React, and MERN stack websites engineered for conversion—complete with Schema.org JSON-LD, Lenis smooth scroll, and live API/AI integrations.',
       deliverables: [
         'Custom Webflow CMS & animated UI',
@@ -383,7 +383,7 @@ export const ExpertisePage = () => {
       icon: Megaphone,
       title: 'Digital Marketing',
       metric: '3.5x–4.1x ad ROAS',
-      img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1600&q=90',
+      img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fm=webp&fit=crop&w=1400&q=82',
       desc: 'Full-funnel performance marketing combining Meta Conversions API (CAPI), Google Search/YouTube Ads, technical SEO, and automated WhatsApp/email nurture sequences.',
       deliverables: [
         'Meta & Google performance ad campaigns',
@@ -398,7 +398,7 @@ export const ExpertisePage = () => {
       icon: Video,
       title: 'Video Production',
       metric: '1.2M+ organic views',
-      img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1600&q=90',
+      img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=1400&q=82',
       desc: 'End-to-end video production from 3-second hook scripting and studio shoots to high-retention Reels, brand films, and motion graphics built to convert cold traffic.',
       deliverables: [
         'Flagship brand films & founder stories',
@@ -600,12 +600,12 @@ export const PortfolioPage = () => {
   const [filter, setFilter] = useState('All');
   const categories = ['All', 'AI Agents + n8n', 'Webflow + RAG', 'Automation', 'Website Development', 'Digital Marketing', 'Video Production'];
   const PROJECT_IMAGES = {
-    'Autonomous Inbound & CRM Engine': 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1600&q=90',
-    'Webflow + AI Knowledge Assistant': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1600&q=90',
-    'End-to-End Operations Autopilot': 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1600&q=90',
-    'MERN Client Portal & Lead CRM': 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1600&q=90',
-    'Performance Ads + Video Funnel': 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1600&q=90',
-    'Executive Brand Film & Reels Engine': 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1600&q=90',
+    'Autonomous Inbound & CRM Engine': 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fm=webp&fit=crop&w=1400&q=82',
+    'Webflow + AI Knowledge Assistant': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fm=webp&fit=crop&w=1400&q=82',
+    'End-to-End Operations Autopilot': 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fm=webp&fit=crop&w=1400&q=82',
+    'MERN Client Portal & Lead CRM': 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fm=webp&fit=crop&w=1400&q=82',
+    'Performance Ads + Video Funnel': 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=1400&q=82',
+    'Executive Brand Film & Reels Engine': 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fm=webp&fit=crop&w=1400&q=82',
   };
   const filtered =
     filter === 'All' ? CASE_STUDIES : CASE_STUDIES.filter((c) => c.category === filter);

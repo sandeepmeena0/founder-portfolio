@@ -47,27 +47,27 @@ export const USE_CASE_GROUPS = [
     heading: 'AI & Automation',
     sub: 'Autonomous workflows that eliminate manual handoffs across your CRM and operations.',
     cards: [
-      { slug: 'n8n-lead-to-crm', img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1600&q=90', tag: 'AI Automation', title: 'n8n & Make Lead-to-CRM Pipeline', desc: 'Automatically captures website & ad leads, enriches data, and syncs HubSpot + Slack in seconds.', metric: '140+ hrs/mo saved' },
-      { slug: 'whatsapp-web-ai-agent', img: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1600&q=90', tag: 'AI Chatbot', title: '24/7 Website & WhatsApp AI Agent', desc: 'Answers client questions, qualifies budgets, and books strategy calls directly on your calendar.', metric: '85% faster response' },
-      { slug: 'client-onboarding-automation', img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1600&q=90', tag: 'Operations', title: 'Automated Client Onboarding & Reporting', desc: 'Auto-generates Notion workspaces, Slack channels, and weekly ROI reports for agencies.', metric: '3x faster onboarding' },
+      { slug: 'n8n-lead-to-crm', img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fm=webp&fit=crop&w=1400&q=82', tag: 'AI Automation', title: 'n8n & Make Lead-to-CRM Pipeline', desc: 'Automatically captures website & ad leads, enriches data, and syncs HubSpot + Slack in seconds.', metric: '140+ hrs/mo saved' },
+      { slug: 'whatsapp-web-ai-agent', img: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fm=webp&fit=crop&w=1400&q=82', tag: 'AI Chatbot', title: '24/7 Website & WhatsApp AI Agent', desc: 'Answers client questions, qualifies budgets, and books strategy calls directly on your calendar.', metric: '85% faster response' },
+      { slug: 'client-onboarding-automation', img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fm=webp&fit=crop&w=1400&q=82', tag: 'Operations', title: 'Automated Client Onboarding & Reporting', desc: 'Auto-generates Notion workspaces, Slack channels, and weekly ROI reports for agencies.', metric: '3x faster onboarding' },
     ],
   },
   {
     heading: 'Website Development',
     sub: 'High-converting Webflow, React, and MERN websites wired directly to AI & automation.',
     cards: [
-      { slug: 'webflow-ai-websites', img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1600&q=90', tag: 'Webflow + AI', title: 'High-Converting Business & Agency Websites', desc: 'Custom-designed Webflow sites with smooth animations, SEO schema, and embedded AI advisors.', metric: '+210% Demo Bookings' },
-      { slug: 'mern-admin-dashboards', img: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1600&q=90', tag: 'MERN Stack', title: 'Custom Web Apps & Admin Dashboards', desc: 'Full-stack MongoDB, Express, React & Node.js portals for managing leads, clients, and workflows.', metric: '99.9% Uptime' },
-      { slug: 'saas-landing-pages', img: 'https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=1600&q=90', tag: 'Landing Pages', title: 'Conversion-Focused SaaS & Product Pages', desc: 'Sub-second load speed, interactive ROI calculators, and automated Cal.com booking.', metric: '3.4x Conversion Lift' },
+      { slug: 'webflow-ai-websites', img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fm=webp&fit=crop&w=1400&q=82', tag: 'Webflow + AI', title: 'High-Converting Business & Agency Websites', desc: 'Custom-designed Webflow sites with smooth animations, SEO schema, and embedded AI advisors.', metric: '+210% Demo Bookings' },
+      { slug: 'mern-admin-dashboards', img: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fm=webp&fit=crop&w=1400&q=82', tag: 'MERN Stack', title: 'Custom Web Apps & Admin Dashboards', desc: 'Full-stack MongoDB, Express, React & Node.js portals for managing leads, clients, and workflows.', metric: '99.9% Uptime' },
+      { slug: 'saas-landing-pages', img: 'https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fm=webp&fit=crop&w=1400&q=82', tag: 'Landing Pages', title: 'Conversion-Focused SaaS & Product Pages', desc: 'Sub-second load speed, interactive ROI calculators, and automated Cal.com booking.', metric: '3.4x Conversion Lift' },
     ],
   },
   {
     heading: 'Digital Marketing & Video Production',
     sub: 'Scroll-stopping brand films, reels, and performance ad funnels that scale revenue.',
     cards: [
-      { slug: 'meta-google-ads-funnel', img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1600&q=90', tag: 'Digital Marketing', title: 'Meta & Google Performance Ads + Funnels', desc: 'Data-driven ad campaigns paired with automated email/WhatsApp retargeting to maximize ROAS.', metric: '3.5x Ad ROAS' },
-      { slug: 'brand-films-reels', img: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1600&q=90', tag: 'Video Production', title: 'Brand Films, Reels & Founder Content', desc: 'Studio-grade shooting, editing, and motion graphics crafted for Instagram, YouTube & LinkedIn.', metric: '500K+ Organic Views' },
-      { slug: 'product-launch-video-ads', img: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1600&q=90', tag: 'Growth + Media', title: 'Product Launch Video + Ad Creatives', desc: 'High-retention ad creatives and explainer videos built to convert cold traffic into booked calls.', metric: '+68% Launch Revenue' },
+      { slug: 'meta-google-ads-funnel', img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=1400&q=82', tag: 'Digital Marketing', title: 'Meta & Google Performance Ads + Funnels', desc: 'Data-driven ad campaigns paired with automated email/WhatsApp retargeting to maximize ROAS.', metric: '3.5x Ad ROAS' },
+      { slug: 'brand-films-reels', img: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fm=webp&fit=crop&w=1400&q=82', tag: 'Video Production', title: 'Brand Films, Reels & Founder Content', desc: 'Studio-grade shooting, editing, and motion graphics crafted for Instagram, YouTube & LinkedIn.', metric: '500K+ Organic Views' },
+      { slug: 'product-launch-video-ads', img: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fm=webp&fit=crop&w=1400&q=82', tag: 'Growth + Media', title: 'Product Launch Video + Ad Creatives', desc: 'High-retention ad creatives and explainer videos built to convert cold traffic into booked calls.', metric: '+68% Launch Revenue' },
     ],
   },
 ];
@@ -99,7 +99,7 @@ export const UseCasesPage = () => {
                 <div key={c.title} className="glass-card glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between">
                   <div>
                     <div className="h-44 overflow-hidden bg-slate-900">
-                      <img src={c.img} alt={c.title} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" loading="lazy" />
+                      <img decoding="async" src={c.img} alt={c.title} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" loading="lazy" />
                     </div>
                     <div className="p-6 pb-0">
                       <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -282,7 +282,7 @@ export const UseCaseDetailPage = () => {
         </div>
 
         <div className="glass-card rounded-3xl overflow-hidden border border-white/10">
-          <img src={item.img} alt={item.title} className="w-full h-64 sm:h-80 object-cover" />
+          <img decoding="async" src={item.img} alt={item.title} className="w-full h-64 sm:h-80 object-cover" />
         </div>
 
         {/* In-Depth Overview Paragraph */}
@@ -395,7 +395,7 @@ export const UseCaseDetailPage = () => {
                 className="glass-card glass-card-hover rounded-2xl overflow-hidden block"
               >
                 <div className="h-32 overflow-hidden bg-slate-900">
-                  <img src={r.img} alt={r.title} className="w-full h-full object-cover" loading="lazy" />
+                  <img decoding="async" src={r.img} alt={r.title} className="w-full h-full object-cover" loading="lazy" />
                 </div>
                 <div className="p-4">
                   <div className="text-[10px] font-mono text-cyan-400 uppercase">{r.tag}</div>
