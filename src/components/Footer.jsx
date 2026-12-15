@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, ArrowUpRight, Globe2, Mail, MapPin } from 'lucide-react';
+import { Sparkles, ArrowUpRight, Mail, MapPin } from 'lucide-react';
 
 export const Footer = () => {
   return (
@@ -80,12 +80,8 @@ export const Footer = () => {
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-mono">
+        <div className="mt-12 pt-6 border-t border-white/10 text-center sm:text-left text-xs text-slate-500 font-mono">
           <span>© {new Date().getFullYear()} Avinash Gour • Infotive Solutions. All rights reserved.</span>
-          <span className="inline-flex items-center gap-1.5 text-slate-400">
-            <Globe2 className="w-3.5 h-3.5 text-cyan-400" />
-            Powered by MERN + AI Architecture
-          </span>
         </div>
       </div>
     </footer>
