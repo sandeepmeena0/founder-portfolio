@@ -93,15 +93,20 @@ export const UseCasesPage = () => {
             </div>
             <div className="grid md:grid-cols-3 gap-6">
               {g.cards.map((c) => (
-                <div key={c.title} className="glass-card glass-card-hover rounded-3xl p-6 flex flex-col justify-between">
+                <div key={c.title} className="glass-card glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between">
                   <div>
-                    <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                      {c.tag}
-                    </span>
-                    <h3 className="font-display text-lg font-bold text-white mt-4">{c.title}</h3>
-                    <p className="text-sm text-slate-300 mt-2 leading-relaxed">{c.desc}</p>
+                    <div className="h-44 overflow-hidden bg-slate-900">
+                      <img src={c.img} alt={c.title} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" loading="lazy" />
+                    </div>
+                    <div className="p-6 pb-0">
+                      <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                        {c.tag}
+                      </span>
+                      <h3 className="font-display text-lg font-bold text-white mt-4">{c.title}</h3>
+                      <p className="text-sm text-slate-300 mt-2 leading-relaxed">{c.desc}</p>
+                    </div>
                   </div>
-                  <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between">
+                  <div className="p-6 pt-4 mt-4 border-t border-white/10 flex items-center justify-between">
                     <span className="text-xs font-mono text-emerald-400 font-semibold">{c.metric}</span>
                     <Link to="/contact" className="text-xs text-cyan-300 hover:underline inline-flex items-center gap-1">
                       Build this <ArrowRight className="w-3 h-3" />

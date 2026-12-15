@@ -91,25 +91,20 @@ export const Navbar = () => {
             </NavLink>
           ))}
 
-          {/* Insights/Res Dropdown */}
+          {/* Insights/Res Dropdown (only dropdown) */}
           <div
             className="relative"
             onMouseEnter={() => setResOpen(true)}
             onMouseLeave={() => setResOpen(false)}
           >
-            <NavLink
-              to="/insights"
-              className={({ isActive }) =>
-                `inline-flex items-center gap-1 px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 font-medium ${
-                  isActive
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                    : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
-                }`
-              }
+            <button
+              type="button"
+              onClick={() => setResOpen(!resOpen)}
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 font-medium text-slate-300 hover:text-white hover:bg-white/[0.07] cursor-pointer"
             >
               Insights/Res
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${resOpen ? 'rotate-180' : ''}`} />
-            </NavLink>
+            </button>
 
             {resOpen && (
               <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[540px]">
