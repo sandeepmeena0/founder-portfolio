@@ -327,28 +327,20 @@ export const PortfolioPage = () => {
           ))}
         </div>
       </div>
-      {/* Comparison: Traditional Agency vs Infotive AI-First */}
+      {/* Client Impact Metrics Strip */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
-        <h2 className="font-display text-2xl font-bold text-white mb-6">
-          Why Founders Choose Infotive Solutions
-        </h2>
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="glass-card rounded-3xl p-6 border border-white/10">
-            <div className="text-xs font-mono uppercase text-slate-400 mb-3">Traditional Agencies</div>
-            <ul className="space-y-2.5 text-sm text-slate-400">
-              <li>• Separate vendors for Website, Ads, Video &amp; Automation</li>
-              <li>• Static websites with slow manual email follow-ups</li>
-              <li>• 8–12 week timelines with vague deliverables</li>
-            </ul>
-          </div>
-          <div className="glass-card rounded-3xl p-6 border border-cyan-500/30">
-            <div className="text-xs font-mono uppercase text-cyan-400 mb-3">Infotive Solutions (AI-First)</div>
-            <ul className="space-y-2.5 text-sm text-slate-200">
-              <li>• Unified team: AI Automation + Web + Marketing + Video</li>
-              <li>• Every website wired to live AI agents &amp; CRM pipelines</li>
-              <li>• 14-day rapid sprints with measurable ROI &amp; full ownership</li>
-            </ul>
-          </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+          {[
+            { val: '40+', label: 'Production Systems' },
+            { val: '12,000+', label: 'Hours Automated' },
+            { val: '3.5x', label: 'Avg. Campaign ROAS' },
+            { val: '11', label: 'Countries Served' },
+          ].map((s) => (
+            <div key={s.label} className="glass-card rounded-2xl p-6 text-center">
+              <div className="font-display text-3xl font-bold text-cyan-400">{s.val}</div>
+              <div className="text-xs font-mono text-slate-400 mt-1 uppercase">{s.label}</div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
