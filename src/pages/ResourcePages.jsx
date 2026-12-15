@@ -67,7 +67,7 @@ export const UseCasesPage = () => {
       cards: [
         { img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80', tag: 'Digital Marketing', title: 'Meta & Google Performance Ads + Funnels', desc: 'Data-driven ad campaigns paired with automated email/WhatsApp retargeting to maximize ROAS.', metric: '3.5x Ad ROAS' },
         { img: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=800&q=80', tag: 'Video Production', title: 'Brand Films, Reels & Founder Content', desc: 'Studio-grade shooting, editing, and motion graphics crafted for Instagram, YouTube & LinkedIn.', metric: '500K+ Organic Views' },
-        { img: 'https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=800&q=80', tag: 'Growth + Media', title: 'Product Launch Video + Ad Creatives', desc: 'High-retention ad creatives and explainer videos built to convert cold traffic into booked calls.', metric: '+68% Launch Revenue' },
+        { img: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=800&q=80', tag: 'Growth + Media', title: 'Product Launch Video + Ad Creatives', desc: 'High-retention ad creatives and explainer videos built to convert cold traffic into booked calls.', metric: '+68% Launch Revenue' },
       ],
     },
   ];
