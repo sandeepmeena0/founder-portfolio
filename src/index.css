@@ -180,6 +180,30 @@ a[class*="from-cyan-400"]:active {
   transform: scale(0.97);
 }
 
+/* Clean Fade + Slide-Up Transform for headings & paragraphs */
+@keyframes fadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter h1 {
+  animation: fadeSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+
+.animate-page-enter h1 + p {
+  animation: fadeSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.animate-page-enter h2 {
+  animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
 .animate-page-enter main section,
 .animate-page-enter .glass-card {
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
