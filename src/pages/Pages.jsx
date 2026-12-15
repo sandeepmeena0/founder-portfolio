@@ -24,7 +24,7 @@ import { ChallengeSelector } from '../components/ChallengeSelector';
 import { DigitalImpactMap } from '../components/DigitalImpactMap';
 import { BehindTheSystems3D } from '../components/BehindTheSystems3D';
 import { ScrollReveal } from '../components/ScrollReveal';
-import { AI_LAB_ITEMS, CASE_STUDIES, FOUNDER_INFO, INSIGHTS, VENTURES } from '../data/portfolioData';
+import { AI_LAB_ITEMS, CASE_STUDIES, FOUNDER_INFO, INSIGHTS } from '../data/portfolioData';
 
 export const HomePage = () => (
   <>
@@ -175,10 +175,34 @@ export const AboutPage = () => (
         <div className="divide-y divide-white/10 border-t border-white/10">
           {[
             {
+              year: '2017',
+              title: 'First Steps in Code & Curiosity',
+              desc: 'Started exploring programming, web fundamentals, and how software solves everyday problems.',
+              lesson: 'Lesson: Strong fundamentals compound faster than chasing shortcuts.',
+            },
+            {
+              year: '2018',
+              title: 'Early Freelance & Client Projects',
+              desc: 'Delivered first websites and digital setups for local businesses and growing creators.',
+              lesson: 'Lesson: Listening to the customer matters more than showing off code.',
+            },
+            {
+              year: '2020',
+              title: 'Digital Marketing & Growth Foundations',
+              desc: 'Expanded into performance ads, SEO, and online funnels during the digital-first shift.',
+              lesson: 'Lesson: Great products stay invisible without distribution and storytelling.',
+            },
+            {
               year: '2021',
-              title: 'Started in Web & Product Engineering',
-              desc: 'Built custom websites and digital products for early-stage startups.',
+              title: 'Web, Product & Media Systems',
+              desc: 'Built custom websites, landing pages, and video-led digital campaigns for early-stage startups.',
               lesson: 'Lesson: Fast, clean execution earns more trust than slide decks.',
+            },
+            {
+              year: '2022',
+              title: 'First Automation & AI Workflows',
+              desc: 'Connected forms, CRMs, and marketing tools with no-code automation to save teams hours weekly.',
+              lesson: 'Lesson: Removing repetitive work unlocks leverage no extra hire can match.',
             },
             {
               year: '2023',
@@ -305,32 +329,6 @@ export const AboutPage = () => (
               <h3 className="font-display font-bold text-white text-lg">{b.title}</h3>
               <p className="text-sm text-slate-400 mt-2 leading-relaxed">{b.desc}</p>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Ventures (cards reserved here so they pop!) */}
-      <div id="code-of-school" className="pt-12 border-t border-white/10">
-        <h2 className="font-display text-3xl font-bold text-white mb-6">Ventures &amp; Leadership</h2>
-        <div className="grid md:grid-cols-3 gap-6">
-          {VENTURES.map((v) => (
-            <a
-              key={v.name}
-              href={v.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="glass-card glass-card-hover rounded-2xl p-6 block cursor-pointer"
-            >
-              <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                {v.badge}
-              </span>
-              <h3 className="font-display text-xl font-bold text-white mt-4">{v.name}</h3>
-              <p className="text-sm text-slate-400 mt-1">{v.tagline}</p>
-              <div className="mt-4 pt-3 border-t border-white/10 flex justify-between text-xs">
-                <span className="text-slate-300">{v.role}</span>
-                <span className="font-mono text-cyan-300">{v.metric}</span>
-              </div>
-            </a>
           ))}
         </div>
       </div>
