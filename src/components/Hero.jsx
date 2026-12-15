@@ -1,11 +1,10 @@
 import React from 'react';
 import { ArrowRight, Bot, Layers, Zap, Sparkles, CheckCircle2, Cpu } from 'lucide-react';
 import { FOUNDER_INFO, VENTURES } from '../data/portfolioData';
-import { TypewriterText } from './TypewriterText';
 
 export const Hero = () => {
   return (
-    <section id="home" className="relative pt-32 pb-24 lg:pt-40 lg:pb-32 overflow-hidden">
+    <section id="home" className="relative pt-24 pb-20 lg:pt-28 lg:pb-24 overflow-hidden">
       {/* Hero-only subtle faded grid */}
       <div className="pointer-events-none absolute inset-0 bg-hero-grid" />
       {/* Deep Aurora Ambient Glows */}
@@ -24,14 +23,9 @@ export const Hero = () => {
             <h1 className="font-display text-4xl sm:text-6xl lg:text-[64px] font-bold tracking-tight text-white leading-[1.04]">
               Architecting{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-400">
-                <TypewriterText
-                  words={['Autonomous AI', 'Smart Automation', 'Digital Systems']}
-                  typeSpeed={75}
-                  deleteSpeed={42}
-                  pauseMs={1900}
-                />
+                Autonomous AI
               </span>{' '}
-              That Scale Businesses.
+              Systems That Scale Businesses.
             </h1>
 
             <p className="text-base sm:text-lg text-slate-300/90 max-w-2xl leading-relaxed font-normal">
