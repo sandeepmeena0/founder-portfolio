@@ -43,7 +43,7 @@ export const Footer = () => {
               <li><Link to="/expertise" className="hover:text-cyan-300 transition-colors">Expertise</Link></li>
               <li><Link to="/portfolio" className="hover:text-cyan-300 transition-colors">Portfolio</Link></li>
               <li><Link to="/ai-lab" className="hover:text-cyan-300 transition-colors">AI Lab</Link></li>
-              <li><Link to="/insights" className="hover:text-cyan-300 transition-colors">Insights/Res</Link></li>
+              <li><Link to="/use-cases" className="hover:text-cyan-300 transition-colors">Use Cases</Link></li>
             </ul>
           </div>
 
@@ -53,10 +53,10 @@ export const Footer = () => {
               Core Services
             </h4>
             <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link to="/expertise" className="hover:text-cyan-300 transition-colors">AI Agents &amp; Automation</Link></li>
-              <li><Link to="/expertise" className="hover:text-cyan-300 transition-colors">Website Development</Link></li>
-              <li><Link to="/expertise" className="hover:text-cyan-300 transition-colors">Digital Marketing &amp; Ads</Link></li>
-              <li><Link to="/expertise" className="hover:text-cyan-300 transition-colors">Video Production &amp; Reels</Link></li>
+              <li><Link to="/expertise?service=ai" className="hover:text-cyan-300 transition-colors">AI Agents &amp; Automation</Link></li>
+              <li><Link to="/expertise?service=web" className="hover:text-cyan-300 transition-colors">Website Development</Link></li>
+              <li><Link to="/expertise?service=marketing" className="hover:text-cyan-300 transition-colors">Digital Marketing &amp; Ads</Link></li>
+              <li><Link to="/expertise?service=video" className="hover:text-cyan-300 transition-colors">Video Production &amp; Reels</Link></li>
               <li><Link to="/about" className="hover:text-cyan-300 transition-colors">Code of School (EdTech)</Link></li>
             </ul>
           </div>

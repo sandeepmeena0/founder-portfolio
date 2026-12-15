@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Bot,
   Cpu,
@@ -333,7 +333,16 @@ export const AboutPage = () => (
 );
 
 export const ExpertisePage = () => {
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [searchParams] = useSearchParams();
+  const serviceMap = { ai: 0, web: 1, marketing: 2, video: 3 };
+  const [activeIdx, setActiveIdx] = useState(() => serviceMap[searchParams.get('service')] ?? 0);
+
+  useEffect(() => {
+    const svc = searchParams.get('service');
+    if (svc && svc in serviceMap) {
+      setActiveIdx(serviceMap[svc]);
+    }
+  }, [searchParams]);
   const pillars = [
     {
       num: '01',
