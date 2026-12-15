@@ -497,22 +497,39 @@ export const ExpertisePage = () => {
 export const PortfolioPage = () => {
   const [filter, setFilter] = useState('All');
   const categories = ['All', 'AI Agents + n8n', 'Webflow + RAG', 'Automation', 'Website Development', 'Digital Marketing', 'Video Production'];
+  const PROJECT_IMAGES = {
+    'Autonomous Inbound & CRM Engine': 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=80',
+    'Webflow + AI Knowledge Assistant': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=80',
+    'End-to-End Operations Autopilot': 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1000&q=80',
+    'MERN Client Portal & Lead CRM': 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1000&q=80',
+    'Performance Ads + Video Funnel': 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1000&q=80',
+    'Executive Brand Film & Reels Engine': 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1000&q=80',
+  };
   const filtered =
     filter === 'All' ? CASE_STUDIES : CASE_STUDIES.filter((c) => c.category === filter);
+  const featured = filter === 'All' ? filtered[0] : null;
+  const rest = filter === 'All' ? filtered.slice(1) : filtered;
 
   return (
     <div className="pt-32 pb-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
-          <div>
-            <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-              Selected Work
-            </span>
-            <h1 className="font-display text-4xl sm:text-5xl font-bold text-white mt-2">
-              Portfolio &amp; Case Studies
-            </h1>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+        {/* Editorial Header + Filter */}
+        <div className="space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
+                Selected Work • 2023–2026
+              </span>
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-white mt-2 leading-[1.06]">
+                Systems built to perform in the real world.
+              </h1>
+            </div>
+            <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
+              Every project combines engineering rigor, measurable ROI, and sleek execution across AI, Web, Marketing, and Video.
+            </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+
+          <div className="flex flex-wrap gap-2 pt-4 border-t border-white/10">
             {categories.map((cat) => (
               <button
                 key={cat}
@@ -520,7 +537,7 @@ export const PortfolioPage = () => {
                 className={`px-4 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer ${
                   filter === cat
                     ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                    : 'bg-white/[0.04] border-white/10 text-slate-400 hover:text-white'
+                    : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
                 }`}
               >
                 {cat}
@@ -529,44 +546,122 @@ export const PortfolioPage = () => {
           </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {filtered.map((cs) => (
-            <div
-              key={cs.title}
-              className="glass-card glass-card-hover rounded-3xl p-6 flex flex-col justify-between"
-            >
+        {/* Featured Flagship Case Study (Split Visual Hero) */}
+        {featured && (
+          <div className="glass-card glass-card-hover rounded-3xl overflow-hidden grid lg:grid-cols-12 border border-cyan-500/25">
+            <div className="lg:col-span-7 h-72 lg:h-auto min-h-[340px] overflow-hidden bg-slate-900">
+              <img
+                src={PROJECT_IMAGES[featured.title]}
+                alt={featured.title}
+                className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+              />
+            </div>
+            <div className="lg:col-span-5 p-8 sm:p-10 flex flex-col justify-between space-y-6">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                    {cs.category}
+                  <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                    Featured • {featured.category}
                   </span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-500" />
+                  <ArrowUpRight className="w-4 h-4 text-cyan-400" />
                 </div>
-                <h2 className="font-display text-xl font-bold text-white">{cs.title}</h2>
-                <p className="text-xs font-mono text-slate-400 mt-1">{cs.client}</p>
-                <p className="text-sm text-slate-300 mt-3 leading-relaxed">{cs.description}</p>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
+                  {featured.title}
+                </h2>
+                <p className="text-xs font-mono text-slate-400 mt-1.5">{featured.client}</p>
+                <p className="text-sm text-slate-300 mt-4 leading-relaxed">
+                  {featured.description}
+                </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-white/10 text-sm font-display font-bold text-emerald-400">
-                {cs.metric}
+              <div className="pt-5 border-t border-white/10 flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Impact</div>
+                  <div className="font-display text-xl font-bold text-emerald-400">{featured.metric}</div>
+                </div>
+                <Link
+                  to="/contact"
+                  className="px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold"
+                >
+                  Build Similar →
+                </Link>
               </div>
             </div>
-          ))}
+          </div>
+        )}
+
+        {/* Asymmetric Bento Grid (varied widths for premium visual rhythm) */}
+        <div className="grid lg:grid-cols-12 gap-6">
+          {rest.map((cs, idx) => {
+            const isWide = idx === 0 || idx === 3;
+            return (
+              <div
+                key={cs.title}
+                className={`glass-card glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between ${
+                  isWide ? 'lg:col-span-7' : 'lg:col-span-5'
+                }`}
+              >
+                <div className={`${isWide ? 'h-56' : 'h-48'} overflow-hidden bg-slate-900`}>
+                  <img
+                    src={PROJECT_IMAGES[cs.title]}
+                    alt={cs.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                  />
+                </div>
+                <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-white/[0.05] text-cyan-300 border border-white/10">
+                        {cs.category}
+                      </span>
+                      <ArrowUpRight className="w-4 h-4 text-slate-500" />
+                    </div>
+                    <h3 className="font-display text-xl sm:text-2xl font-bold text-white">{cs.title}</h3>
+                    <p className="text-xs font-mono text-slate-400 mt-1">{cs.client}</p>
+                    <p className="text-sm text-slate-300 mt-3 leading-relaxed">{cs.description}</p>
+                  </div>
+                  <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+                    <span className="text-sm font-display font-bold text-emerald-400">{cs.metric}</span>
+                    <Link to="/use-cases" className="text-xs font-semibold text-cyan-300 hover:underline">
+                      Related blueprint →
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      </div>
-      {/* Client Impact Metrics Strip */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-12 border-t border-white/10">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+
+        {/* Open-Typography Impact Strip (no boxes) */}
+        <div className="py-12 border-t border-b border-white/10 grid grid-cols-2 md:grid-cols-4 gap-8">
           {[
             { val: '40+', label: 'Production Systems' },
             { val: '12,000+', label: 'Hours Automated' },
             { val: '3.5x', label: 'Avg. Campaign ROAS' },
             { val: '11', label: 'Countries Served' },
           ].map((s) => (
-            <div key={s.label} className="glass-card rounded-2xl p-6 text-center">
-              <div className="font-display text-3xl font-bold text-cyan-400">{s.val}</div>
-              <div className="text-xs font-mono text-slate-400 mt-1 uppercase">{s.label}</div>
+            <div key={s.label}>
+              <div className="font-display text-4xl font-bold text-white">{s.val}</div>
+              <div className="text-xs font-mono text-cyan-400 mt-1 uppercase tracking-wider">{s.label}</div>
             </div>
           ))}
+        </div>
+
+        {/* Bottom CTA */}
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+              Have a project that deserves this level of execution?
+            </h2>
+            <p className="text-sm text-slate-400 mt-1">
+              Talk directly with Avinash Gour &amp; the Infotive Solutions engineering team.
+            </p>
+          </div>
+          <Link
+            to="/contact"
+            className="shrink-0 px-7 py-3.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold"
+          >
+            Start Your Project →
+          </Link>
         </div>
       </div>
     </div>
