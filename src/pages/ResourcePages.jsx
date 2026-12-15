@@ -144,6 +144,7 @@ export const UseCaseDetailPage = () => {
 
   const detailsMap = {
     'n8n-lead-to-crm': {
+      overview: 'Most growing businesses lose qualified prospects simply because their follow-up depends on someone manually checking an inbox or spreadsheet. At Infotive Solutions, we replace that fragile manual chain with an event-driven n8n pipeline that catches every lead the instant a form or ad is submitted, verifies and enriches company details, uses AI to classify urgency and budget fit, and pushes a clean deal directly into your CRM with a real-time Slack alert for your sales team.',
       bottleneck: 'Inbound leads from website forms and Meta/Google Ads sit in spreadsheets for hours, causing 60%+ drop-off before sales ever calls.',
       architecture: 'Webhooks trigger an n8n workflow that enriches company data, scores lead intent with AI, creates a HubSpot/Pipedrive deal, and pings Slack.',
       deliverables: ['Custom n8n / Make Workflow', 'HubSpot / Pipedrive 2-Way Sync', 'Instant Slack & Email Alerts', 'Error-Retry & Telemetry Logs'],
@@ -156,6 +157,7 @@ export const UseCaseDetailPage = () => {
       ],
     },
     'whatsapp-web-ai-agent': {
+      overview: 'When a potential client visits your website or messages your WhatsApp at 10 PM, waiting until the next morning costs you the deal. We design conversational AI agents powered by Retrieval-Augmented Generation (RAG) so the assistant speaks strictly from your approved service docs, pricing guidelines, and FAQs. It answers questions accurately, qualifies project scope, and books confirmed slots straight onto your calendar while escalating sensitive questions to your team.',
       bottleneck: 'Prospects ask questions after business hours and leave when nobody replies within 5 minutes.',
       architecture: 'A RAG-powered AI Agent trained on your services & pricing answers questions 24/7 on Web + WhatsApp and books Cal.com slots.',
       deliverables: ['Custom RAG Knowledge Base', 'WhatsApp + Web Chat Widget', 'Cal.com / Calendly Auto-Booking', 'Human Handoff Escalation'],
@@ -168,6 +170,7 @@ export const UseCaseDetailPage = () => {
       ],
     },
     'client-onboarding-automation': {
+      overview: 'First impressions set the tone for every retainer, yet agencies still spend hours after every closed deal duplicating Notion boards, creating Slack channels, sharing Drive folders, and sending kickoff emails. Our automation turns a single Stripe payment or signed proposal into a complete, zero-error onboarding sequence—provisioning workspaces, sending welcome guides, assigning internal tasks, and delivering automated weekly KPI summaries.',
       bottleneck: 'Every new client requires 3+ hours of manual Notion setup, Slack channel creation, and invoice/welcome emails.',
       architecture: 'Stripe or contract-sign webhook automatically provisions Notion client portals, Slack channels, Google Drive folders, and kickoff tasks.',
       deliverables: ['One-Click Client Portal Setup', 'Automated Welcome & Invoice Flow', 'Weekly KPI Slack Digest', 'Zero Manual Copy-Paste'],
@@ -180,6 +183,7 @@ export const UseCaseDetailPage = () => {
       ],
     },
     'webflow-ai-websites': {
+      overview: 'A modern website should do far more than sit online as a digital brochure—it should act as your highest-performing salesperson. We engineer custom Webflow sites with fluid animations, crisp typography, structured SEO schema, and an embedded AI advisor wired directly into your CRM. Visitors get instant answers about your services and move smoothly from curiosity to a booked strategy call.',
       bottleneck: 'Generic template websites fail to communicate authority and convert less than 1% of visitors into booked calls.',
       architecture: 'Bespoke Webflow design with smooth Lenis/GSAP motion, technical SEO schema, and an embedded AI Advisor.',
       deliverables: ['Custom Webflow UI/UX', 'Technical SEO & Schema Setup', 'Embedded AI Lead Qualifier', 'Sub-Second Global CDN'],
@@ -192,6 +196,7 @@ export const UseCaseDetailPage = () => {
       ],
     },
     'mern-admin-dashboards': {
+      overview: 'When operations outgrow spreadsheets, founders need one central control room to see leads, active projects, team deliverables, and revenue in real time. Using MongoDB, Express, React, and Node.js, we build fast, secure admin and client portals tailored to your exact workflows—complete with role-based permissions, clean analytics, one-click exports, and webhook integrations.',
       bottleneck: 'Managing leads, team tasks, and client analytics across 6 disconnected spreadsheets slows down decisions.',
       architecture: 'Full-stack MongoDB, Express, React & Node.js dashboard with role-based access, live charts, and automated API sync.',
       deliverables: ['MongoDB + Express REST API', 'React Admin & Client Portal', 'Real-Time Analytics & Exports', 'JWT Auth & Security'],
@@ -204,6 +209,7 @@ export const UseCaseDetailPage = () => {
       ],
     },
     'saas-landing-pages': {
+      overview: 'Driving paid traffic to a slow or unfocused homepage burns ad budget fast. We craft dedicated SaaS and product landing pages structured around a single conversion goal: clear positioning above the fold, proof-backed feature blocks, interactive calculators, blazing-fast load speeds, and clean tracking so every rupee and dollar spent on ads can be tied directly to booked demos.',
       bottleneck: 'Paid ad traffic bounces because landing pages are slow, cluttered, and lack clear interactive proof.',
       architecture: 'High-velocity React/Webflow landing pages with interactive ROI calculators, social proof, and instant calendar booking.',
       deliverables: ['Conversion-Focused Copy & UI', 'Interactive ROI Calculator', 'A/B Test Ready Sections', 'CRM & Pixel Tracking'],
@@ -216,6 +222,7 @@ export const UseCaseDetailPage = () => {
       ],
     },
     'meta-google-ads-funnel': {
+      overview: 'Running ads without a connected conversion funnel leads to expensive clicks and low-quality inquiries. Our digital marketing team pairs high-intent Google Search and Meta campaigns with server-side Conversions API (CAPI) tracking, dedicated landing pages, and automated WhatsApp/email nurture flows—so cold prospects are warmed up automatically until they are ready to buy.',
       bottleneck: 'Running ads without automated follow-up wastes 50%+ of ad spend on cold clicks that never convert.',
       architecture: 'Full-funnel Meta & Google Ads connected to high-converting landing pages and automated WhatsApp/email retargeting.',
       deliverables: ['Meta & Google Ad Campaigns', 'Conversion Pixel & CAPI Setup', 'Automated Lead Nurture', 'Weekly ROAS Reporting'],
@@ -228,6 +235,7 @@ export const UseCaseDetailPage = () => {
       ],
     },
     'brand-films-reels': {
+      overview: 'People trust founders and brands they can see and hear clearly. Our video production pipeline handles everything from researching high-retention hooks and scripting to studio shooting, dynamic editing, kinetic captions, and sound design. Whether you need a flagship brand film or a consistent monthly batch of Reels, Shorts, and LinkedIn clips, every frame is engineered to hold attention and build authority.',
       bottleneck: 'Static posts get ignored on social media, leaving founders invisible to high-ticket clients.',
       architecture: 'Studio-grade scripting, shooting, editing, and motion graphics packaged for Instagram Reels, YouTube Shorts, and LinkedIn.',
       deliverables: ['Monthly Reels & Shorts Batch', 'Founder Brand Film', 'Dynamic Motion Graphics', 'Hook & Retention Optimization'],
@@ -240,6 +248,7 @@ export const UseCaseDetailPage = () => {
       ],
     },
     'product-launch-video-ads': {
+      overview: 'You have less than three seconds to stop someone from scrolling past your launch. We combine sharp product storytelling, motion graphics, UI mockups, and crisp sound design to explain what your product does and why it matters immediately. We also cut multiple opening hook variations so your paid media team can rapidly test and scale the winning creative.',
       bottleneck: 'New products fail to gain traction when customers cannot visually understand the value in the first 3 seconds.',
       architecture: 'High-impact product explainer videos, 3D/motion visuals, and paid ad variations built to drive immediate conversions.',
       deliverables: ['3-Second Hook Ad Variations', 'Product Explainer Video', 'Motion Graphics & Sound Design', 'Landing Page Video Embed'],
@@ -273,6 +282,16 @@ export const UseCaseDetailPage = () => {
 
         <div className="glass-card rounded-3xl overflow-hidden border border-white/10">
           <img src={item.img} alt={item.title} className="w-full h-64 sm:h-80 object-cover" />
+        </div>
+
+        {/* In-Depth Overview Paragraph */}
+        <div className="glass-card rounded-3xl p-7 sm:p-8 border border-white/10">
+          <div className="text-xs font-mono text-cyan-400 uppercase tracking-wider mb-3">
+            Overview
+          </div>
+          <p className="text-slate-200 text-base leading-relaxed">
+            {info.overview}
+          </p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
