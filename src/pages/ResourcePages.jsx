@@ -142,6 +142,56 @@ export const UseCaseDetailPage = () => {
   const allCards = USE_CASE_GROUPS.flatMap((g) => g.cards);
   const item = allCards.find((c) => c.slug === slug) || allCards[0];
 
+  const detailsMap = {
+    'n8n-lead-to-crm': {
+      bottleneck: 'Inbound leads from website forms and Meta/Google Ads sit in spreadsheets for hours, causing 60%+ drop-off before sales ever calls.',
+      architecture: 'Webhooks trigger an n8n workflow that enriches company data, scores lead intent with AI, creates a HubSpot/Pipedrive deal, and pings Slack.',
+      deliverables: ['Custom n8n / Make Workflow', 'HubSpot / Pipedrive 2-Way Sync', 'Instant Slack & Email Alerts', 'Error-Retry & Telemetry Logs'],
+    },
+    'whatsapp-web-ai-agent': {
+      bottleneck: 'Prospects ask questions after business hours and leave when nobody replies within 5 minutes.',
+      architecture: 'A RAG-powered AI Agent trained on your services & pricing answers questions 24/7 on Web + WhatsApp and books Cal.com slots.',
+      deliverables: ['Custom RAG Knowledge Base', 'WhatsApp + Web Chat Widget', 'Cal.com / Calendly Auto-Booking', 'Human Handoff Escalation'],
+    },
+    'client-onboarding-automation': {
+      bottleneck: 'Every new client requires 3+ hours of manual Notion setup, Slack channel creation, and invoice/welcome emails.',
+      architecture: 'Stripe or contract-sign webhook automatically provisions Notion client portals, Slack channels, Google Drive folders, and kickoff tasks.',
+      deliverables: ['One-Click Client Portal Setup', 'Automated Welcome & Invoice Flow', 'Weekly KPI Slack Digest', 'Zero Manual Copy-Paste'],
+    },
+    'webflow-ai-websites': {
+      bottleneck: 'Generic template websites fail to communicate authority and convert less than 1% of visitors into booked calls.',
+      architecture: 'Bespoke Webflow design with smooth Lenis/GSAP motion, technical SEO schema, and an embedded AI Advisor.',
+      deliverables: ['Custom Webflow UI/UX', 'Technical SEO & Schema Setup', 'Embedded AI Lead Qualifier', 'Sub-Second Global CDN'],
+    },
+    'mern-admin-dashboards': {
+      bottleneck: 'Managing leads, team tasks, and client analytics across 6 disconnected spreadsheets slows down decisions.',
+      architecture: 'Full-stack MongoDB, Express, React & Node.js dashboard with role-based access, live charts, and automated API sync.',
+      deliverables: ['MongoDB + Express REST API', 'React Admin & Client Portal', 'Real-Time Analytics & Exports', 'JWT Auth & Security'],
+    },
+    'saas-landing-pages': {
+      bottleneck: 'Paid ad traffic bounces because landing pages are slow, cluttered, and lack clear interactive proof.',
+      architecture: 'High-velocity React/Webflow landing pages with interactive ROI calculators, social proof, and instant calendar booking.',
+      deliverables: ['Conversion-Focused Copy & UI', 'Interactive ROI Calculator', 'A/B Test Ready Sections', 'CRM & Pixel Tracking'],
+    },
+    'meta-google-ads-funnel': {
+      bottleneck: 'Running ads without automated follow-up wastes 50%+ of ad spend on cold clicks that never convert.',
+      architecture: 'Full-funnel Meta & Google Ads connected to high-converting landing pages and automated WhatsApp/email retargeting.',
+      deliverables: ['Meta & Google Ad Campaigns', 'Conversion Pixel & CAPI Setup', 'Automated Lead Nurture', 'Weekly ROAS Reporting'],
+    },
+    'brand-films-reels': {
+      bottleneck: 'Static posts get ignored on social media, leaving founders invisible to high-ticket clients.',
+      architecture: 'Studio-grade scripting, shooting, editing, and motion graphics packaged for Instagram Reels, YouTube Shorts, and LinkedIn.',
+      deliverables: ['Monthly Reels & Shorts Batch', 'Founder Brand Film', 'Dynamic Motion Graphics', 'Hook & Retention Optimization'],
+    },
+    'product-launch-video-ads': {
+      bottleneck: 'New products fail to gain traction when customers cannot visually understand the value in the first 3 seconds.',
+      architecture: 'High-impact product explainer videos, 3D/motion visuals, and paid ad variations built to drive immediate conversions.',
+      deliverables: ['3-Second Hook Ad Variations', 'Product Explainer Video', 'Motion Graphics & Sound Design', 'Landing Page Video Embed'],
+    },
+  };
+
+  const info = detailsMap[item.slug] || detailsMap['n8n-lead-to-crm'];
+
   return (
     <div className="pt-32 pb-24">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
@@ -164,20 +214,28 @@ export const UseCaseDetailPage = () => {
         <div className="grid md:grid-cols-3 gap-6">
           <div className="glass-card rounded-2xl p-6">
             <div className="text-xs font-mono text-cyan-400 uppercase mb-2">01 • The Bottleneck</div>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Manual handoffs, slow response times, and disconnected tools cost teams hours every week and leak high-intent leads.
-            </p>
+            <p className="text-sm text-slate-300 leading-relaxed">{info.bottleneck}</p>
           </div>
           <div className="glass-card rounded-2xl p-6">
             <div className="text-xs font-mono text-cyan-400 uppercase mb-2">02 • Infotive Architecture</div>
-            <p className="text-sm text-slate-300 leading-relaxed">
-              We deploy a custom end-to-end system combining AI, n8n/Make automation, Webflow/MERN, and conversion-focused media.
-            </p>
+            <p className="text-sm text-slate-300 leading-relaxed">{info.architecture}</p>
           </div>
           <div className="glass-card rounded-2xl p-6">
             <div className="text-xs font-mono text-emerald-400 uppercase mb-2">03 • Measurable Impact</div>
             <div className="font-display text-2xl font-bold text-white mt-1">{item.metric}</div>
             <p className="text-xs text-slate-400 mt-1">Verified across client deployments.</p>
+          </div>
+        </div>
+
+        <div className="glass-card rounded-3xl p-7 border border-white/10">
+          <h2 className="font-display text-xl font-bold text-white mb-4">What&apos;s Included in This Build</h2>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {info.deliverables.map((d) => (
+              <div key={d} className="flex items-center gap-2.5 p-3 rounded-xl bg-[#05070B]/70 border border-white/10 text-sm text-slate-200">
+                <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />
+                {d}
+              </div>
+            ))}
           </div>
         </div>
 
