@@ -17,7 +17,6 @@ import {
   BusinessAIDemosPage,
   SeoCheckerPage,
   AccessibilityCheckerPage,
-  WhoHostsPage,
 } from './pages/ResourcePages';
 
 function ScrollToTop() {
@@ -43,7 +42,6 @@ function AnimatedRoutes() {
         <Route path="/business-ai" element={<BusinessAIDemosPage />} />
         <Route path="/tools/seo-checker" element={<SeoCheckerPage />} />
         <Route path="/tools/accessibility-checker" element={<AccessibilityCheckerPage />} />
-        <Route path="/tools/who-hosts-my-website" element={<WhoHostsPage />} />
         <Route path="/contact" element={<ContactPage />} />
       </Routes>
     </div>
