@@ -656,7 +656,7 @@ const useLiveScan = (steps) => {
     setProgress(8);
     setStepIdx(0);
 
-    const stepDuration = 1500; // 4 steps x 1.5s = 6 seconds
+    const stepDuration = 1500; // compact ~6s loading
     steps.forEach((_, idx) => {
       if (idx === 0) return;
       setTimeout(() => {
@@ -685,20 +685,11 @@ const ScanStatusPanel = ({ scan, steps, toolName }) => {
 
   if (scan.status === 'scanning') {
     return (
-      <div className="glass-card rounded-2xl p-5 border border-cyan-500/25 space-y-3">
-        <div className="flex items-center justify-between text-xs font-mono">
-          <span className="text-cyan-300 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-            {steps[scan.stepIdx]}
-          </span>
-          <span className="text-slate-400">{scan.progress}%</span>
-        </div>
-        <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
-          <div
-            style={{ width: `${scan.progress}%` }}
-            className="h-full bg-gradient-to-r from-cyan-400 to-blue-600 transition-all duration-500 ease-out"
-          />
-        </div>
+      <div className="glass-card rounded-2xl px-5 py-4 border border-cyan-500/20 flex items-center justify-center gap-3 text-sm text-slate-300">
+        <span className="w-4 h-4 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 animate-spin" />
+        <span className="font-mono text-xs text-cyan-300">
+          Checking {scan.domain}...
+        </span>
       </div>
     );
   }
