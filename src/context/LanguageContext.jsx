@@ -302,12 +302,15 @@ export const AutoPageTranslator = ({ routeKey }) => {
     let cancelled = false;
     const tl = lang === 'zh' ? 'zh-CN' : lang;
     const cacheKey = `tr_cache_v3_${tl}`;
-    let cache = {};
-    try {
-      cache = JSON.parse(localStorage.getItem(cacheKey) || '{}');
-    } catch {
-      cache = {};
+    if (!window.__TR_MEM__) window.__TR_MEM__ = {};
+    if (!window.__TR_MEM__[tl]) {
+      try {
+        window.__TR_MEM__[tl] = JSON.parse(localStorage.getItem(cacheKey) || '{}');
+      } catch {
+        window.__TR_MEM__[tl] = {};
+      }
     }
+    const cache = window.__TR_MEM__[tl];
 
     const SKIP_BRANDS = new Set([
       'Avinash Gour',
@@ -370,15 +373,20 @@ export const AutoPageTranslator = ({ routeKey }) => {
       const unique = [...new Set(toFetch.map((x) => x.trimmed))];
       const SEP = '\n@@@\n';
       const chunks = [];
-      for (let i = 0; i < unique.length; i += 25) {
-        chunks.push(unique.slice(i, i + 25));
+      for (let i = 0; i < unique.length; i += 60) {
+        chunks.push(unique.slice(i, i + 60));
       }
 
       await Promise.all(
         chunks.map(async (slice) => {
           try {
             const res = await fetch(
-              `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t&q=${encodeURIComponent(slice.join(SEP))}`
+              `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `q=${encodeURIComponent(slice.join(SEP))}`,
+              }
             );
             const data = await res.json();
             const fullText = data?.[0]?.map((p) => p?.[0] || '').join('') || '';
