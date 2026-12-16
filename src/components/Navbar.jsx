@@ -137,15 +137,21 @@ export const Navbar = () => {
                     </div>
                     <div className="space-y-2">
                       {RESOURCE_MENU.learn.map((item) => (
-                        <Link
+                        <NavLink
                           key={item.to}
                           to={item.to}
                           onClick={() => setResOpen(false)}
-                          className="block p-2.5 rounded-xl hover:bg-white/[0.06] transition-colors"
+                          className={({ isActive }) =>
+                            `block p-2.5 rounded-xl border transition-colors ${
+                              isActive
+                                ? 'bg-cyan-500/15 border-cyan-500/35'
+                                : 'border-transparent hover:bg-white/[0.06]'
+                            }`
+                          }
                         >
                           <div className="text-sm font-semibold text-white">{item.title}</div>
                           <div className="text-xs text-slate-400 mt-0.5">{item.desc}</div>
-                        </Link>
+                        </NavLink>
                       ))}
                     </div>
                   </div>
@@ -153,24 +159,36 @@ export const Navbar = () => {
                     <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 mb-3">
                       Decide
                     </div>
-                    <Link
+                    <NavLink
                       to="/ai-map"
                       onClick={() => setResOpen(false)}
-                      className="block p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/15 transition-colors"
+                      className={({ isActive }) =>
+                        `block p-2.5 rounded-xl border transition-colors ${
+                          isActive
+                            ? 'bg-cyan-500/15 border-cyan-500/35'
+                            : 'border-transparent hover:bg-white/[0.06]'
+                        }`
+                      }
                     >
                       <div className="text-sm font-semibold text-white">Free Growth Plan</div>
-                      <div className="text-xs text-cyan-200/80 mt-1">
+                      <div className="text-xs text-slate-400 mt-0.5">
                         What to automate &amp; scale first • 24h reply
                       </div>
-                    </Link>
-                    <Link
+                    </NavLink>
+                    <NavLink
                       to="/portfolio"
                       onClick={() => setResOpen(false)}
-                      className="block p-2.5 mt-2 rounded-xl hover:bg-white/[0.06] transition-colors"
+                      className={({ isActive }) =>
+                        `block p-2.5 mt-2 rounded-xl border transition-colors ${
+                          isActive
+                            ? 'bg-cyan-500/15 border-cyan-500/35'
+                            : 'border-transparent hover:bg-white/[0.06]'
+                        }`
+                      }
                     >
                       <div className="text-sm font-semibold text-white">Case studies</div>
                       <div className="text-xs text-slate-400 mt-0.5">Proven systems &amp; ROI</div>
-                    </Link>
+                    </NavLink>
                   </div>
                   <div>
                     <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 mb-3">
@@ -178,15 +196,21 @@ export const Navbar = () => {
                     </div>
                     <div className="space-y-2">
                       {RESOURCE_MENU.tools.map((item) => (
-                        <Link
+                        <NavLink
                           key={item.to}
                           to={item.to}
                           onClick={() => setResOpen(false)}
-                          className="block p-2.5 rounded-xl hover:bg-white/[0.06] transition-colors"
+                          className={({ isActive }) =>
+                            `block p-2.5 rounded-xl border transition-colors ${
+                              isActive
+                                ? 'bg-cyan-500/15 border-cyan-500/35'
+                                : 'border-transparent hover:bg-white/[0.06]'
+                            }`
+                          }
                         >
                           <div className="text-sm font-semibold text-white">{item.title}</div>
                           <div className="text-xs text-slate-400 mt-0.5">{item.desc}</div>
-                        </Link>
+                        </NavLink>
                       ))}
                     </div>
                   </div>
