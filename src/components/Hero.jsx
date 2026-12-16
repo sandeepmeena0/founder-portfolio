@@ -19,20 +19,19 @@ export const Hero = () => {
           <div className="lg:col-span-7 space-y-8">
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] border border-cyan-500/30 text-cyan-300 text-xs font-mono tracking-wider shadow-inner">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Infotive Solutions • AI &amp; AUTOMATION ARCHITECT
+              {t.hero.badge}
             </div>
 
             <h1 className="font-display text-4xl sm:text-6xl lg:text-[64px] font-bold tracking-tight text-white leading-[1.04]">
-              Architecting{' '}
+              {t.hero.h1a}{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-400">
-                Autonomous AI
+                {t.hero.h1b}
               </span>{' '}
-              Systems That Scale Businesses.
+              {t.hero.h1c}
             </h1>
 
             <p className="text-base sm:text-lg text-slate-300/90 max-w-2xl leading-relaxed font-normal">
-              I&apos;m <strong className="text-white font-semibold">{FOUNDER_INFO.name}</strong>.{' '}
-              {FOUNDER_INFO.subheadline}
+              {t.hero.sub}
             </p>
 
             {/* Dual CTAs */}
@@ -41,7 +40,7 @@ export const Hero = () => {
                 href="#systems-3d"
                 className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full font-semibold text-sm bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 hover:from-cyan-300 hover:to-blue-500 shadow-[0_0_30px_rgba(34,211,238,0.35)] transition-all duration-300"
               >
-                Explore Live Systems
+                {t.hero.btn1}
                 <ArrowRight className="w-4 h-4" />
               </a>
               <a
@@ -49,7 +48,7 @@ export const Hero = () => {
                 className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full font-semibold text-sm bg-white/[0.04] hover:bg-white/[0.09] border border-white/15 text-slate-100 backdrop-blur-md transition-all duration-300"
               >
                 <Bot className="w-4 h-4 text-cyan-400" />
-                Ask My AI Twin
+                {t.hero.btn2}
               </a>
             </div>
 
@@ -58,19 +57,19 @@ export const Hero = () => {
               <div>
                 <div className="font-display text-3xl font-bold text-white">40+</div>
                 <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
-                  AI Systems
+                  {t.hero.m1}
                 </div>
               </div>
               <div>
                 <div className="font-display text-3xl font-bold text-cyan-400">12K+</div>
                 <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
-                  Hrs Automated
+                  {t.hero.m2}
                 </div>
               </div>
               <div>
-                <div className="font-display text-3xl font-bold text-white">6+</div>
+                <div className="font-display text-3xl font-bold text-white">11</div>
                 <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
-                  Countries
+                  {t.hero.m3}
                 </div>
               </div>
             </div>
