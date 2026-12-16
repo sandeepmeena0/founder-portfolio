@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useLayoutEffect } from 'react';
 
 const DICT = {
   en: {
@@ -295,7 +295,7 @@ const originalTextMap = new WeakMap();
 export const AutoPageTranslator = ({ routeKey }) => {
   const { lang } = useLang();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.querySelector('main');
     if (!root) return;
 
@@ -353,7 +353,13 @@ export const AutoPageTranslator = ({ routeKey }) => {
       }
     });
 
-    if (toFetch.length === 0) return;
+    if (toFetch.length === 0) {
+      root.style.opacity = '1';
+      return;
+    }
+
+    // Hide brief English flash while 1-batch translation completes
+    root.style.opacity = '0';
 
     // Batch translate up to 40 strings per single HTTP request (ultra-fast, zero browser lag)
     const unique = [...new Set(toFetch.map((x) => x.trimmed))];
@@ -391,10 +397,12 @@ export const AutoPageTranslator = ({ routeKey }) => {
           node.nodeValue = orig.replace(trimmed, cache[trimmed]);
         }
       });
+      root.style.opacity = '1';
     })();
 
     return () => {
       cancelled = true;
+      root.style.opacity = '1';
     };
   }, [lang, routeKey]);
 
