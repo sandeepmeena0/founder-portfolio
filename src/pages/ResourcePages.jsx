@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Search,
+  Server,
   ShieldCheck,
   Sparkles,
   X,
@@ -813,6 +814,102 @@ export const SeoCheckerPage = () => {
         <div>
           <h2 className="font-display text-2xl font-bold text-white mb-4">Questions</h2>
           <FAQAccordion items={faqs} />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const WhoHostsPage = () => {
+  const [domain, setDomain] = useState('');
+  const steps = [
+    'Querying public DNS & nameservers...',
+    'Reading RDAP / WHOIS registrar records...',
+    'Checking hosting IP & CDN edge...',
+    'Parsing domain expiry & mail MX...',
+  ];
+  const scan = useLiveScan(steps);
+
+  const runLookup = (e) => {
+    e.preventDefault();
+    if (!domain.trim() || scan.status === 'scanning') return;
+    scan.start(domain);
+  };
+
+  const faqs = [
+    { q: 'How do I find out who hosts my website?', a: 'We check public DNS nameservers, IP ownership, and RDAP/WHOIS registry records to reveal your hosting provider, domain registrar, and email host.' },
+    { q: 'What happens if my domain expires?', a: 'Your website and business email stop working immediately. Most registrars give a short grace period before releasing the domain publicly.' },
+    { q: 'Is the registrar the same as the host?', a: 'Not always! You might buy your domain on GoDaddy or Namecheap (registrar) while hosting your site on Vercel, Render, Cloudflare, or AWS (host).' },
+    { q: 'Can you take over hosting if the old developer disappeared?', a: 'Yes. As long as you have access to the registrar email account, Infotive Solutions can safely migrate your DNS, hosting, and SSL without downtime.' },
+  ];
+
+  return (
+    <div className="pt-32 pb-24">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div className="text-center">
+          <div className="text-xs font-mono text-slate-400 mb-3">
+            <Link to="/" className="hover:text-white">Home</Link> › Tools › Who hosts my website?
+          </div>
+          <span className="inline-block text-[11px] font-mono px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-cyan-300 mb-4">
+            Free • host, registrar, expiry date • no signup
+          </span>
+          <h1 className="font-display text-4xl sm:text-5xl font-bold text-white leading-tight">
+            Who hosts your website, and when does the domain expire?
+          </h1>
+          <p className="text-slate-400 mt-3 max-w-2xl mx-auto text-sm sm:text-base">
+            Type your domain to check public registry and DNS records—the list you need before you move hosts, hire someone, or take over an existing site.
+          </p>
+        </div>
+
+        <div className="space-y-3">
+          <form onSubmit={runLookup} className="glass-card p-2 rounded-2xl flex flex-col sm:flex-row gap-2">
+            <input
+              required
+              type="text"
+              value={domain}
+              onChange={(e) => setDomain(e.target.value)}
+              placeholder="yourbusiness.com"
+              className="flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none"
+            />
+            <button
+              type="submit"
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Server className="w-4 h-4" />
+              Look it up →
+            </button>
+          </form>
+
+          <ScanStatusPanel scan={scan} steps={steps} toolName="domain lookup" />
+        </div>
+
+        <div className="glass-card rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <div className="font-display font-bold text-white">Also free: SEO checker</div>
+            <p className="text-xs text-slate-400 mt-1">See whether Google can index your homepage and which technical basics are missing.</p>
+          </div>
+          <Link to="/tools/seo-checker" className="text-xs font-semibold text-cyan-300 hover:underline shrink-0">
+            Run the SEO check →
+          </Link>
+        </div>
+
+        <div>
+          <h2 className="font-display text-2xl font-bold text-white mb-4">Questions</h2>
+          <FAQAccordion items={faqs} />
+        </div>
+
+        <div>
+          <h2 className="font-display text-2xl font-bold text-white mb-4">More free tools</h2>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Link to="/tools/seo-checker" className="glass-card glass-card-hover rounded-2xl p-5 block">
+              <div className="font-display font-bold text-white text-sm">SEO Checker</div>
+              <p className="text-xs text-slate-400 mt-1">Title, schema, sitemap, and crawlability.</p>
+            </Link>
+            <Link to="/tools/accessibility-checker" className="glass-card glass-card-hover rounded-2xl p-5 block">
+              <div className="font-display font-bold text-white text-sm">Accessibility Checker</div>
+              <p className="text-xs text-slate-400 mt-1">ADA and WCAG basics: alt text, contrast, labels &amp; focus.</p>
+            </Link>
+          </div>
         </div>
       </div>
     </div>

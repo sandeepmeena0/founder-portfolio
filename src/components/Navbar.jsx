@@ -35,6 +35,11 @@ const RESOURCE_MENU = {
       desc: 'ADA risk on your site, in a minute',
       to: '/tools/accessibility-checker',
     },
+    {
+      title: 'Who hosts my website?',
+      desc: 'Host, registrar and expiry date',
+      to: '/tools/who-hosts-my-website',
+    },
   ],
 };
 
