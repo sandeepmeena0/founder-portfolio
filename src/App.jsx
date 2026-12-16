@@ -20,6 +20,7 @@ import {
   SeoCheckerPage,
   AccessibilityCheckerPage,
   WhoHostsPage,
+  BlogPage,
 } from './pages/ResourcePages';
 import { FreeAIMapPage } from './pages/FreeAIMapPage';
 
@@ -93,6 +94,7 @@ function AnimatedRoutes() {
         <Route path="/tools/seo-checker" element={<SeoCheckerPage />} />
         <Route path="/tools/accessibility-checker" element={<AccessibilityCheckerPage />} />
         <Route path="/tools/who-hosts-my-website" element={<WhoHostsPage />} />
+        <Route path="/blog" element={<BlogPage />} />
         <Route path="/contact" element={<ContactPage />} />
       </Routes>
     </div>

@@ -820,6 +820,32 @@ export const SeoCheckerPage = () => {
   );
 };
 
+export const BlogPage = () => (
+  <div className="pt-32 pb-24">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+      <div className="text-xs font-mono text-slate-400">
+        <Link to="/" className="hover:text-white">Home</Link> › Learn ›{' '}
+        <span className="text-cyan-400">Blog</span>
+      </div>
+      <span className="inline-block text-[11px] font-mono px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-cyan-300">
+        Notes on AI, Automation &amp; Growth
+      </span>
+      <h1 className="font-display text-4xl sm:text-5xl font-bold text-white">Blog</h1>
+      <div className="glass-card rounded-3xl p-12 border border-white/10 max-w-2xl mx-auto">
+        <p className="text-slate-300 text-base">
+          Articles and playbooks are coming soon.
+        </p>
+        <Link
+          to="/contact"
+          className="inline-flex items-center gap-2 mt-6 px-6 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold"
+        >
+          Book Strategy Call →
+        </Link>
+      </div>
+    </div>
+  </div>
+);
+
 export const WhoHostsPage = () => {
   const [domain, setDomain] = useState('');
   const steps = [

@@ -23,6 +23,11 @@ const RESOURCE_MENU = {
       desc: 'Try live examples by business type',
       to: '/business-ai',
     },
+    {
+      title: 'Blog',
+      desc: 'Notes on AI, automation & growth',
+      to: '/blog',
+    },
   ],
   tools: [
     {
