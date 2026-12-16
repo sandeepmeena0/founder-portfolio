@@ -176,10 +176,16 @@ export const Navbar = () => {
                     <NavLink
                       to="/ai-map"
                       onClick={() => setResOpen(false)}
-                      className="block p-3.5 mt-2 rounded-xl bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/15 transition-colors"
+                      className={({ isActive }) =>
+                        `block p-3.5 mt-2 rounded-xl border transition-colors ${
+                          isActive
+                            ? 'bg-cyan-500/15 border-cyan-500/40'
+                            : 'bg-indigo-500/15 border-indigo-400/30 hover:bg-indigo-500/20'
+                        }`
+                      }
                     >
                       <div className="text-sm font-semibold text-white">Free Growth Plan</div>
-                      <div className="text-xs text-cyan-200/80 mt-1">
+                      <div className="text-xs text-indigo-200/80 mt-1">
                         What to automate &amp; scale first • 24h reply
                       </div>
                     </NavLink>
