@@ -2,8 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Mail, MapPin } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { useLang } from '../context/LanguageContext';
 
 export const Footer = () => {
+  const { t } = useLang();
   return (
     <footer className="border-t border-white/10 bg-[#05070B]/90 backdrop-blur-xl mt-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -17,34 +19,33 @@ export const Footer = () => {
               </span>
             </Link>
             <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
-              Architecting autonomous AI systems, high-converting websites, digital marketing
-              funnels, and high-impact video production for global brands.
+              {t.footer.desc}
             </p>
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
               <MapPin className="w-3.5 h-3.5 text-cyan-400" />
-              India HQ • Serving USA, UK, UAE, Singapore &amp; Australia
+              {t.footer.hq}
             </div>
           </div>
 
           {/* Navigation */}
           <div className="lg:col-span-2 space-y-3">
             <h4 className="font-mono text-xs uppercase tracking-widest text-slate-300">
-              Navigation
+              {t.footer.nav}
             </h4>
             <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link to="/" className="hover:text-cyan-300 transition-colors">Home</Link></li>
-              <li><Link to="/about" className="hover:text-cyan-300 transition-colors">About</Link></li>
-              <li><Link to="/expertise" className="hover:text-cyan-300 transition-colors">Expertise</Link></li>
-              <li><Link to="/portfolio" className="hover:text-cyan-300 transition-colors">Portfolio</Link></li>
-              <li><Link to="/ai-lab" className="hover:text-cyan-300 transition-colors">AI Lab</Link></li>
-              <li><Link to="/use-cases" className="hover:text-cyan-300 transition-colors">Use Cases</Link></li>
+              <li><Link to="/" className="hover:text-cyan-300 transition-colors">{t.nav.home}</Link></li>
+              <li><Link to="/about" className="hover:text-cyan-300 transition-colors">{t.nav.about}</Link></li>
+              <li><Link to="/expertise" className="hover:text-cyan-300 transition-colors">{t.nav.expertise}</Link></li>
+              <li><Link to="/portfolio" className="hover:text-cyan-300 transition-colors">{t.nav.portfolio}</Link></li>
+              <li><Link to="/ai-lab" className="hover:text-cyan-300 transition-colors">{t.nav.aiLab}</Link></li>
+              <li><Link to="/use-cases" className="hover:text-cyan-300 transition-colors">{t.nav.useCases}</Link></li>
             </ul>
           </div>
 
           {/* Services */}
           <div className="lg:col-span-3 space-y-3">
             <h4 className="font-mono text-xs uppercase tracking-widest text-slate-300">
-              Core Services
+              {t.footer.services}
             </h4>
             <ul className="space-y-2 text-sm text-slate-400">
               <li><Link to="/expertise?service=ai" className="hover:text-cyan-300 transition-colors">AI Agents &amp; Automation</Link></li>
@@ -57,17 +58,17 @@ export const Footer = () => {
           {/* CTA */}
           <div className="lg:col-span-3 space-y-4">
             <h4 className="font-mono text-xs uppercase tracking-widest text-slate-300">
-              Start a Project
+              {t.footer.start}
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Ready to automate your operations or scale your brand? Book a 1-on-1 strategy call.
+              {t.footer.startDesc}
             </p>
             <Link
               to="/contact"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold hover:from-cyan-400 hover:to-blue-500 transition-all"
             >
               <Mail className="w-3.5 h-3.5" />
-              Book Strategy Call
+              {t.nav.cta}
               <ArrowUpRight className="w-3.5 h-3.5" />
             </Link>
           </div>

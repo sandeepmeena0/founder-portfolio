@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { LanguageProvider } from './context/LanguageContext';
 import {
   HomePage,
   AboutPage,
@@ -137,7 +138,8 @@ export function App() {
   }, []);
 
   return (
-    <BrowserRouter>
+    <LanguageProvider>
+      <BrowserRouter>
       <ScrollProgressBar />
       <ScrollToTop lenisRef={lenisRef} />
       <div className="min-h-screen bg-obsidian-base text-slate-100 selection:bg-cyan-500/30 relative overflow-x-hidden flex flex-col">
@@ -168,7 +170,8 @@ export function App() {
           <Footer />
         </div>
       </div>
-    </BrowserRouter>
+      </BrowserRouter>
+    </LanguageProvider>
   );
 }
 

@@ -1,8 +1,10 @@
 import React from 'react';
 import { ArrowRight, Bot, Layers, Zap, Sparkles, CheckCircle2, Cpu } from 'lucide-react';
 import { FOUNDER_INFO, VENTURES } from '../data/portfolioData';
+import { useLang } from '../context/LanguageContext';
 
 export const Hero = () => {
+  const { t } = useLang();
   return (
     <section id="home" className="relative pt-24 pb-20 lg:pt-28 lg:pb-24 overflow-hidden">
       {/* Hero-only subtle faded grid */}
@@ -125,7 +127,7 @@ export const Hero = () => {
         <div className="mt-20 pt-12 border-t border-white/10">
           <div className="flex items-center gap-2.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-cyan-400 mb-7">
             <Sparkles className="w-6 h-6 text-cyan-400" />
-            Ventures &amp; Ecosystem
+            {t.hero.ventures}
           </div>
           <div className="grid md:grid-cols-3 gap-6">
             {VENTURES.map((v, idx) => (
