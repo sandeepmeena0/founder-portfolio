@@ -241,34 +241,68 @@ html.light-mode .glass-card-hover:hover {
   box-shadow: 0 22px 45px -12px rgba(8, 145, 178, 0.14);
 }
 
-/* Typography contrast in Light Mode */
+/* Typography contrast in Light Mode (including opacity modifiers) */
 html.light-mode .text-white {
   color: #0F172A;
 }
-html.light-mode .text-slate-100 {
+html.light-mode [class*="text-slate-100"] {
   color: #0F172A;
 }
-html.light-mode .text-slate-200 {
+html.light-mode [class*="text-slate-200"] {
   color: #1E293B;
 }
-html.light-mode .text-slate-300,
-html.light-mode .text-slate-300\/90 {
+html.light-mode [class*="text-slate-300"] {
   color: #334155;
 }
-html.light-mode .text-slate-400 {
+html.light-mode [class*="text-slate-400"] {
   color: #475569;
 }
-html.light-mode .text-slate-500 {
+html.light-mode [class*="text-slate-500"] {
   color: #64748B;
 }
-html.light-mode .text-cyan-400,
-html.light-mode .text-cyan-300,
-html.light-mode .text-cyan-200 {
-  color: #0284C7;
+html.light-mode [class*="text-cyan-400"],
+html.light-mode [class*="text-cyan-300"],
+html.light-mode [class*="text-cyan-200"] {
+  color: #0369A1;
 }
-html.light-mode .text-emerald-400,
-html.light-mode .text-emerald-300 {
-  color: #059669;
+html.light-mode [class*="text-indigo-400"],
+html.light-mode [class*="text-indigo-300"],
+html.light-mode [class*="text-indigo-200"] {
+  color: #4338CA;
+}
+html.light-mode [class*="text-emerald-400"],
+html.light-mode [class*="text-emerald-300"] {
+  color: #047857;
+}
+html.light-mode [class*="text-amber-400"],
+html.light-mode [class*="text-amber-300"] {
+  color: #B45309;
+}
+html.light-mode [class*="text-rose-400"] {
+  color: #BE123C;
+}
+
+/* Deepen gradient headline text on light background */
+html.light-mode [class*="bg-clip-text"] {
+  background-image: linear-gradient(to right, #0284C7, #2563EB, #4F46E5) !important;
+}
+
+/* Inputs & textareas in Light Mode */
+html.light-mode input,
+html.light-mode textarea {
+  color: #0F172A;
+}
+html.light-mode input::placeholder,
+html.light-mode textarea::placeholder {
+  color: #64748B;
+}
+
+/* Digital Impact Map SVG contrast in Light Mode */
+html.light-mode svg[aria-label*="Connections Map"] line {
+  stroke: rgba(15, 23, 42, 0.08);
+}
+html.light-mode svg[aria-label*="Connections Map"] text {
+  fill: #1E293B;
 }
 
 /* Keep white text inside gradient CTA buttons */
