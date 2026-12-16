@@ -309,6 +309,17 @@ export const AutoPageTranslator = ({ routeKey }) => {
       cache = {};
     }
 
+    const SKIP_BRANDS = new Set([
+      'Avinash Gour',
+      'Infotive Solutions',
+      'Code of School',
+      'n8n',
+      'Webflow',
+      'MERN',
+      'AI',
+      'SEO',
+    ]);
+
     const collectAndApply = async (isInitial) => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
@@ -319,7 +330,9 @@ export const AutoPageTranslator = ({ routeKey }) => {
             return NodeFilter.FILTER_REJECT;
           }
           const val = node.nodeValue?.trim();
-          if (!val || val.length < 2 || !/[a-zA-Z]/.test(val)) return NodeFilter.FILTER_REJECT;
+          if (!val || val.length < 2 || !/[a-zA-Z]/.test(val) || SKIP_BRANDS.has(val)) {
+            return NodeFilter.FILTER_REJECT;
+          }
           return NodeFilter.FILTER_ACCEPT;
         },
       });
