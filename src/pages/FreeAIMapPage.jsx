@@ -113,11 +113,11 @@ export const FreeAIMapPage = () => {
         <div className="text-center max-w-3xl mx-auto space-y-5">
           <div className="text-xs font-mono text-slate-400">
             <Link to="/" className="hover:text-white">Home</Link> ›{' '}
-            <span className="text-cyan-400">Free AI &amp; Growth Map</span>
+            <span className="text-cyan-400">Free Growth Plan</span>
           </div>
           <span className="inline-flex items-center gap-2 text-[11px] font-mono px-3.5 py-1 rounded-full bg-white/[0.04] border border-cyan-500/25 text-cyan-300">
             <MapIcon className="w-3.5 h-3.5" />
-            Free AI Replacement Map • Instant Preview
+            Free Growth Plan • Instant Preview
           </span>
           <h1 className="font-display text-4xl sm:text-5xl lg:text-[56px] font-bold text-white leading-[1.05]">
             Show me the bottleneck.{' '}
@@ -134,7 +134,7 @@ export const FreeAIMapPage = () => {
               href="#map-form"
               className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold inline-flex items-center gap-2"
             >
-              Start my free AI map — 2 min
+              Start my free growth plan — 2 min
               <ArrowRight className="w-4 h-4" />
             </a>
             <Link
@@ -224,7 +224,7 @@ export const FreeAIMapPage = () => {
                       Instant Preview Ready (Local Only)
                     </div>
                     <h2 className="font-display text-2xl font-bold text-white">
-                      AI Replacement Map for {generated.businessType}
+                      Growth Plan for {generated.businessType}
                     </h2>
                     <p className="text-xs text-slate-400 mt-1">
                       Prepared for <strong className="text-slate-200">{generated.name}</strong> • Priority:{' '}
@@ -361,7 +361,7 @@ export const FreeAIMapPage = () => {
                     type="submit"
                     className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    Get my replacement map
+                    Get my growth plan
                     <Send className="w-4 h-4" />
                   </button>
 

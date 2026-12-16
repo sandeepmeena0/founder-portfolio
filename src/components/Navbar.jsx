@@ -148,9 +148,9 @@ export const Navbar = () => {
                       onClick={() => setResOpen(false)}
                       className="block p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/15 transition-colors"
                     >
-                      <div className="text-sm font-semibold text-white">Free AI Map</div>
+                      <div className="text-sm font-semibold text-white">Free Growth Plan</div>
                       <div className="text-xs text-cyan-200/80 mt-1">
-                        What to automate first • 24h reply
+                        What to automate &amp; scale first • 24h reply
                       </div>
                     </Link>
                     <Link
@@ -255,7 +255,7 @@ export const Navbar = () => {
             onClick={() => setMobileOpen(false)}
             className="block px-4 py-2 rounded-lg text-sm font-semibold text-cyan-200 bg-cyan-500/10 border border-cyan-500/20"
           >
-            Free AI Map
+            Free Growth Plan
           </Link>
           <div className="pt-2 pb-1 px-4 text-[11px] font-mono uppercase text-cyan-400">Free tools</div>
           {RESOURCE_MENU.tools.map((item) => (
