@@ -54,6 +54,12 @@ export const Navbar = () => {
   const [resOpen, setResOpen] = useState(false);
   const dropdownRef = useRef(null);
   const { pathname } = useLocation();
+  const isResourceActive =
+    pathname.startsWith('/use-cases') ||
+    pathname.startsWith('/business-ai') ||
+    pathname.startsWith('/blog') ||
+    pathname.startsWith('/ai-map') ||
+    pathname.startsWith('/tools/');
 
   useEffect(() => {
     setResOpen(false);
@@ -122,7 +128,11 @@ export const Navbar = () => {
             <button
               type="button"
               onClick={() => setResOpen(!resOpen)}
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 font-medium text-slate-300 hover:text-white hover:bg-white/[0.07] cursor-pointer"
+              className={`inline-flex items-center gap-1 px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 font-medium cursor-pointer ${
+                isResourceActive
+                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                  : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
+              }`}
             >
               Insights/Res
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${resOpen ? 'rotate-180' : ''}`} />
@@ -160,10 +170,24 @@ export const Navbar = () => {
                       Decide
                     </div>
                     <NavLink
-                      to="/ai-map"
+                      to="/portfolio"
                       onClick={() => setResOpen(false)}
                       className={({ isActive }) =>
                         `block p-2.5 rounded-xl border transition-colors ${
+                          isActive
+                            ? 'bg-cyan-500/15 border-cyan-500/35'
+                            : 'border-transparent hover:bg-white/[0.06]'
+                        }`
+                      }
+                    >
+                      <div className="text-sm font-semibold text-white">Case studies</div>
+                      <div className="text-xs text-slate-400 mt-0.5">Proven systems &amp; ROI</div>
+                    </NavLink>
+                    <NavLink
+                      to="/ai-map"
+                      onClick={() => setResOpen(false)}
+                      className={({ isActive }) =>
+                        `block p-2.5 mt-2 rounded-xl border transition-colors ${
                           isActive
                             ? 'bg-cyan-500/15 border-cyan-500/35'
                             : 'border-transparent hover:bg-white/[0.06]'
@@ -174,20 +198,6 @@ export const Navbar = () => {
                       <div className="text-xs text-slate-400 mt-0.5">
                         What to automate &amp; scale first • 24h reply
                       </div>
-                    </NavLink>
-                    <NavLink
-                      to="/portfolio"
-                      onClick={() => setResOpen(false)}
-                      className={({ isActive }) =>
-                        `block p-2.5 mt-2 rounded-xl border transition-colors ${
-                          isActive
-                            ? 'bg-cyan-500/15 border-cyan-500/35'
-                            : 'border-transparent hover:bg-white/[0.06]'
-                        }`
-                      }
-                    >
-                      <div className="text-sm font-semibold text-white">Case studies</div>
-                      <div className="text-xs text-slate-400 mt-0.5">Proven systems &amp; ROI</div>
                     </NavLink>
                   </div>
                   <div>
