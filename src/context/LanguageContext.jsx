@@ -294,36 +294,14 @@ export const AutoPageTranslator = ({ routeKey }) => {
 
   useLayoutEffect(() => {
     const root = document.querySelector('main');
-    if (!root) return;
-
-    if (lang === 'en') {
-      root.style.opacity = '1';
+    if (!root || lang === 'en') {
+      if (root) root.style.opacity = '1';
       return;
-    }
-
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode(node) {
-        const parent = node.parentElement;
-        if (!parent) return NodeFilter.FILTER_REJECT;
-        const tag = parent.tagName;
-        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE') {
-          return NodeFilter.FILTER_REJECT;
-        }
-        const val = node.nodeValue?.trim();
-        if (!val || val.length < 2 || !/[a-zA-Z]/.test(val)) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      },
-    });
-
-    const nodes = [];
-    let curr;
-    while ((curr = walker.nextNode())) {
-      nodes.push(curr);
     }
 
     let cancelled = false;
     const tl = lang === 'zh' ? 'zh-CN' : lang;
-    const cacheKey = `tr_cache_v2_${tl}`;
+    const cacheKey = `tr_cache_v3_${tl}`;
     let cache = {};
     try {
       cache = JSON.parse(localStorage.getItem(cacheKey) || '{}');
@@ -331,33 +309,58 @@ export const AutoPageTranslator = ({ routeKey }) => {
       cache = {};
     }
 
-    const toFetch = [];
-    nodes.forEach((n) => {
-      const orig = n.nodeValue;
-      const trimmed = orig.trim();
-      if (cache[trimmed]) {
-        n.nodeValue = orig.replace(trimmed, cache[trimmed]);
-      } else {
-        toFetch.push({ node: n, orig, trimmed });
+    const collectAndApply = async (isInitial) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const parent = node.parentElement;
+          if (!parent) return NodeFilter.FILTER_REJECT;
+          const tag = parent.tagName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE') {
+            return NodeFilter.FILTER_REJECT;
+          }
+          const val = node.nodeValue?.trim();
+          if (!val || val.length < 2 || !/[a-zA-Z]/.test(val)) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        },
+      });
+
+      const toFetch = [];
+      let curr;
+      while ((curr = walker.nextNode())) {
+        const orig = curr.nodeValue;
+        const trimmed = orig.trim();
+        if (cache[trimmed]) {
+          curr.nodeValue = orig.replace(trimmed, cache[trimmed]);
+        } else {
+          toFetch.push({ type: 'text', node: curr, orig, trimmed });
+        }
       }
-    });
 
-    if (toFetch.length === 0) {
-      root.style.opacity = '1';
-      return;
-    }
+      // Also translate input/textarea placeholders
+      root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
+        const ph = el.getAttribute('placeholder')?.trim();
+        if (!ph || !/[a-zA-Z]/.test(ph)) return;
+        if (cache[ph]) {
+          el.setAttribute('placeholder', cache[ph]);
+        } else {
+          toFetch.push({ type: 'attr', el, trimmed: ph });
+        }
+      });
 
-    root.style.opacity = '0';
+      if (toFetch.length === 0) {
+        root.style.opacity = '1';
+        return;
+      }
 
-    // Parallel batch requests (all chunks at once = ~250ms total)
-    const unique = [...new Set(toFetch.map((x) => x.trimmed))];
-    const SEP = '\n|||\n';
-    const chunks = [];
-    for (let i = 0; i < unique.length; i += 35) {
-      chunks.push(unique.slice(i, i + 35));
-    }
+      if (isInitial) root.style.opacity = '0';
 
-    (async () => {
+      const unique = [...new Set(toFetch.map((x) => x.trimmed))];
+      const SEP = '\n@@@\n';
+      const chunks = [];
+      for (let i = 0; i < unique.length; i += 25) {
+        chunks.push(unique.slice(i, i + 25));
+      }
+
       await Promise.all(
         chunks.map(async (slice) => {
           try {
@@ -366,33 +369,69 @@ export const AutoPageTranslator = ({ routeKey }) => {
             );
             const data = await res.json();
             const fullText = data?.[0]?.map((p) => p?.[0] || '').join('') || '';
-            const parts = fullText.split(/\s*\|\|\|\s*/);
+            const parts = fullText.split(/\s*@@@\s*/);
             if (parts.length === slice.length) {
               slice.forEach((origStr, idx) => {
                 if (parts[idx]) cache[origStr] = parts[idx].trim();
               });
+            } else {
+              // Bulletproof fallback if delimiter count mismatched
+              await Promise.all(
+                slice.map(async (origStr) => {
+                  try {
+                    const r = await fetch(
+                      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t&q=${encodeURIComponent(origStr)}`
+                    );
+                    const d = await r.json();
+                    const tr = d?.[0]?.map((p) => p?.[0] || '').join('').trim();
+                    if (tr) cache[origStr] = tr;
+                  } catch {
+                    // ignore
+                  }
+                })
+              );
             }
           } catch {
-            // ignore single chunk failure
+            // ignore chunk error
           }
         })
       );
+
       if (cancelled) return;
       try {
         localStorage.setItem(cacheKey, JSON.stringify(cache));
       } catch {
         // ignore quota
       }
-      toFetch.forEach(({ node, orig, trimmed }) => {
-        if (cache[trimmed]) {
-          node.nodeValue = orig.replace(trimmed, cache[trimmed]);
+
+      toFetch.forEach((item) => {
+        const tr = cache[item.trimmed];
+        if (!tr) return;
+        if (item.type === 'text') {
+          item.node.nodeValue = item.orig.replace(item.trimmed, tr);
+        } else if (item.type === 'attr') {
+          item.el.setAttribute('placeholder', tr);
         }
       });
       root.style.opacity = '1';
-    })();
+    };
+
+    collectAndApply(true);
+
+    // Watch dynamic interactive changes (tabs, accordions, filters, map clicks)
+    let timer;
+    const observer = new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!cancelled) collectAndApply(false);
+      }, 40);
+    });
+    observer.observe(root, { childList: true, subtree: true });
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      observer.disconnect();
       root.style.opacity = '1';
     };
   }, [lang, routeKey]);
