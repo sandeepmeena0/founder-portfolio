@@ -294,12 +294,15 @@ export const AutoPageTranslator = ({ routeKey }) => {
 
   useLayoutEffect(() => {
     const root = document.querySelector('main');
-    if (!root || lang === 'en') {
-      if (root) root.style.opacity = '1';
+    if (!root) return;
+
+    if (lang === 'en') {
+      root.style.opacity = '1';
       return;
     }
 
     let cancelled = false;
+    const activeLang = lang;
     const tl = lang === 'zh' ? 'zh-CN' : lang;
     const cacheKey = `tr_cache_v3_${tl}`;
     if (!window.__TR_MEM__) window.__TR_MEM__ = {};
@@ -418,7 +421,7 @@ export const AutoPageTranslator = ({ routeKey }) => {
         })
       );
 
-      if (cancelled) return;
+      if (cancelled || document.documentElement.lang !== activeLang) return;
       try {
         localStorage.setItem(cacheKey, JSON.stringify(cache));
       } catch {
