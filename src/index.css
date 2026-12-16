@@ -205,6 +205,124 @@ main a.hover\:underline:hover::after {
   transform-origin: left;
 }
 
+/* =========================================================
+   PREMIUM LIGHT MODE THEME (toggled via html.light-mode)
+   ========================================================= */
+html.light-mode,
+html.light-mode body {
+  background-color: #F8FAFC;
+  color: #0F172A;
+}
+
+html.light-mode .bg-obsidian-base {
+  background-color: #F8FAFC;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 80% 10%, rgba(14, 116, 144, 0.06), transparent 60%);
+}
+
+html.light-mode .bg-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+}
+
+html.light-mode .bg-micro-dots {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.12) 1px, transparent 1px);
+}
+
+html.light-mode .glass-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.98) 100%);
+  border-color: rgba(15, 23, 42, 0.09);
+  box-shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.08);
+}
+
+html.light-mode .glass-card-hover:hover {
+  border-color: rgba(8, 145, 178, 0.4);
+  box-shadow: 0 22px 45px -12px rgba(8, 145, 178, 0.14);
+}
+
+/* Typography contrast in Light Mode */
+html.light-mode .text-white {
+  color: #0F172A;
+}
+html.light-mode .text-slate-100 {
+  color: #0F172A;
+}
+html.light-mode .text-slate-200 {
+  color: #1E293B;
+}
+html.light-mode .text-slate-300,
+html.light-mode .text-slate-300\/90 {
+  color: #334155;
+}
+html.light-mode .text-slate-400 {
+  color: #475569;
+}
+html.light-mode .text-slate-500 {
+  color: #64748B;
+}
+html.light-mode .text-cyan-400,
+html.light-mode .text-cyan-300,
+html.light-mode .text-cyan-200 {
+  color: #0284C7;
+}
+html.light-mode .text-emerald-400,
+html.light-mode .text-emerald-300 {
+  color: #059669;
+}
+
+/* Keep white text inside gradient CTA buttons */
+html.light-mode a[class*="from-cyan-500"],
+html.light-mode button[class*="from-cyan-500"],
+html.light-mode .bg-gradient-to-r.from-cyan-600 {
+  color: #FFFFFF !important;
+}
+
+/* Surface & border overrides for nested dark boxes */
+html.light-mode header {
+  background-color: rgba(248, 250, 252, 0.88);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+html.light-mode header nav {
+  background-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+html.light-mode footer {
+  background-color: #F1F5F9;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+html.light-mode [class*="bg-[#05070B]"],
+html.light-mode [class*="bg-[#080C14]"] {
+  background-color: #F1F5F9;
+  color: #0F172A;
+}
+html.light-mode [class*="bg-[#0B0F17]"] {
+  background-color: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+html.light-mode [class*="bg-white/"],
+html.light-mode [class*="bg-white\\["] {
+  background-color: rgba(15, 23, 42, 0.04);
+}
+html.light-mode [class*="border-white/"],
+html.light-mode [class*="border-white\\["],
+html.light-mode [class*="divide-white/"] > :not(:first-child) {
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+/* Make AG logo second swoosh dark navy in light mode */
+html.light-mode svg[aria-label="AG Logo"] path:last-child {
+  fill: #0F172A;
+}
+
+/* Scrollbar in Light Mode */
+html.light-mode ::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+html.light-mode ::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
