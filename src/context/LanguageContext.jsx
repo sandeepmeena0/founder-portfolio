@@ -289,15 +289,17 @@ export const LanguageProvider = ({ children }) => {
   );
 };
 
-// React-safe full-page text translator (only updates leaf textNode.nodeValue, never mutates DOM structure)
-const originalTextMap = new WeakMap();
-
 export const AutoPageTranslator = ({ routeKey }) => {
   const { lang } = useLang();
 
   useLayoutEffect(() => {
     const root = document.querySelector('main');
     if (!root) return;
+
+    if (lang === 'en') {
+      root.style.opacity = '1';
+      return;
+    }
 
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
@@ -307,7 +309,8 @@ export const AutoPageTranslator = ({ routeKey }) => {
         if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE') {
           return NodeFilter.FILTER_REJECT;
         }
-        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const val = node.nodeValue?.trim();
+        if (!val || val.length < 2 || !/[a-zA-Z]/.test(val)) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       },
     });
@@ -315,40 +318,26 @@ export const AutoPageTranslator = ({ routeKey }) => {
     const nodes = [];
     let curr;
     while ((curr = walker.nextNode())) {
-      if (!originalTextMap.has(curr)) {
-        originalTextMap.set(curr, curr.nodeValue);
-      }
       nodes.push(curr);
-    }
-
-    if (lang === 'en') {
-      nodes.forEach((n) => {
-        const orig = originalTextMap.get(n);
-        if (orig !== undefined && n.nodeValue !== orig) {
-          n.nodeValue = orig;
-        }
-      });
-      return;
     }
 
     let cancelled = false;
     const tl = lang === 'zh' ? 'zh-CN' : lang;
-    const cacheKey = `tr_cache_${tl}`;
+    const cacheKey = `tr_cache_v2_${tl}`;
     let cache = {};
     try {
-      cache = JSON.parse(sessionStorage.getItem(cacheKey) || '{}');
+      cache = JSON.parse(localStorage.getItem(cacheKey) || '{}');
     } catch {
       cache = {};
     }
 
     const toFetch = [];
     nodes.forEach((n) => {
-      const orig = originalTextMap.get(n);
-      if (!orig) return;
+      const orig = n.nodeValue;
       const trimmed = orig.trim();
       if (cache[trimmed]) {
         n.nodeValue = orig.replace(trimmed, cache[trimmed]);
-      } else if (trimmed.length > 1 && /[a-zA-Z]/.test(trimmed)) {
+      } else {
         toFetch.push({ node: n, orig, trimmed });
       }
     });
@@ -358,37 +347,39 @@ export const AutoPageTranslator = ({ routeKey }) => {
       return;
     }
 
-    // Hide brief English flash while 1-batch translation completes
     root.style.opacity = '0';
 
-    // Batch translate up to 40 strings per single HTTP request (ultra-fast, zero browser lag)
+    // Parallel batch requests (all chunks at once = ~250ms total)
     const unique = [...new Set(toFetch.map((x) => x.trimmed))];
     const SEP = '\n|||\n';
+    const chunks = [];
+    for (let i = 0; i < unique.length; i += 35) {
+      chunks.push(unique.slice(i, i + 35));
+    }
 
     (async () => {
-      const batchSize = 35;
-      for (let i = 0; i < unique.length; i += batchSize) {
-        if (cancelled) return;
-        const slice = unique.slice(i, i + batchSize);
-        try {
-          const res = await fetch(
-            `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t&q=${encodeURIComponent(slice.join(SEP))}`
-          );
-          const data = await res.json();
-          const fullText = data?.[0]?.map((p) => p?.[0] || '').join('') || '';
-          const parts = fullText.split(/\s*\|\|\|\s*/);
-          if (parts.length === slice.length) {
-            slice.forEach((origStr, idx) => {
-              if (parts[idx]) cache[origStr] = parts[idx].trim();
-            });
+      await Promise.all(
+        chunks.map(async (slice) => {
+          try {
+            const res = await fetch(
+              `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t&q=${encodeURIComponent(slice.join(SEP))}`
+            );
+            const data = await res.json();
+            const fullText = data?.[0]?.map((p) => p?.[0] || '').join('') || '';
+            const parts = fullText.split(/\s*\|\|\|\s*/);
+            if (parts.length === slice.length) {
+              slice.forEach((origStr, idx) => {
+                if (parts[idx]) cache[origStr] = parts[idx].trim();
+              });
+            }
+          } catch {
+            // ignore single chunk failure
           }
-        } catch {
-          // ignore network error
-        }
-      }
+        })
+      );
       if (cancelled) return;
       try {
-        sessionStorage.setItem(cacheKey, JSON.stringify(cache));
+        localStorage.setItem(cacheKey, JSON.stringify(cache));
       } catch {
         // ignore quota
       }
