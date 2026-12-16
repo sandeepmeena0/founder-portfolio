@@ -119,8 +119,8 @@ export const Navbar = () => {
             </button>
 
             {resOpen && (
-              <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[540px] z-50">
-                <div className="bg-[#0B0F17] rounded-2xl p-5 border border-white/15 shadow-2xl shadow-black/80 grid grid-cols-2 gap-6">
+              <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[740px] z-50">
+                <div className="bg-[#0B0F17] rounded-2xl p-5 border border-white/15 shadow-2xl shadow-black/80 grid grid-cols-3 gap-5">
                   <div>
                     <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 mb-3">
                       Learn
@@ -138,6 +138,29 @@ export const Navbar = () => {
                         </Link>
                       ))}
                     </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 mb-3">
+                      Decide
+                    </div>
+                    <Link
+                      to="/ai-map"
+                      onClick={() => setResOpen(false)}
+                      className="block p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/15 transition-colors"
+                    >
+                      <div className="text-sm font-semibold text-white">Free AI Map</div>
+                      <div className="text-xs text-cyan-200/80 mt-1">
+                        What to automate first • 24h reply
+                      </div>
+                    </Link>
+                    <Link
+                      to="/portfolio"
+                      onClick={() => setResOpen(false)}
+                      className="block p-2.5 mt-2 rounded-xl hover:bg-white/[0.06] transition-colors"
+                    >
+                      <div className="text-sm font-semibold text-white">Case studies</div>
+                      <div className="text-xs text-slate-400 mt-0.5">Proven systems &amp; ROI</div>
+                    </Link>
                   </div>
                   <div>
                     <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 mb-3">
@@ -226,6 +249,14 @@ export const Navbar = () => {
               {item.title}
             </Link>
           ))}
+          <div className="pt-2 pb-1 px-4 text-[11px] font-mono uppercase text-cyan-400">Decide</div>
+          <Link
+            to="/ai-map"
+            onClick={() => setMobileOpen(false)}
+            className="block px-4 py-2 rounded-lg text-sm font-semibold text-cyan-200 bg-cyan-500/10 border border-cyan-500/20"
+          >
+            Free AI Map
+          </Link>
           <div className="pt-2 pb-1 px-4 text-[11px] font-mono uppercase text-cyan-400">Free tools</div>
           {RESOURCE_MENU.tools.map((item) => (
             <Link

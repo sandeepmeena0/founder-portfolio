@@ -20,6 +20,7 @@ import {
   SeoCheckerPage,
   AccessibilityCheckerPage,
 } from './pages/ResourcePages';
+import { FreeAIMapPage } from './pages/FreeAIMapPage';
 
 function ScrollProgressBar() {
   const barRef = useRef(null);
@@ -87,6 +88,7 @@ function AnimatedRoutes() {
         <Route path="/use-cases/:slug" element={<UseCaseDetailPage />} />
         <Route path="/business-ai" element={<BusinessAIDemosPage />} />
         <Route path="/business-ai/:slug" element={<BusinessAIDemoDetailPage />} />
+        <Route path="/ai-map" element={<FreeAIMapPage />} />
         <Route path="/tools/seo-checker" element={<SeoCheckerPage />} />
         <Route path="/tools/accessibility-checker" element={<AccessibilityCheckerPage />} />
         <Route path="/contact" element={<ContactPage />} />
