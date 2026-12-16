@@ -48,10 +48,10 @@ export const Footer = () => {
               {t.footer.services}
             </h4>
             <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link to="/expertise?service=ai" className="hover:text-cyan-300 transition-colors">AI Agents &amp; Automation</Link></li>
-              <li><Link to="/expertise?service=web" className="hover:text-cyan-300 transition-colors">Website Development</Link></li>
-              <li><Link to="/expertise?service=marketing" className="hover:text-cyan-300 transition-colors">Digital Marketing &amp; Ads</Link></li>
-              <li><Link to="/expertise?service=video" className="hover:text-cyan-300 transition-colors">Video Production &amp; Reels</Link></li>
+              <li><Link to="/expertise?service=ai" className="hover:text-cyan-300 transition-colors">{t.footer.s1}</Link></li>
+              <li><Link to="/expertise?service=web" className="hover:text-cyan-300 transition-colors">{t.footer.s2}</Link></li>
+              <li><Link to="/expertise?service=marketing" className="hover:text-cyan-300 transition-colors">{t.footer.s3}</Link></li>
+              <li><Link to="/expertise?service=video" className="hover:text-cyan-300 transition-colors">{t.footer.s4}</Link></li>
             </ul>
           </div>
 

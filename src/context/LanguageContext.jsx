@@ -81,6 +81,10 @@ const DICT = {
       hq: 'India HQ • Serving USA, UK, UAE, Singapore & Australia',
       nav: 'Navigation',
       services: 'Core Services',
+      s1: 'AI Agents & Automation',
+      s2: 'Website Development',
+      s3: 'Digital Marketing & Ads',
+      s4: 'Video Production & Reels',
       start: 'Start a Project',
       startDesc: 'Ready to automate your operations or scale your brand? Book a 1-on-1 strategy call.',
     },
@@ -165,6 +169,10 @@ const DICT = {
       hq: 'Sede India • Sirviendo EE.UU., Reino Unido, EAU, Singapur y Australia',
       nav: 'Navegación',
       services: 'Servicios Clave',
+      s1: 'Agentes IA y Automatización',
+      s2: 'Desarrollo Web',
+      s3: 'Marketing Digital y Anuncios',
+      s4: 'Producción de Video y Reels',
       start: 'Iniciar Proyecto',
       startDesc: '¿Listo para automatizar tus operaciones o escalar tu marca? Agenda una llamada 1 a 1.',
     },
@@ -249,6 +257,10 @@ const DICT = {
       hq: '印度总部 • 服务美国、英国、阿联酋、新加坡及澳大利亚',
       nav: '导航',
       services: '核心服务',
+      s1: 'AI 智能体与自动化',
+      s2: '网站开发',
+      s3: '数字营销与广告',
+      s4: '视频制作与短视频',
       start: '开启项目',
       startDesc: '准备好自动化业务流程或扩大品牌影响力了吗？预约一对一策略通话。',
     },
@@ -343,30 +355,30 @@ export const AutoPageTranslator = ({ routeKey }) => {
 
     if (toFetch.length === 0) return;
 
-    // Batch translate unique strings in chunks
+    // Batch translate up to 40 strings per single HTTP request (ultra-fast, zero browser lag)
     const unique = [...new Set(toFetch.map((x) => x.trimmed))];
-    const translateChunk = async (items) => {
-      await Promise.all(
-        items.map(async (text) => {
-          try {
-            const res = await fetch(
-              `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t&q=${encodeURIComponent(text)}`
-            );
-            const data = await res.json();
-            const translated = data?.[0]?.map((p) => p?.[0] || '').join('');
-            if (translated) cache[text] = translated;
-          } catch {
-            // ignore network error for single string
-          }
-        })
-      );
-    };
+    const SEP = '\n|||\n';
 
     (async () => {
-      const chunkSize = 25;
-      for (let i = 0; i < unique.length; i += chunkSize) {
+      const batchSize = 35;
+      for (let i = 0; i < unique.length; i += batchSize) {
         if (cancelled) return;
-        await translateChunk(unique.slice(i, i + chunkSize));
+        const slice = unique.slice(i, i + batchSize);
+        try {
+          const res = await fetch(
+            `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t&q=${encodeURIComponent(slice.join(SEP))}`
+          );
+          const data = await res.json();
+          const fullText = data?.[0]?.map((p) => p?.[0] || '').join('') || '';
+          const parts = fullText.split(/\s*\|\|\|\s*/);
+          if (parts.length === slice.length) {
+            slice.forEach((origStr, idx) => {
+              if (parts[idx]) cache[origStr] = parts[idx].trim();
+            });
+          }
+        } catch {
+          // ignore network error
+        }
       }
       if (cancelled) return;
       try {
