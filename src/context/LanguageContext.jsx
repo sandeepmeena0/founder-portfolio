@@ -277,4 +277,116 @@ export const LanguageProvider = ({ children }) => {
   );
 };
 
+// React-safe full-page text translator (only updates leaf textNode.nodeValue, never mutates DOM structure)
+const originalTextMap = new WeakMap();
+
+export const AutoPageTranslator = ({ routeKey }) => {
+  const { lang } = useLang();
+
+  useEffect(() => {
+    const root = document.querySelector('main');
+    if (!root) return;
+
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent) return NodeFilter.FILTER_REJECT;
+        const tag = parent.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE') {
+          return NodeFilter.FILTER_REJECT;
+        }
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+
+    const nodes = [];
+    let curr;
+    while ((curr = walker.nextNode())) {
+      if (!originalTextMap.has(curr)) {
+        originalTextMap.set(curr, curr.nodeValue);
+      }
+      nodes.push(curr);
+    }
+
+    if (lang === 'en') {
+      nodes.forEach((n) => {
+        const orig = originalTextMap.get(n);
+        if (orig !== undefined && n.nodeValue !== orig) {
+          n.nodeValue = orig;
+        }
+      });
+      return;
+    }
+
+    let cancelled = false;
+    const tl = lang === 'zh' ? 'zh-CN' : lang;
+    const cacheKey = `tr_cache_${tl}`;
+    let cache = {};
+    try {
+      cache = JSON.parse(sessionStorage.getItem(cacheKey) || '{}');
+    } catch {
+      cache = {};
+    }
+
+    const toFetch = [];
+    nodes.forEach((n) => {
+      const orig = originalTextMap.get(n);
+      if (!orig) return;
+      const trimmed = orig.trim();
+      if (cache[trimmed]) {
+        n.nodeValue = orig.replace(trimmed, cache[trimmed]);
+      } else if (trimmed.length > 1 && /[a-zA-Z]/.test(trimmed)) {
+        toFetch.push({ node: n, orig, trimmed });
+      }
+    });
+
+    if (toFetch.length === 0) return;
+
+    // Batch translate unique strings in chunks
+    const unique = [...new Set(toFetch.map((x) => x.trimmed))];
+    const translateChunk = async (items) => {
+      await Promise.all(
+        items.map(async (text) => {
+          try {
+            const res = await fetch(
+              `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${tl}&dt=t&q=${encodeURIComponent(text)}`
+            );
+            const data = await res.json();
+            const translated = data?.[0]?.map((p) => p?.[0] || '').join('');
+            if (translated) cache[text] = translated;
+          } catch {
+            // ignore network error for single string
+          }
+        })
+      );
+    };
+
+    (async () => {
+      const chunkSize = 25;
+      for (let i = 0; i < unique.length; i += chunkSize) {
+        if (cancelled) return;
+        await translateChunk(unique.slice(i, i + chunkSize));
+      }
+      if (cancelled) return;
+      try {
+        sessionStorage.setItem(cacheKey, JSON.stringify(cache));
+      } catch {
+        // ignore quota
+      }
+      toFetch.forEach(({ node, orig, trimmed }) => {
+        if (cache[trimmed]) {
+          node.nodeValue = orig.replace(trimmed, cache[trimmed]);
+        }
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lang, routeKey]);
+
+  return null;
+};
+
 export const useLang = () => useContext(LanguageContext);

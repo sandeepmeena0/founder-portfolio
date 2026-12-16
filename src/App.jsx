@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { LanguageProvider } from './context/LanguageContext';
+import { LanguageProvider, AutoPageTranslator } from './context/LanguageContext';
 import {
   HomePage,
   AboutPage,
@@ -77,9 +77,10 @@ function ScrollToTop({ lenisRef }) {
 }
 
 function AnimatedRoutes() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   return (
     <div key={pathname} className="animate-page-enter">
+      <AutoPageTranslator routeKey={`${pathname}${search}`} />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<AboutPage />} />
