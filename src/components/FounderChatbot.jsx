@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Bot, Send, User, Sparkles } from 'lucide-react';
+import { useLang } from '../context/LanguageContext';
 
 const QUICK_PROMPTS = [
   'What does Avinash Gour specialize in?',
@@ -23,6 +24,7 @@ function getBotReply(query) {
 }
 
 export const FounderChatbot = () => {
+  const { t } = useLang();
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -79,13 +81,13 @@ export const FounderChatbot = () => {
               </div>
               <div>
                 <h2 className="font-display text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
-                  Avinash AI Advisor
+                  {t.homeSections.chatTitle}
                   <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                     Online
                   </span>
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-400">
-                  Instant answers on AI, Automation, Webflow &amp; Infotive Solutions
+                  {t.homeSections.chatSub}
                 </p>
               </div>
             </div>
@@ -162,14 +164,14 @@ export const FounderChatbot = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about AI agents, n8n automation, Webflow, or Avinash's team..."
+              placeholder={t.homeSections.chatPlaceholder}
               className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none transition-colors"
             />
             <button
               type="submit"
               className="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-sm inline-flex items-center gap-2 transition-all cursor-pointer"
             >
-              Send
+              {t.homeSections.chatSend}
               <Send className="w-4 h-4" />
             </button>
           </form>

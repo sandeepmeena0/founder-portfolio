@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { Compass, Cpu, Rocket, Search, Check } from 'lucide-react';
 import { HOW_I_WORK } from '../data/portfolioData';
+import { useLang } from '../context/LanguageContext';
 
 const ICONS = [Search, Compass, Cpu, Rocket];
 
 export const HowIWork = () => {
+  const { t } = useLang();
   const [activeIdx, setActiveIdx] = useState(0);
   const activeStep = HOW_I_WORK[activeIdx];
 
@@ -13,13 +15,13 @@ export const HowIWork = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-            Execution Blueprint
+            {t.homeSections.workEyebrow}
           </span>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-2">
-            How I Work
+            {t.homeSections.workTitle}
           </h2>
           <p className="text-slate-400 mt-3 text-sm sm:text-base">
-            A battle-tested 4-stage system from raw business bottleneck to autonomous production.
+            {t.homeSections.workSub}
           </p>
         </div>
 

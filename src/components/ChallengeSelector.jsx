@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { AlertCircle, ArrowRight, CheckCircle2, Cpu } from 'lucide-react';
 import { CHALLENGES } from '../data/portfolioData';
+import { useLang } from '../context/LanguageContext';
 
 export const ChallengeSelector = () => {
+  const { t } = useLang();
   const [selectedId, setSelectedId] = useState(CHALLENGES[0].id);
   const current = CHALLENGES.find((c) => c.id === selectedId) || CHALLENGES[0];
 
@@ -11,13 +13,13 @@ export const ChallengeSelector = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-12">
           <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-            Interactive Solution Finder
+            {t.homeSections.chalEyebrow}
           </span>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-2">
-            Choose Your Challenge
+            {t.homeSections.chalTitle}
           </h2>
           <p className="text-slate-400 mt-2 max-w-2xl text-sm sm:text-base">
-            Select your current business bottleneck to see how Avinash &amp; the Infotive team architect the solution.
+            {t.homeSections.chalSub}
           </p>
         </div>
 

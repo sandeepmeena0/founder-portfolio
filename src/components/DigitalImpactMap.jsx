@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Globe2, MapPin, Activity } from 'lucide-react';
 import { MAP_NODES } from '../data/portfolioData';
+import { useLang } from '../context/LanguageContext';
 
 export const DigitalImpactMap = () => {
+  const { t } = useLang();
   const [selected, setSelected] = useState(MAP_NODES[0]);
   const hub = MAP_NODES[0]; // India
 
@@ -13,13 +15,13 @@ export const DigitalImpactMap = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div>
             <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-              Global Footprint
+              {t.homeSections.mapEyebrow}
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-2">
-              Digital Impact Map
+              {t.homeSections.mapTitle}
             </h2>
             <p className="text-slate-400 mt-2 max-w-xl text-sm sm:text-base">
-              Engineered in India, deployed globally. Click any node to inspect active AI &amp; automation connections.
+              {t.homeSections.mapSub}
             </p>
           </div>
           <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full glass-card text-xs font-mono text-cyan-300">

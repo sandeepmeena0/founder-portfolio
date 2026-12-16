@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Bot, Globe, Workflow, ArrowRight, Rotate3d, Zap } from 'lucide-react';
+import { useLang } from '../context/LanguageContext';
 
 const LAYERS = [
   {
@@ -38,6 +39,7 @@ const LAYERS = [
 ];
 
 export const BehindTheSystems3D = () => {
+  const { t } = useLang();
   const [activeLayer, setActiveLayer] = useState('automation');
   const [is3D, setIs3D] = useState(true);
 
@@ -50,13 +52,13 @@ export const BehindTheSystems3D = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
           <div>
             <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-              System Architecture
+              {t.homeSections.sysEyebrow}
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-2">
-              Behind the Systems
+              {t.homeSections.sysTitle}
             </h2>
             <p className="text-slate-400 mt-2 max-w-2xl text-sm sm:text-base">
-              An interactive 3D view of how Webflow, Automation, and AI Agents connect into one autonomous engine.
+              {t.homeSections.sysSub}
             </p>
           </div>
 
