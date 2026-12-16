@@ -349,6 +349,12 @@ html.light-mode svg[aria-label="AG Logo"] path:last-child {
   fill: #0F172A;
 }
 
+/* Crisp text selection in Light Mode */
+html.light-mode ::selection {
+  background-color: #0284C7;
+  color: #FFFFFF;
+}
+
 /* Scrollbar in Light Mode */
 html.light-mode ::-webkit-scrollbar-track {
   background: #F1F5F9;
