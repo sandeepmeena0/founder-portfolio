@@ -54,12 +54,6 @@ export const Navbar = () => {
   const [resOpen, setResOpen] = useState(false);
   const dropdownRef = useRef(null);
   const { pathname } = useLocation();
-  const isResourceActive =
-    pathname.startsWith('/use-cases') ||
-    pathname.startsWith('/business-ai') ||
-    pathname.startsWith('/blog') ||
-    pathname.startsWith('/ai-map') ||
-    pathname.startsWith('/tools/');
 
   useEffect(() => {
     setResOpen(false);
@@ -128,11 +122,7 @@ export const Navbar = () => {
             <button
               type="button"
               onClick={() => setResOpen(!resOpen)}
-              className={`inline-flex items-center gap-1 px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 font-medium cursor-pointer ${
-                isResourceActive
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
-              }`}
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 text-sm rounded-full transition-all duration-200 font-medium text-slate-300 hover:text-white hover:bg-white/[0.07] cursor-pointer"
             >
               Insights/Res
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${resOpen ? 'rotate-180' : ''}`} />
