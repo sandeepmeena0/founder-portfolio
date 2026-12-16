@@ -83,9 +83,9 @@ export const Navbar = () => {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         {/* Brand */}
-        <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-          <BrandLogo className="w-11 h-8 group-hover:scale-105 transition-transform" />
-          <span className="font-display font-bold text-white tracking-tight text-lg">
+        <Link to="/" className="flex items-center gap-2 group shrink-0">
+          <BrandLogo className="w-9 h-7 sm:w-11 sm:h-8 group-hover:scale-105 transition-transform" />
+          <span className="font-display font-bold text-white tracking-tight text-base sm:text-lg whitespace-nowrap">
             Avinash Gour
           </span>
         </Link>
@@ -261,22 +261,8 @@ export const Navbar = () => {
           </Link>
         </div>
 
-        {/* Mobile Controls */}
-        <div className="lg:hidden flex items-center gap-2">
-          <div className="flex items-center bg-white/[0.04] border border-white/15 rounded-full p-0.5">
-            {LANGS.map((l) => (
-              <button
-                key={l.code}
-                type="button"
-                onClick={() => setLang(l.code)}
-                className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold ${
-                  lang === l.code ? 'bg-cyan-500/25 text-cyan-300' : 'text-slate-400'
-                }`}
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
+        {/* Mobile Controls (clean, spacious, zero overflow) */}
+        <div className="lg:hidden flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -297,7 +283,26 @@ export const Navbar = () => {
 
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="lg:hidden bg-[#080C14]/95 backdrop-blur-xl border-b border-white/10 px-4 py-4 space-y-1 max-h-[80vh] overflow-y-auto">
+        <div className="lg:hidden bg-[#0B0F17] border-b border-white/10 px-4 py-4 space-y-1 max-h-[82vh] overflow-y-auto shadow-2xl">
+          {/* Language Selector inside Mobile Drawer */}
+          <div className="flex items-center justify-between px-4 py-2 mb-2 rounded-xl bg-white/[0.04] border border-white/10">
+            <span className="text-xs font-mono uppercase text-slate-400">Language</span>
+            <div className="flex items-center gap-1">
+              {LANGS.map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  onClick={() => setLang(l.code)}
+                  className={`px-2.5 py-1 rounded-full text-xs font-mono font-semibold cursor-pointer ${
+                    lang === l.code ? 'bg-cyan-500/25 text-cyan-300' : 'text-slate-400'
+                  }`}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {NAV_LINKS.map((item) => (
             <NavLink
               key={item.to}
@@ -350,6 +355,15 @@ export const Navbar = () => {
           >
             {t.nav.contact}
           </NavLink>
+          <div className="pt-2">
+            <Link
+              to="/contact"
+              onClick={() => setMobileOpen(false)}
+              className="block text-center px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-cyan-500 to-blue-600 text-white"
+            >
+              {t.nav.cta}
+            </Link>
+          </div>
         </div>
       )}
     </header>
