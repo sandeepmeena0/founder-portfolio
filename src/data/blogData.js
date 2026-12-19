@@ -193,22 +193,30 @@ const writeLocalStore = (blogs) => {
 };
 
 export const fetchPublishedBlogs = async () => {
+  const localPublished = readLocalStore().filter((b) => b.status === 'published');
   try {
     const res = await fetch('/api/blogs');
     if (res.ok) {
       const data = await res.json();
-      const blogs = Array.isArray(data.blogs) ? data.blogs : [];
-      return { blogs, source: data.storageMode || 'server' };
+      const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
+      if (serverBlogs.length > 0) {
+        return { blogs: serverBlogs, source: data.storageMode || 'server' };
+      }
+      // If server has 0 blogs but user created local-mode blogs, show them
+      if (localPublished.some((b) => String(b._id || '').startsWith('blog-'))) {
+        return { blogs: localPublished, source: 'local' };
+      }
+      return { blogs: [], source: data.storageMode || 'server' };
     }
   } catch {
     // fallback below when backend is unreachable
   }
-  const local = readLocalStore().filter((b) => b.status === 'published');
-  return { blogs: local, source: 'local' };
+  return { blogs: localPublished, source: 'local' };
 };
 
 export const fetchAllBlogsAdmin = async () => {
   const token = getStoredToken();
+  const localAll = readLocalStore();
   try {
     const res = await fetch('/api/blogs?all=true', {
       headers: { Authorization: `Bearer ${token}` },
@@ -216,8 +224,15 @@ export const fetchAllBlogsAdmin = async () => {
     if (res.ok) {
       const data = await res.json();
       const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
-      writeLocalStore(serverBlogs);
-      return { blogs: serverBlogs, source: data.storageMode || 'server' };
+      if (serverBlogs.length > 0) {
+        writeLocalStore(serverBlogs);
+        return { blogs: serverBlogs, source: data.storageMode || 'server' };
+      }
+      if (localAll.some((b) => String(b._id || '').startsWith('blog-'))) {
+        return { blogs: localAll, source: 'local' };
+      }
+      writeLocalStore([]);
+      return { blogs: [], source: data.storageMode || 'server' };
     }
     if (res.status === 401 && token && !token.startsWith('local-')) {
       return { blogs: [], unauthorized: true, source: 'server' };
@@ -225,7 +240,7 @@ export const fetchAllBlogsAdmin = async () => {
   } catch {
     // fallback below when backend is unreachable
   }
-  return { blogs: readLocalStore(), source: 'local' };
+  return { blogs: localAll, source: 'local' };
 };
 
 export const fetchBlogBySlug = async (slug) => {
@@ -250,9 +265,6 @@ export const fetchBlogBySlug = async (slug) => {
     if (res.ok) {
       const data = await res.json();
       if (data.blog) return { blog: data.blog, source: data.storageMode || 'server' };
-    }
-    if (res.status === 404) {
-      return { blog: null, source: 'server' };
     }
   } catch {
     // fallback below when backend is unreachable
