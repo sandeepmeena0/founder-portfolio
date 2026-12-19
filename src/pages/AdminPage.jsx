@@ -47,9 +47,13 @@ import { BlogCover, BlogDetailTemplate } from './BlogPages';
 const emptySection = () => ({
   heading: '',
   body: '',
+  subSections: [],
+  tableTitle: '',
+  tableText: '',
   bulletText: '',
   quote: '',
   image: '',
+  imageAlt: '',
   imageCaption: '',
   callout: '',
   code: '',
@@ -61,6 +65,7 @@ const createEmptyForm = () => ({
   slug: '',
   category: 'AI & Automation',
   excerpt: '',
+  introduction: '',
   coverImage: COVER_PRESETS[0].url,
   author: 'Avinash Gour',
   authorRole: 'Founder & CEO, Infotive Solutions',
@@ -72,6 +77,7 @@ const createEmptyForm = () => ({
   keyTakeaways: [''],
   sections: [emptySection()],
   faqs: [],
+  conclusion: '',
   seoTitle: '',
   seoDescription: '',
   ctaHeading: '',
@@ -83,6 +89,7 @@ const blogToForm = (blog) => ({
   slug: blog.slug || '',
   category: blog.category || 'AI & Automation',
   excerpt: blog.excerpt || '',
+  introduction: blog.introduction || '',
   coverImage: blog.coverImage || '',
   author: blog.author || 'Avinash Gour',
   authorRole: blog.authorRole || 'Founder & CEO, Infotive Solutions',
@@ -97,21 +104,39 @@ const blogToForm = (blog) => ({
       : [''],
   sections:
     Array.isArray(blog.sections) && blog.sections.length > 0
-      ? blog.sections.map((s) => ({
-          heading: s.heading || '',
-          body: s.body || '',
-          bulletText: Array.isArray(s.bulletPoints) ? s.bulletPoints.join('\n') : '',
-          quote: s.quote || '',
-          image: s.image || '',
-          imageCaption: s.imageCaption || '',
-          callout: s.callout || '',
-          code: s.code || '',
-          metricsText: Array.isArray(s.metrics)
-            ? s.metrics.map((m) => `${m.value || ''} | ${m.label || ''}`).join('\n')
-            : '',
-        }))
+      ? blog.sections.map((s) => {
+          const tblHeaders = s.table?.headers || [];
+          const tblRows = s.table?.rows || [];
+          const tableLines = [
+            ...(tblHeaders.length > 0 ? [tblHeaders.join(' | ')] : []),
+            ...tblRows.map((r) => r.join(' | ')),
+          ];
+          return {
+            heading: s.heading || '',
+            body: s.body || '',
+            subSections: Array.isArray(s.subSections)
+              ? s.subSections.map((sub) => ({
+                  heading: sub.heading || '',
+                  body: sub.body || '',
+                }))
+              : [],
+            tableTitle: s.table?.title || '',
+            tableText: tableLines.join('\n'),
+            bulletText: Array.isArray(s.bulletPoints) ? s.bulletPoints.join('\n') : '',
+            quote: s.quote || '',
+            image: s.image || '',
+            imageAlt: s.imageAlt || '',
+            imageCaption: s.imageCaption || '',
+            callout: s.callout || '',
+            code: s.code || '',
+            metricsText: Array.isArray(s.metrics)
+              ? s.metrics.map((m) => `${m.value || ''} | ${m.label || ''}`).join('\n')
+              : '',
+          };
+        })
       : [emptySection()],
   faqs: Array.isArray(blog.faqs) ? blog.faqs.map((f) => ({ q: f.q || '', a: f.a || '' })) : [],
+  conclusion: blog.conclusion || '',
   seoTitle: blog.seoTitle || '',
   seoDescription: blog.seoDescription || '',
   ctaHeading: blog.ctaHeading || '',
@@ -120,30 +145,58 @@ const blogToForm = (blog) => ({
 
 const formToPayload = (form, statusOverride) => {
   const sections = form.sections
-    .map((s) => ({
-      heading: (s.heading || '').trim(),
-      body: (s.body || '').trim(),
-      quote: (s.quote || '').trim(),
-      bulletPoints: String(s.bulletText || '')
+    .map((s) => {
+      const subSections = (s.subSections || [])
+        .map((sub) => ({
+          heading: (sub.heading || '').trim(),
+          body: (sub.body || '').trim(),
+        }))
+        .filter((sub) => sub.heading || sub.body);
+
+      const tableLines = String(s.tableText || '')
         .split('\n')
-        .map((line) => line.replace(/^[-•*]\s*/, '').trim())
-        .filter(Boolean),
-      image: (s.image || '').trim(),
-      imageCaption: (s.imageCaption || '').trim(),
-      callout: (s.callout || '').trim(),
-      code: (s.code || '').trim(),
-      metrics: String(s.metricsText || '')
-        .split('\n')
-        .map((line) => {
-          const [val, ...rest] = line.split('|');
-          return { value: (val || '').trim(), label: rest.join('|').trim() };
-        })
-        .filter((m) => m.value || m.label),
-    }))
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((l) => l.split('|').map((c) => c.trim()));
+      const table =
+        tableLines.length >= 2
+          ? {
+              title: (s.tableTitle || '').trim(),
+              headers: tableLines[0],
+              rows: tableLines.slice(1),
+            }
+          : { title: '', headers: [], rows: [] };
+
+      return {
+        heading: (s.heading || '').trim(),
+        body: (s.body || '').trim(),
+        subSections,
+        table,
+        quote: (s.quote || '').trim(),
+        bulletPoints: String(s.bulletText || '')
+          .split('\n')
+          .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+          .filter(Boolean),
+        image: (s.image || '').trim(),
+        imageAlt: (s.imageAlt || '').trim(),
+        imageCaption: (s.imageCaption || '').trim(),
+        callout: (s.callout || '').trim(),
+        code: (s.code || '').trim(),
+        metrics: String(s.metricsText || '')
+          .split('\n')
+          .map((line) => {
+            const [val, ...rest] = line.split('|');
+            return { value: (val || '').trim(), label: rest.join('|').trim() };
+          })
+          .filter((m) => m.value || m.label),
+      };
+    })
     .filter(
       (s) =>
         s.heading ||
         s.body ||
+        s.subSections.length > 0 ||
+        s.table.headers.length > 0 ||
         s.quote ||
         s.bulletPoints.length > 0 ||
         s.image ||
@@ -167,6 +220,7 @@ const formToPayload = (form, statusOverride) => {
     slug: slugify(form.slug || form.title),
     category: form.category,
     excerpt: form.excerpt.trim(),
+    introduction: (form.introduction || '').trim(),
     coverImage: form.coverImage.trim(),
     author: form.author.trim() || 'Avinash Gour',
     authorRole: form.authorRole.trim() || 'Founder & CEO, Infotive Solutions',
@@ -174,6 +228,7 @@ const formToPayload = (form, statusOverride) => {
     keyTakeaways,
     sections,
     faqs,
+    conclusion: (form.conclusion || '').trim(),
     seoTitle: (form.seoTitle || '').trim(),
     seoDescription: (form.seoDescription || '').trim(),
     ctaHeading: form.ctaHeading.trim(),
@@ -231,42 +286,63 @@ export const AdminPage = () => {
   const loadSampleExample = () => {
     setSlugTouched(false);
     setForm({
-      title: 'How to Save 15 Hours a Week with Simple AI Workflows',
+      title: 'How to Save 15 Hours a Week with Simple AI Workflows (2026 Guide)',
       slug: 'save-15-hours-week-simple-ai-workflows',
       category: 'AI & Automation',
       excerpt:
-        'A simple beginner guide showing how small businesses automate lead replies, CRM entry, and daily follow-ups without hiring extra staff.',
+        'A complete step-by-step playbook showing how businesses automate lead replies, CRM entry, and daily follow-ups without hiring extra staff.',
+      introduction:
+        'Every growing business faces the same bottleneck: inquiries arrive across website forms, WhatsApp, and email, while your team spends hours manually copying details into spreadsheets and CRMs. When prospects wait hours for a reply, warm leads go cold.\n\nIn this guide, you will learn the exact automation architecture we deploy at Infotive Solutions—including real workflows, a side-by-side manual vs. automated comparison table, common mistakes to avoid, and a practical 14-day launch checklist.',
       coverImage: COVER_PRESETS[1].url,
       author: 'Avinash Gour',
       authorRole: 'Founder & CEO, Infotive Solutions',
       readTime: '',
-      tags: 'AI Automation, n8n, Productivity',
+      tags: 'AI Automation, n8n, Workflows, ROI',
       featured: false,
       status: 'published',
       publishedAt: formatBlogDate(),
       keyTakeaways: [
         'Automate repetitive copy-paste tasks first before complex workflows.',
-        'Instant lead reply within 60 seconds dramatically improves bookings.',
+        'Instant lead reply within 60 seconds dramatically improves call bookings.',
+        'Use comparison metrics to measure hours saved and ROI every week.',
       ],
       sections: [
         {
-          heading: 'Start with the one task you repeat every day',
-          body: 'Look at what eats up your team’s morning: answering the same WhatsApp questions, copying form leads into a sheet, or sending manual reminders.\n\nConnecting your website form directly to your CRM and email takes less than a day and saves hours every single week.',
+          heading: 'Start with the Tasks You Repeat Every Day',
+          body: 'Look at what eats up your team’s morning: answering the same WhatsApp questions, copying form leads into a sheet, or sending manual reminders.',
+          subSections: [
+            {
+              heading: 'Common Mistakes Businesses Make First',
+              body: 'Most teams try to automate complex multi-department approvals on day one. Instead, start with high-frequency lead capture and instant acknowledgment.',
+            },
+            {
+              heading: 'The 3-Step Fix That Works Immediately',
+              body: 'Connect your web form webhook to n8n, enrich the lead with AI, and trigger an instant confirmation email + WhatsApp alert to your sales team.',
+            },
+          ],
+          tableTitle: 'Manual Process vs. AI Automation Comparison',
+          tableText:
+            'Stage | Manual Workflow | Automated AI System\nLead Response Time | 2–6 hours | Under 60 seconds\nCRM Data Entry | 15 hrs / week | 0 hrs (100% auto)\nFollow-Up Consistency | Often missed | 24/7 scheduled',
           bulletText:
             'Connect website form to Google Sheet / CRM\nSend instant confirmation message\nAlert your sales team on WhatsApp or Slack',
           quote: 'Automate the boring work so your team can focus on real customers.',
           image: '',
+          imageAlt: '',
           imageCaption: '',
           callout: 'Start with a single lead-capture workflow before automating multi-department approvals.',
           code: '',
           metricsText: '15+ hrs | Saved Weekly\n< 60s | Lead Response\n3.2x | Higher Conversion',
         },
         {
-          heading: 'Keep a human check on important decisions',
+          heading: 'Keep a Human Check on High-Value Decisions',
           body: 'Good automation does not mean zero control. Always send alerts when a high-value lead arrives or when a customer asks a custom pricing question.',
+          subSections: [],
+          tableTitle: '',
+          tableText: '',
           bulletText: '',
           quote: '',
           image: '',
+          imageAlt: '',
           imageCaption: '',
           callout: '',
           code: '',
@@ -278,14 +354,20 @@ export const AdminPage = () => {
           q: 'How fast can we launch our first AI workflow?',
           a: 'A focused automation sprint takes 2–3 weeks from workflow audit to live production.',
         },
+        {
+          q: 'Do we need to replace our existing CRM or website?',
+          a: 'No. We connect directly to HubSpot, GoHighLevel, Google Sheets, Notion, Webflow, or custom MERN sites.',
+        },
       ],
+      conclusion:
+        'Scaling operations does not require doubling your headcount. By automating repetitive lead triage, CRM syncing, and follow-ups first, your team gains back 15+ hours every week while responding to prospects faster than competitors.',
       seoTitle: '',
       seoDescription: '',
       ctaHeading: '',
       ctaText: '',
     });
-    setOpenExtras({ '0-bullets': true, '0-quote': true, '0-callout': true, '0-metrics': true });
-    showNotice('success', 'Example blog loaded! Edit the text and click Preview or Publish.');
+    setOpenExtras({ '0-sub': true, '0-table': true, '0-bullets': true, '0-callout': true, '0-metrics': true });
+    showNotice('success', 'Complete 8-part sample blog loaded! Edit or click Full Page Preview.');
   };
 
   // History filter
@@ -809,14 +891,28 @@ export const AdminPage = () => {
               {/* Subtitle / Excerpt */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                  Short Summary / Excerpt *
+                  Short Summary / Card Excerpt *
                 </label>
                 <textarea
                   rows={2}
                   value={form.excerpt}
                   onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
-                  placeholder="Write a 2–3 line introduction shown on the blog card and below the main title..."
+                  placeholder="2–3 lines shown on the blog card and right below the H1 title..."
                   className="w-full bg-[#05070B]/70 border border-white/10 focus:border-cyan-400 rounded-2xl px-4 py-3 text-sm sm:text-base text-slate-200 placeholder:text-slate-500 outline-none"
+                />
+              </div>
+
+              {/* 2. Introduction (100-150 words) */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-cyan-400">
+                  Introduction (100–150 words — Problem &amp; What Readers Will Learn)
+                </label>
+                <textarea
+                  rows={4}
+                  value={form.introduction || ''}
+                  onChange={(e) => setForm((prev) => ({ ...prev, introduction: e.target.value }))}
+                  placeholder="Introduce the reader's problem, why it matters, and what this guide covers..."
+                  className="w-full bg-[#05070B]/70 border border-white/10 focus:border-cyan-400 rounded-2xl px-4 py-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none"
                 />
               </div>
 
@@ -1052,11 +1148,13 @@ export const AdminPage = () => {
                       {/* Rich Block Toggles */}
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         {[
-                          { key: 'bullets', label: '+ Bullet Points', active: Boolean(openExtras[`${idx}-bullets`] || section.bulletText) },
-                          { key: 'quote', label: '+ Highlight Quote', active: Boolean(openExtras[`${idx}-quote`] || section.quote) },
+                          { key: 'sub', label: '+ H3 Subheading', active: Boolean(openExtras[`${idx}-sub`] || (section.subSections && section.subSections.length > 0)) },
+                          { key: 'table', label: '+ Comparison / Table', active: Boolean(openExtras[`${idx}-table`] || section.tableText) },
+                          { key: 'bullets', label: '+ Checklist / Bullets', active: Boolean(openExtras[`${idx}-bullets`] || section.bulletText) },
                           { key: 'image', label: '+ Section Image', active: Boolean(openExtras[`${idx}-image`] || section.image) },
                           { key: 'callout', label: '+ Pro Tip Box', active: Boolean(openExtras[`${idx}-callout`] || section.callout) },
                           { key: 'metrics', label: '+ Metrics Cards', active: Boolean(openExtras[`${idx}-metrics`] || section.metricsText) },
+                          { key: 'quote', label: '+ Highlight Quote', active: Boolean(openExtras[`${idx}-quote`] || section.quote) },
                           { key: 'code', label: '+ Code / Config', active: Boolean(openExtras[`${idx}-code`] || section.code) },
                         ].map((blk) => (
                           <button
@@ -1078,6 +1176,89 @@ export const AdminPage = () => {
                           </button>
                         ))}
                       </div>
+
+                      {(openExtras[`${idx}-sub`] || (section.subSections && section.subSections.length > 0)) && (
+                        <div className="space-y-3 rounded-xl bg-[#05070B]/60 border border-cyan-500/20 p-3.5">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[11px] font-mono text-cyan-300">H3 Subheadings (Steps, Tips, Mistakes)</label>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSection(idx, 'subSections', [
+                                  ...(section.subSections || []),
+                                  { heading: '', body: '' },
+                                ])
+                              }
+                              className="inline-flex items-center gap-1 text-[11px] font-mono text-cyan-400 hover:text-white cursor-pointer"
+                            >
+                              <Plus className="w-3 h-3" /> Add H3
+                            </button>
+                          </div>
+                          {(section.subSections || []).map((sub, subIdx) => (
+                            <div key={subIdx} className="space-y-2 border-l-2 border-cyan-500/40 pl-3">
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  value={sub.heading}
+                                  onChange={(e) => {
+                                    const next = [...(section.subSections || [])];
+                                    next[subIdx] = { ...next[subIdx], heading: e.target.value };
+                                    updateSection(idx, 'subSections', next);
+                                  }}
+                                  placeholder={`H3 Subheading #${subIdx + 1}...`}
+                                  className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs font-semibold text-white outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateSection(
+                                      idx,
+                                      'subSections',
+                                      (section.subSections || []).filter((_, i) => i !== subIdx)
+                                    )
+                                  }
+                                  className="text-slate-400 hover:text-rose-300 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                              <textarea
+                                rows={2}
+                                value={sub.body}
+                                onChange={(e) => {
+                                  const next = [...(section.subSections || [])];
+                                  next[subIdx] = { ...next[subIdx], body: e.target.value };
+                                  updateSection(idx, 'subSections', next);
+                                }}
+                                placeholder="Details for this H3 subheading..."
+                                className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-200 outline-none"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {(openExtras[`${idx}-table`] || section.tableText) && (
+                        <div className="space-y-2 rounded-xl bg-[#05070B]/60 border border-white/10 p-3.5">
+                          <label className="text-[11px] font-mono text-cyan-300">
+                            Comparison / Budget / Timeline Table (Separate columns with | )
+                          </label>
+                          <input
+                            type="text"
+                            value={section.tableTitle || ''}
+                            onChange={(e) => updateSection(idx, 'tableTitle', e.target.value)}
+                            placeholder="Table Title (e.g., Manual vs Automated Comparison)"
+                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none"
+                          />
+                          <textarea
+                            rows={4}
+                            value={section.tableText || ''}
+                            onChange={(e) => updateSection(idx, 'tableText', e.target.value)}
+                            placeholder={'Column 1 | Column 2 | Column 3\nRow 1 A | Row 1 B | Row 1 C\nRow 2 A | Row 2 B | Row 2 C'}
+                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs font-mono text-cyan-200 placeholder:text-slate-500 outline-none"
+                          />
+                        </div>
+                      )}
 
                       {(openExtras[`${idx}-bullets`] || section.bulletText) && (
                         <div className="space-y-1">
@@ -1137,13 +1318,22 @@ export const AdminPage = () => {
                               className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
                             />
                           </div>
-                          <input
-                            type="text"
-                            value={section.imageCaption || ''}
-                            onChange={(e) => updateSection(idx, 'imageCaption', e.target.value)}
-                            placeholder="Optional image caption..."
-                            className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
-                          />
+                          <div className="grid sm:grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={section.imageAlt || ''}
+                              onChange={(e) => updateSection(idx, 'imageAlt', e.target.value)}
+                              placeholder="Descriptive ALT text (for SEO & accessibility)..."
+                              className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={section.imageCaption || ''}
+                              onChange={(e) => updateSection(idx, 'imageCaption', e.target.value)}
+                              placeholder="Optional visible caption..."
+                              className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+                            />
+                          </div>
                         </div>
                       )}
 
@@ -1265,6 +1455,20 @@ export const AdminPage = () => {
                     ))}
                   </div>
                 )}
+              </div>
+
+              {/* CONCLUSION SUMMARY */}
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-2.5">
+                <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+                  Conclusion Summary
+                </div>
+                <textarea
+                  rows={3}
+                  value={form.conclusion || ''}
+                  onChange={(e) => setForm((prev) => ({ ...prev, conclusion: e.target.value }))}
+                  placeholder="Summarize key takeaways and guide the reader to the next step (Strategy Call / Consultation)..."
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
+                />
               </div>
 
               {/* Tags & Optional Settings */}

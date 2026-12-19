@@ -118,9 +118,19 @@ const blogSectionSchema = new mongoose.Schema(
   {
     heading: { type: String, default: '' },
     body: { type: String, default: '' },
+    subSections: {
+      type: [{ heading: String, body: String }],
+      default: [],
+    },
+    table: {
+      title: { type: String, default: '' },
+      headers: { type: [String], default: [] },
+      rows: { type: [[String]], default: [] },
+    },
     quote: { type: String, default: '' },
     bulletPoints: { type: [String], default: [] },
     image: { type: String, default: '' },
+    imageAlt: { type: String, default: '' },
     imageCaption: { type: String, default: '' },
     callout: { type: String, default: '' },
     code: { type: String, default: '' },
@@ -138,6 +148,7 @@ const blogSchema = new mongoose.Schema(
     slug: { type: String, required: true, unique: true },
     category: { type: String, default: 'AI & Automation' },
     excerpt: { type: String, required: true },
+    introduction: { type: String, default: '' },
     coverImage: { type: String, default: '' },
     author: { type: String, default: 'Avinash Gour' },
     authorRole: { type: String, default: 'Founder & CEO, Infotive Solutions' },
@@ -149,6 +160,7 @@ const blogSchema = new mongoose.Schema(
       type: [{ q: String, a: String }],
       default: [],
     },
+    conclusion: { type: String, default: '' },
     seoTitle: { type: String, default: '' },
     seoDescription: { type: String, default: '' },
     ctaHeading: { type: String, default: '' },
@@ -356,30 +368,60 @@ app.get('/api/admin/verify', requireAdmin, (req, res) => {
 const sanitizeBlogPayload = (body = {}) => {
   const sections = Array.isArray(body.sections)
     ? body.sections
-        .map((s) => ({
-          heading: String(s?.heading || '').trim(),
-          body: String(s?.body || '').trim(),
-          quote: String(s?.quote || '').trim(),
-          bulletPoints: Array.isArray(s?.bulletPoints)
-            ? s.bulletPoints.map((b) => String(b || '').trim()).filter(Boolean)
-            : [],
-          image: String(s?.image || '').trim(),
-          imageCaption: String(s?.imageCaption || '').trim(),
-          callout: String(s?.callout || '').trim(),
-          code: String(s?.code || '').trim(),
-          metrics: Array.isArray(s?.metrics)
-            ? s.metrics
-                .map((m) => ({
-                  label: String(m?.label || '').trim(),
-                  value: String(m?.value || '').trim(),
+        .map((s) => {
+          const subSections = Array.isArray(s?.subSections)
+            ? s.subSections
+                .map((sub) => ({
+                  heading: String(sub?.heading || '').trim(),
+                  body: String(sub?.body || '').trim(),
                 }))
-                .filter((m) => m.label || m.value)
-            : [],
-        }))
+                .filter((sub) => sub.heading || sub.body)
+            : [];
+          const rawTable = s?.table || {};
+          const headers = Array.isArray(rawTable.headers)
+            ? rawTable.headers.map((h) => String(h || '').trim()).filter(Boolean)
+            : [];
+          const rows = Array.isArray(rawTable.rows)
+            ? rawTable.rows
+                .map((r) => (Array.isArray(r) ? r.map((c) => String(c || '').trim()) : []))
+                .filter((r) => r.some(Boolean))
+            : [];
+
+          return {
+            heading: String(s?.heading || '').trim(),
+            body: String(s?.body || '').trim(),
+            subSections,
+            table: {
+              title: String(rawTable.title || '').trim(),
+              headers,
+              rows,
+            },
+            quote: String(s?.quote || '').trim(),
+            bulletPoints: Array.isArray(s?.bulletPoints)
+              ? s.bulletPoints.map((b) => String(b || '').trim()).filter(Boolean)
+              : [],
+            image: String(s?.image || '').trim(),
+            imageAlt: String(s?.imageAlt || '').trim(),
+            imageCaption: String(s?.imageCaption || '').trim(),
+            callout: String(s?.callout || '').trim(),
+            code: String(s?.code || '').trim(),
+            metrics: Array.isArray(s?.metrics)
+              ? s.metrics
+                  .map((m) => ({
+                    label: String(m?.label || '').trim(),
+                    value: String(m?.value || '').trim(),
+                  }))
+                  .filter((m) => m.label || m.value)
+              : [],
+          };
+        })
         .filter(
           (s) =>
             s.heading ||
             s.body ||
+            s.subSections.length > 0 ||
+            s.table.headers.length > 0 ||
+            s.table.rows.length > 0 ||
             s.quote ||
             s.bulletPoints.length > 0 ||
             s.image ||
@@ -414,6 +456,7 @@ const sanitizeBlogPayload = (body = {}) => {
     slug: makeSlug(body.slug || body.title),
     category: String(body.category || 'AI & Automation').trim(),
     excerpt: String(body.excerpt || '').trim(),
+    introduction: String(body.introduction || '').trim(),
     coverImage: String(body.coverImage || '').trim(),
     author: String(body.author || 'Avinash Gour').trim(),
     authorRole: String(body.authorRole || 'Founder & CEO, Infotive Solutions').trim(),
@@ -422,6 +465,7 @@ const sanitizeBlogPayload = (body = {}) => {
     keyTakeaways,
     sections,
     faqs,
+    conclusion: String(body.conclusion || '').trim(),
     seoTitle: String(body.seoTitle || '').trim(),
     seoDescription: String(body.seoDescription || '').trim(),
     ctaHeading: String(body.ctaHeading || '').trim(),

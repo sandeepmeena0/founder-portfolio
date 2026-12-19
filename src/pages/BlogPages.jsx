@@ -139,6 +139,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
         (s) =>
           (s.heading || '').trim() ||
           (s.body || '').trim() ||
+          (Array.isArray(s.subSections) && s.subSections.some((sub) => (sub?.heading || sub?.body || '').trim())) ||
+          (s.table && (s.table.headers?.length > 0 || s.table.rows?.length > 0)) ||
           (s.quote || '').trim() ||
           (s.image || '').trim() ||
           (s.callout || '').trim() ||
@@ -260,6 +262,24 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           />
         </div>
 
+        {/* 2. Introduction (100-150 words) */}
+        {blog.introduction && (
+          <div className="space-y-4">
+            {blog.introduction
+              .split(/\n{2,}/)
+              .map((p) => p.trim())
+              .filter(Boolean)
+              .map((para, i) => (
+                <p
+                  key={i}
+                  className="text-slate-200 text-[16px] sm:text-lg leading-[1.85] font-normal"
+                >
+                  {para}
+                </p>
+              ))}
+          </div>
+        )}
+
         {/* Key Takeaways Box */}
         {takeaways.length > 0 && (
           <div className="glass-card rounded-2xl p-6 sm:p-7 border border-cyan-500/25 bg-cyan-500/[0.03] space-y-3">
@@ -278,28 +298,47 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           </div>
         )}
 
-        {/* Quick Jump Table of Contents */}
+        {/* 3. Table of Contents */}
         {sections.filter((s) => (s.heading || '').trim()).length >= 2 && (
-          <nav className="rounded-2xl bg-white/[0.02] border border-white/10 p-4 sm:p-5 space-y-2.5">
-            <div className="text-[11px] font-mono uppercase tracking-widest text-slate-400">
-              In this article
+          <nav className="glass-card rounded-2xl border border-white/10 p-5 sm:p-6 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+              <BookOpen className="w-4 h-4" />
+              Table of Contents
             </div>
-            <div className="flex flex-wrap gap-2">
+            <ol className="grid sm:grid-cols-2 gap-x-6 gap-y-2">
               {sections.map((s, idx) =>
                 (s.heading || '').trim() ? (
-                  <a
-                    key={idx}
-                    href={`#blog-sec-${idx}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 hover:text-cyan-300 text-xs text-slate-300 transition-colors"
-                  >
-                    <span className="font-mono text-[10px] text-cyan-400">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <span className="line-clamp-1 max-w-[220px]">{s.heading}</span>
-                  </a>
+                  <li key={idx} className="space-y-1">
+                    <a
+                      href={`#blog-sec-${idx}`}
+                      className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                    >
+                      <span className="font-mono text-xs text-cyan-400">
+                        {String(idx + 1).padStart(2, '0')}.
+                      </span>
+                      <span>{s.heading}</span>
+                    </a>
+                    {Array.isArray(s.subSections) &&
+                      s.subSections.some((sub) => (sub?.heading || '').trim()) && (
+                        <ul className="pl-6 space-y-0.5">
+                          {s.subSections.map((sub, subIdx) =>
+                            (sub?.heading || '').trim() ? (
+                              <li key={subIdx}>
+                                <a
+                                  href={`#blog-sec-${idx}-sub-${subIdx}`}
+                                  className="text-xs text-slate-400 hover:text-cyan-300 transition-colors"
+                                >
+                                  • {sub.heading}
+                                </a>
+                              </li>
+                            ) : null
+                          )}
+                        </ul>
+                      )}
+                  </li>
                 ) : null
               )}
-            </div>
+            </ol>
           </nav>
         )}
 
@@ -341,6 +380,88 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                       </p>
                     ))}
 
+                {/* H3 Subsections */}
+                {Array.isArray(section.subSections) &&
+                  section.subSections.length > 0 && (
+                    <div className="space-y-5 pt-2">
+                      {section.subSections.map((sub, subIdx) => (
+                        <div
+                          key={subIdx}
+                          id={`blog-sec-${idx}-sub-${subIdx}`}
+                          className="pl-4 sm:pl-5 border-l-2 border-cyan-500/30 space-y-2 scroll-mt-28"
+                        >
+                          {sub.heading && (
+                            <h3 className="font-display text-lg sm:text-xl font-semibold text-white">
+                              {sub.heading}
+                            </h3>
+                          )}
+                          {sub.body &&
+                            sub.body
+                              .split(/\n{2,}/)
+                              .map((p) => p.trim())
+                              .filter(Boolean)
+                              .map((para, pIdx) => (
+                                <p
+                                  key={pIdx}
+                                  className="text-slate-300 text-[15px] sm:text-base leading-[1.8]"
+                                >
+                                  {para}
+                                </p>
+                              ))}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                {/* Comparison / Timeline / Budget Table */}
+                {section.table &&
+                  (section.table.headers?.length > 0 || section.table.rows?.length > 0) && (
+                    <div className="glass-card rounded-2xl border border-white/10 overflow-hidden my-2">
+                      {section.table.title && (
+                        <div className="px-5 py-3 border-b border-white/10 bg-white/[0.02] text-xs font-mono uppercase tracking-wider text-cyan-300">
+                          {section.table.title}
+                        </div>
+                      )}
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-sm">
+                          {section.table.headers?.length > 0 && (
+                            <thead>
+                              <tr className="bg-cyan-500/10 border-b border-white/10">
+                                {section.table.headers.map((h, hIdx) => (
+                                  <th
+                                    key={hIdx}
+                                    className="px-4 py-3 font-display font-semibold text-cyan-300 text-xs uppercase tracking-wider whitespace-nowrap"
+                                  >
+                                    {h}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                          )}
+                          <tbody className="divide-y divide-white/[0.06]">
+                            {(section.table.rows || []).map((row, rIdx) => (
+                              <tr
+                                key={rIdx}
+                                className="hover:bg-white/[0.02] transition-colors"
+                              >
+                                {row.map((cell, cIdx) => (
+                                  <td
+                                    key={cIdx}
+                                    className={`px-4 py-3 text-slate-200 ${
+                                      cIdx === 0 ? 'font-medium text-white' : 'text-slate-300'
+                                    }`}
+                                  >
+                                    {cell}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
                 {Array.isArray(section.bulletPoints) && section.bulletPoints.length > 0 && (
                   <ul className="space-y-2.5 pl-1 pt-1">
                     {section.bulletPoints.map((bp, bIdx) => (
@@ -370,7 +491,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                     <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
                       <BlogCover
                         src={section.image}
-                        alt={section.imageCaption || section.heading || 'Section visual'}
+                        alt={section.imageAlt || section.imageCaption || section.heading || 'Section visual'}
                         category={blog.category}
                         sizes="(max-width: 1024px) 100vw, 960px"
                       />
@@ -490,6 +611,27 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* 8. Conclusion Summary */}
+        {blog.conclusion && (
+          <div className="glass-card rounded-2xl p-6 sm:p-8 border border-white/10 space-y-3">
+            <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+              Conclusion
+            </div>
+            {blog.conclusion
+              .split(/\n{2,}/)
+              .map((p) => p.trim())
+              .filter(Boolean)
+              .map((para, i) => (
+                <p
+                  key={i}
+                  className="text-slate-200 text-[16px] sm:text-[17px] leading-[1.85]"
+                >
+                  {para}
+                </p>
+              ))}
           </div>
         )}
 
