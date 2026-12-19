@@ -181,6 +181,215 @@ export const DEFAULT_SEED_BLOGS = [
     createdAt: '2026-12-06T10:00:00.000Z',
     updatedAt: '2026-12-06T10:00:00.000Z',
   },
+  {
+    _id: 'seed-rag-chatbot-business-guide',
+    slug: 'building-rag-ai-chatbots-that-never-hallucinate',
+    title: 'Building RAG AI Chatbots That Answer Accurately From Your Own Data',
+    category: 'AI & Automation',
+    excerpt:
+      'A practical guide to grounding customer-facing AI assistants in your SOPs, pricing PDFs, and FAQs so they answer accurately 24/7 and hand off cleanly to your team.',
+    coverImage:
+      'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1400&q=80',
+    author: 'Avinash Gour',
+    authorRole: 'Founder & CEO, Infotive Solutions',
+    readTime: '6 min read',
+    tags: ['RAG', 'Chatbots', 'LLM', 'Customer Support'],
+    publishedAt: 'Dec 02, 2026',
+    status: 'published',
+    featured: false,
+    views: 0,
+    keyTakeaways: [
+      'Chunk your knowledge base by topic and keep one clean source of truth for pricing, timelines, and policies.',
+      'Always force strict citation-backed answers and a polite fallback message for out-of-scope questions.',
+      'Log unanswered user questions weekly—they become your highest-converting FAQ and blog topics.',
+    ],
+    sections: [
+      {
+        heading: 'Why generic chatbots hurt brand trust',
+        body: 'Out-of-the-box AI bots love to improvise. When a prospective client asks about your exact refund policy, sprint timeline, or pricing tier, a guessed answer destroys credibility immediately.\n\nRetrieval-Augmented Generation (RAG) solves this by forcing the AI to pull verified passages from your own approved documents before writing a single word of the reply.',
+        bulletPoints: [
+          'Connect approved Notion pages, Google Docs, product PDFs, and website FAQs',
+          'Apply strict system guardrails so the bot never invents discounts or guarantees',
+          'Escalate high-intent or complex pricing questions straight to a human advisor',
+        ],
+        quote: 'An AI assistant should never sound smarter than it is accurate. Grounded answers convert better than flashy guesses.',
+      },
+      {
+        heading: 'Our 4-step deployment checklist',
+        body: 'Before exposing an AI advisor to live traffic, we run an internal stress test using 40+ real customer objections, edge cases, and off-topic prompts.\n\nOnce accuracy crosses 95%, we embed it inside your Webflow or MERN site and connect conversation summaries directly to your CRM.',
+        bulletPoints: [
+          'Step 1: Clean and structure core business documents into focused chunks',
+          'Step 2: Configure semantic search + similarity threshold rules',
+          'Step 3: Add real-time lead capture when visitors show buying intent',
+          'Step 4: Monitor chat logs weekly to tighten answers and capture new FAQs',
+        ],
+        quote: '',
+      },
+      {
+        heading: 'Measuring real ROI from an AI advisor',
+        body: 'Do not judge your chatbot by message volume alone. Track how many after-hours visitors received instant answers, how many qualified emails were captured, and how many strategy calls were booked without manual back-and-forth.',
+        bulletPoints: [],
+        quote: '',
+      },
+    ],
+    ctaHeading: 'Want a custom RAG AI Advisor trained on your business?',
+    ctaText: 'Infotive Solutions builds grounded AI assistants wired directly into your website and CRM.',
+    createdAt: '2026-12-02T10:00:00.000Z',
+    updatedAt: '2026-12-02T10:00:00.000Z',
+  },
+  {
+    _id: 'seed-mern-vs-webflow-guide',
+    slug: 'webflow-vs-mern-stack-which-should-you-choose',
+    title: 'Webflow vs. Custom MERN Stack: Which One Fits Your Growth Stage?',
+    category: 'Web Development',
+    excerpt:
+      'Should your next website launch on Webflow or a custom React/MERN architecture? Here is an honest founder breakdown of speed, cost, SEO, and scalability.',
+    coverImage:
+      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=80',
+    author: 'Avinash Gour',
+    authorRole: 'Founder & CEO, Infotive Solutions',
+    readTime: '6 min read',
+    tags: ['Webflow', 'MERN', 'Architecture', 'Founders'],
+    publishedAt: 'Nov 26, 2026',
+    status: 'published',
+    featured: false,
+    views: 0,
+    keyTakeaways: [
+      'Choose Webflow when your marketing team needs rapid landing pages, blogs, and clean visual polish.',
+      'Choose MERN when you need user accounts, admin dashboards, custom APIs, or complex interactive workflows.',
+      'Many high-growth companies pair both: Webflow for marketing SEO and MERN/Node for the product backend.',
+    ],
+    sections: [
+      {
+        heading: 'When Webflow is the smarter move',
+        body: 'If your primary goal is generating inbound leads, launching paid-ad landing pages quickly, and maintaining strong technical SEO without waiting on engineering sprints, Webflow is hard to beat.\n\nWe pair Webflow builds with n8n webhooks so every lead form, newsletter signup, and interactive calculator feeds straight into your CRM.',
+        bulletPoints: [
+          'Fastest path from design mockup to high-converting live site',
+          'Built-in CMS, responsive breakpoints, and clean semantic markup',
+          'Zero server maintenance for marketing teams',
+        ],
+        quote: '',
+      },
+      {
+        heading: 'When custom MERN (React + Node + MongoDB) wins',
+        body: 'Once your business needs login portals, multi-role admin panels, live analytics, custom AI tools, or database-driven SaaS workflows, a custom MERN stack gives you complete ownership and flexibility.',
+        bulletPoints: [
+          'Custom admin panels, role-based access, and saved data history',
+          'Direct integration with Gemini/OpenAI APIs, payment gateways, and CRMs',
+          'Clean component reuse and fast global CDN deployment on Vercel + Render',
+        ],
+        quote: 'Choose the simplest stack that solves today’s bottleneck without blocking next year’s product roadmap.',
+      },
+      {
+        heading: 'The hybrid architecture advantage',
+        body: 'At Infotive Solutions, we are not locked to a single tool. We recommend whichever architecture delivers the fastest ROI, cleanest maintainability, and highest conversion rate for your specific stage.',
+        bulletPoints: [],
+        quote: '',
+      },
+    ],
+    ctaHeading: 'Unsure which stack fits your next build?',
+    ctaText: 'Share your goals and we will map the fastest, most cost-effective architecture for you.',
+    createdAt: '2026-11-26T10:00:00.000Z',
+    updatedAt: '2026-11-26T10:00:00.000Z',
+  },
+  {
+    _id: 'seed-short-form-video-conversion',
+    slug: 'short-form-video-reels-framework-that-drives-leads',
+    title: 'The 3-Second Hook Framework: Reels & Brand Films That Actually Sell',
+    category: 'Video Production',
+    excerpt:
+      'Views do not pay invoices—qualified inquiries do. Here is how our video production team scripts, shoots, and edits short-form content built to convert.',
+    coverImage:
+      'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1400&q=80',
+    author: 'Avinash Gour',
+    authorRole: 'Founder & CEO, Infotive Solutions',
+    readTime: '5 min read',
+    tags: ['Video Production', 'Reels', 'Brand Films', 'Creative'],
+    publishedAt: 'Nov 20, 2026',
+    status: 'published',
+    featured: false,
+    views: 0,
+    keyTakeaways: [
+      'Your opening 3 seconds determine whether 80% of viewers keep watching or scroll past.',
+      'Pair bold on-screen captions and pattern interrupts every 2–3 seconds to sustain attention.',
+      'Always end with one crystal-clear next step tied to an automated DM or landing page.',
+    ],
+    sections: [
+      {
+        heading: 'Structure beats expensive camera gear',
+        body: 'Founders often delay video marketing because they think they need a cinema budget. In reality, a clear problem-agitation-solution script shot cleanly with strong lighting and crisp audio consistently outperforms vague, over-produced brand promos.',
+        bulletPoints: [
+          '0–3s (Hook): Call out a painful bottleneck your ideal buyer recognizes immediately',
+          '3–18s (Proof & Value): Show a real workflow, before/after result, or quick teardown',
+          '18–30s (CTA): Invite them to comment a keyword or visit a focused landing page',
+        ],
+        quote: 'Every second of your ad creative should earn the next second—and point toward a clear business action.',
+      },
+      {
+        heading: 'Batching 12 high-converting videos in one shoot day',
+        body: 'Our studio plans scripts, b-roll shot lists, and motion graphic overlays before the cameras ever roll. That lets founders record a full month of reels, ad variations, and website hero clips in a single focused session.',
+        bulletPoints: [
+          'Pre-tested hook variations for Meta & YouTube split testing',
+          'Clean vertical (9:16) and widescreen (16:9) exports from one production',
+          'Direct handoff to our paid ads and WhatsApp automation team',
+        ],
+        quote: '',
+      },
+    ],
+    ctaHeading: 'Need scroll-stopping videos built for ROI?',
+    ctaText: 'Talk to Infotive Solutions about product launch films, reels, and ad creative sprints.',
+    createdAt: '2026-11-20T10:00:00.000Z',
+    updatedAt: '2026-11-20T10:00:00.000Z',
+  },
+  {
+    _id: 'seed-founder-growth-case-note',
+    slug: 'from-manual-chaos-to-scalable-client-system-blueprint',
+    title: 'From Manual Chaos to a Scalable Growth System: Our 4-Phase Blueprint',
+    category: 'Case Notes',
+    excerpt:
+      'Inside the exact Understand → Plan → Build → Launch framework we use across USA, UK, UAE, Singapore, and Australia to turn messy operations into predictable pipelines.',
+    coverImage:
+      'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1400&q=80',
+    author: 'Avinash Gour',
+    authorRole: 'Founder & CEO, Infotive Solutions',
+    readTime: '6 min read',
+    tags: ['Case Study', 'Strategy', 'Systems', 'Global'],
+    publishedAt: 'Nov 12, 2026',
+    status: 'published',
+    featured: false,
+    views: 0,
+    keyTakeaways: [
+      'Audit before you automate—automating a broken process only creates faster chaos.',
+      'Ship in focused 2–3 week sprints so your team sees measurable wins quickly.',
+      'Document every workflow, webhook, and fallback alert so the client owns a maintainable system.',
+    ],
+    sections: [
+      {
+        heading: 'Phase 1 & 2: Understand and Plan',
+        body: 'Every engagement begins by mapping where leads, time, and money leak today. Instead of selling generic packages, we pinpoint the single highest-leverage workflow and write a plain-English blueprint with expected time saved and break-even logic.',
+        bulletPoints: [
+          'Full audit of current forms, CRM stages, follow-up delays, and manual handoffs',
+          'Prioritized roadmap ranked by speed of launch vs. revenue impact',
+          'Clear KPIs agreed before building starts',
+        ],
+        quote: '',
+      },
+      {
+        heading: 'Phase 3 & 4: Build and Launch',
+        body: 'During the build sprint, our AI engineers, automation architects, and web developers work in parallel. Every system goes through live edge-case testing before launch, followed by clean documentation and team onboarding.',
+        bulletPoints: [
+          'Modular n8n / Make workflows with automatic retry and error notifications',
+          'Real-time dashboards so founders see response speed and lead conversion clearly',
+          'Full credentials and ownership handed over cleanly at completion',
+        ],
+        quote: 'Predictable growth comes from connected systems—not isolated tools.',
+      },
+    ],
+    ctaHeading: 'Want us to run this blueprint on your business?',
+    ctaText: 'Start with a Free Growth Plan or book a 1-on-1 strategy call with Avinash Gour’s team.',
+    createdAt: '2026-11-12T10:00:00.000Z',
+    updatedAt: '2026-11-12T10:00:00.000Z',
+  },
 ];
 
 const LOCAL_BLOGS_KEY = 'ag_blogs_history_v1';
@@ -255,6 +464,14 @@ const readLocalStore = () => {
     });
     if (changed) {
       localStorage.setItem(LOCAL_BLOGS_KEY, JSON.stringify(cleaned));
+    }
+    // Merge any newly added default seed articles missing from older caches
+    const existingIds = new Set(cleaned.map((b) => b._id));
+    const missingSeeds = DEFAULT_SEED_BLOGS.filter((s) => !existingIds.has(s._id));
+    if (missingSeeds.length > 0 && cleaned.some((b) => String(b._id || '').startsWith('seed-'))) {
+      const merged = [...cleaned, ...missingSeeds];
+      localStorage.setItem(LOCAL_BLOGS_KEY, JSON.stringify(merged));
+      return merged;
     }
     return cleaned;
   } catch {

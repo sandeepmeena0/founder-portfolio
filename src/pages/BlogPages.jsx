@@ -92,7 +92,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
 
   return (
     <article className={previewMode ? 'space-y-8' : 'pt-32 pb-24'}>
-      <div className={previewMode ? 'space-y-8' : 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10'}>
+      <div className={previewMode ? 'space-y-8' : 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12'}>
         {/* Top Navigation */}
         {!previewMode && (
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -267,7 +267,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                     .map((para, pIdx) => (
                       <p
                         key={pIdx}
-                        className="text-slate-300 text-base sm:text-[17px] leading-[1.85]"
+                        className="text-slate-300 text-[16px] sm:text-[17px] leading-[1.9]"
                       >
                         {para}
                       </p>
@@ -314,6 +314,29 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
             ))}
           </div>
         )}
+
+        {/* Author Bio Card */}
+        <div className="glass-card rounded-2xl p-6 sm:p-7 border border-white/10 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-lg shrink-0 shadow-lg shadow-cyan-500/20">
+            {(blog.author || 'AG')
+              .split(' ')
+              .map((p) => p[0])
+              .join('')
+              .slice(0, 2)
+              .toUpperCase()}
+          </div>
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-400">
+              Written By
+            </div>
+            <div className="font-display text-lg font-bold text-white">
+              {blog.author || 'Avinash Gour'}
+            </div>
+            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              {blog.authorRole || 'Founder & CEO, Infotive Solutions'} — Architecting autonomous AI agents, high-converting Webflow/MERN websites, digital marketing funnels, and video production systems for global brands.
+            </p>
+          </div>
+        </div>
 
         {/* Fixed Bottom CTA Card */}
         <div className="glass-card rounded-3xl p-8 sm:p-10 border border-cyan-500/25 text-center space-y-4">
