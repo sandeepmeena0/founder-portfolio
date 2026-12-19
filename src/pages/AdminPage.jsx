@@ -35,6 +35,7 @@ import {
   estimateReadTime,
   fetchAllBlogsAdmin,
   formatBlogDate,
+  getStoredToken,
   optimizeImageUrl,
   saveBlogPost,
   setStoredToken,
@@ -410,8 +411,15 @@ export const AdminPage = () => {
       }
       setAuthChecking(false);
     });
+    const onFocus = () => {
+      if (document.visibilityState === 'visible' && getStoredToken()) loadHistory();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
     return () => {
       active = false;
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
     };
   }, []);
 
@@ -460,7 +468,14 @@ export const AdminPage = () => {
     }
 
     if (res.storageMode) setStorageMode(res.storageMode);
-    await loadHistory();
+    if (res.blog) {
+      setBlogs((prev) =>
+        editingId
+          ? prev.map((b) => (b._id === editingId || b._id === res.blog._id ? res.blog : b))
+          : [res.blog, ...prev.filter((b) => b._id !== res.blog._id)]
+      );
+    }
+    loadHistory();
     showNotice(
       'success',
       editingId

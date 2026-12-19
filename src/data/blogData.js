@@ -184,12 +184,26 @@ const readLocalStore = () => {
   }
 };
 
+const notifyBlogsChanged = () => {
+  try {
+    window.dispatchEvent(new Event('ag-blogs-updated'));
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('ag_blogs_sync');
+      ch.postMessage({ type: 'updated', ts: Date.now() });
+      ch.close();
+    }
+  } catch {
+    // ignore broadcast errors
+  }
+};
+
 const writeLocalStore = (blogs) => {
   try {
     localStorage.setItem(LOCAL_BLOGS_KEY, JSON.stringify(blogs));
   } catch {
     // ignore storage errors
   }
+  notifyBlogsChanged();
 };
 
 export const fetchPublishedBlogs = async () => {
