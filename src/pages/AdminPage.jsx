@@ -67,8 +67,10 @@ const createEmptyForm = () => ({
   excerpt: '',
   introduction: '',
   coverImage: COVER_PRESETS[0].url,
+  coverAlt: '',
   author: 'Avinash Gour',
   authorRole: 'Founder & CEO, Infotive Solutions',
+  authorBio: '',
   readTime: '',
   tags: '',
   featured: false,
@@ -91,8 +93,10 @@ const blogToForm = (blog) => ({
   excerpt: blog.excerpt || '',
   introduction: blog.introduction || '',
   coverImage: blog.coverImage || '',
+  coverAlt: blog.coverAlt || '',
   author: blog.author || 'Avinash Gour',
   authorRole: blog.authorRole || 'Founder & CEO, Infotive Solutions',
+  authorBio: blog.authorBio || '',
   readTime: blog.readTime || '',
   tags: Array.isArray(blog.tags) ? blog.tags.join(', ') : blog.tags || '',
   featured: Boolean(blog.featured),
@@ -222,8 +226,10 @@ const formToPayload = (form, statusOverride) => {
     excerpt: form.excerpt.trim(),
     introduction: (form.introduction || '').trim(),
     coverImage: form.coverImage.trim(),
+    coverAlt: (form.coverAlt || '').trim(),
     author: form.author.trim() || 'Avinash Gour',
     authorRole: form.authorRole.trim() || 'Founder & CEO, Infotive Solutions',
+    authorBio: (form.authorBio || '').trim(),
     tags,
     keyTakeaways,
     sections,
@@ -840,31 +846,49 @@ export const AdminPage = () => {
 
             {/* ARTICLE HEADER (Matches /blog/:slug exact layout) */}
             <div className="glass-card rounded-3xl p-6 sm:p-9 border border-white/10 space-y-6">
-              <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
-                <select
+              <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono">
+                <input
+                  list="blog-categories-list"
                   value={form.category}
                   onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-                  className="px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 outline-none cursor-pointer"
-                >
+                  placeholder="Category"
+                  className="px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 outline-none w-44"
+                />
+                <datalist id="blog-categories-list">
                   {BLOG_CATEGORIES.map((c) => (
-                    <option key={c} value={c} className="bg-[#05070B] text-white">
-                      {c}
-                    </option>
+                    <option key={c} value={c} />
                   ))}
-                </select>
+                </datalist>
                 <input
                   type="text"
                   value={form.publishedAt}
                   onChange={(e) => setForm((prev) => ({ ...prev, publishedAt: e.target.value }))}
                   placeholder="Dec 19, 2026"
+                  title="Publish Date"
                   className="px-3 py-1.5 rounded-full bg-[#05070B] border border-white/10 focus:border-cyan-400 text-slate-300 outline-none w-32 text-center"
                 />
-                <span className="text-slate-400">
-                  • {form.readTime || previewBlog.readTime}
-                </span>
-                <span className="text-slate-500 ml-auto truncate max-w-[220px]">
-                  /blog/{previewBlog.slug}
-                </span>
+                <input
+                  type="text"
+                  value={form.readTime}
+                  onChange={(e) => setForm((prev) => ({ ...prev, readTime: e.target.value }))}
+                  placeholder={previewBlog.readTime || '2 min read'}
+                  title="Read Time (editable)"
+                  className="px-3 py-1.5 rounded-full bg-[#05070B] border border-white/10 focus:border-cyan-400 text-slate-300 placeholder:text-slate-400 outline-none w-28 text-center"
+                />
+                <div className="flex items-center bg-[#05070B] border border-white/10 focus-within:border-cyan-400 rounded-full px-3 py-1.5 ml-auto max-w-full">
+                  <span className="text-slate-500 mr-0.5">/blog/</span>
+                  <input
+                    type="text"
+                    value={form.slug}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }));
+                    }}
+                    placeholder={previewBlog.slug}
+                    title="URL Slug (editable)"
+                    className="bg-transparent text-cyan-300 outline-none w-36 sm:w-44 truncate"
+                  />
+                </div>
               </div>
 
               {/* Big H1 Title */}
@@ -916,45 +940,54 @@ export const AdminPage = () => {
                 />
               </div>
 
-              {/* Author Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/10">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-sm">
-                    {(form.author || 'AG')
-                      .split(' ')
-                      .map((p) => p[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase()}
+              {/* Author Strip + Bio */}
+              <div className="space-y-3 pt-3 border-t border-white/10">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-sm">
+                      {(form.author || 'AG')
+                        .split(' ')
+                        .map((p) => p[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={form.author}
+                        onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
+                        placeholder="Author Name"
+                        className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none w-36"
+                      />
+                      <input
+                        type="text"
+                        value={form.authorRole}
+                        onChange={(e) => setForm((prev) => ({ ...prev, authorRole: e.target.value }))}
+                        placeholder="Role"
+                        className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs text-slate-300 outline-none w-56"
+                      />
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
                     <input
-                      type="text"
-                      value={form.author}
-                      onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
-                      placeholder="Author Name"
-                      className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none w-36"
+                      type="checkbox"
+                      checked={form.featured}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, featured: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-cyan-400"
                     />
-                    <input
-                      type="text"
-                      value={form.authorRole}
-                      onChange={(e) => setForm((prev) => ({ ...prev, authorRole: e.target.value }))}
-                      placeholder="Role"
-                      className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs text-slate-300 outline-none w-56"
-                    />
-                  </div>
+                    Featured on Blog Page
+                  </label>
                 </div>
-                <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.featured}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, featured: e.target.checked }))
-                    }
-                    className="w-4 h-4 accent-cyan-400"
-                  />
-                  Featured on Blog Page
-                </label>
+                <input
+                  type="text"
+                  value={form.authorBio || ''}
+                  onChange={(e) => setForm((prev) => ({ ...prev, authorBio: e.target.value }))}
+                  placeholder="Optional custom Author Bio shown at bottom of article..."
+                  className="w-full bg-[#05070B]/60 border border-white/10 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+                />
               </div>
             </div>
 
@@ -1020,6 +1053,13 @@ export const AdminPage = () => {
                   className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
               </div>
+              <input
+                type="text"
+                value={form.coverAlt || ''}
+                onChange={(e) => setForm((prev) => ({ ...prev, coverAlt: e.target.value }))}
+                placeholder="Cover Image ALT text (SEO description, optional)..."
+                className="w-full bg-[#05070B]/70 border border-white/10 focus:border-cyan-400 rounded-xl px-4 py-2 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+              />
             </div>
 
             {/* KEY TAKEAWAYS BOX (Exact cyan template box) */}

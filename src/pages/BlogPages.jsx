@@ -255,7 +255,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
         <div className="aspect-[16/9] w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
           <BlogCover
             src={blog.coverImage}
-            alt={blog.title}
+            alt={blog.coverAlt || blog.title}
             category={blog.category}
             priority
             sizes="(max-width: 1024px) 100vw, 1024px"
@@ -668,7 +668,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
               {blog.author || 'Avinash Gour'}
             </div>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-              {blog.authorRole || 'Founder & CEO, Infotive Solutions'} — Architecting autonomous AI agents, high-converting Webflow/MERN websites, digital marketing funnels, and video production systems for global brands.
+              {blog.authorBio ||
+                `${blog.authorRole || 'Founder & CEO, Infotive Solutions'} — Architecting autonomous AI agents, high-converting Webflow/MERN websites, digital marketing funnels, and video production systems for global brands.`}
             </p>
           </div>
         </div>
