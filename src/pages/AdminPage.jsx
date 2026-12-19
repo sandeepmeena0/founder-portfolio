@@ -23,12 +23,14 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import {
   BLOG_CATEGORIES,
   COVER_PRESETS,
   adminLogin,
+  compressImageFile,
   deleteBlogPost,
   estimateReadTime,
   fetchAllBlogsAdmin,
@@ -161,6 +163,23 @@ export const AdminPage = () => {
   const [notice, setNotice] = useState(null); // { type: 'success' | 'error', text: string }
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [openExtras, setOpenExtras] = useState({});
+  const [uploadingCover, setUploadingCover] = useState(false);
+
+  const handleCoverFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCover(true);
+    try {
+      const dataUrl = await compressImageFile(file, 1280, 0.85);
+      setForm((prev) => ({ ...prev, coverImage: dataUrl }));
+      showNotice('success', 'Photo uploaded & optimized!');
+    } catch (err) {
+      showNotice('error', err.message || 'Could not process image.');
+    } finally {
+      setUploadingCover(false);
+      e.target.value = '';
+    }
+  };
 
   const loadSampleExample = () => {
     setSlugTouched(false);
@@ -632,166 +651,280 @@ export const AdminPage = () => {
           </button>
         </div>
 
-        {/* TAB 1: UPLOAD / EDIT BLOG */}
+        {/* TAB 1: PAGE-FORMAT BLOG EDITOR */}
         {activeTab === 'editor' && (
-          <div className="grid lg:grid-cols-12 gap-6 items-start">
-            {/* Left Form */}
-            <div className="lg:col-span-8 space-y-6">
-              {editingId && (
-                <div className="rounded-2xl bg-cyan-500/10 border border-cyan-400/30 px-4 py-3 flex items-center justify-between text-xs text-cyan-200">
-                  <span>Editing existing blog — saving will update the same page URL.</span>
-                  <button
-                    type="button"
-                    onClick={resetEditor}
-                    className="underline hover:text-white cursor-pointer"
-                  >
-                    + Switch to New Blog
-                  </button>
-                </div>
-              )}
+          <div className="max-w-4xl mx-auto space-y-8">
+            {editingId && (
+              <div className="rounded-2xl bg-cyan-500/10 border border-cyan-400/30 px-4 py-3 flex items-center justify-between text-xs text-cyan-200">
+                <span>Editing existing blog — saving will update the live page.</span>
+                <button
+                  type="button"
+                  onClick={resetEditor}
+                  className="underline hover:text-white cursor-pointer"
+                >
+                  + Switch to New Blog
+                </button>
+              </div>
+            )}
 
-              {/* Easy 3-Step Guide Strip */}
-              <div className="glass-card rounded-2xl p-4 sm:p-5 border border-cyan-500/20 bg-cyan-500/[0.03] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-                    Easy 3-Step Blog Upload
-                  </div>
-                  <p className="text-xs text-slate-300">
-                    Sirf <strong className="text-white">Title</strong>, <strong className="text-white">Cover Photo</strong> aur <strong className="text-white">Content</strong> bharein — design &amp; layout apne aap set ho jayega.
-                  </p>
+            {/* Top Action Bar */}
+            <div className="glass-card rounded-2xl p-4 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-3 sticky top-20 z-20 backdrop-blur-xl">
+              <div className="space-y-0.5">
+                <div className="text-xs font-mono uppercase tracking-wider text-cyan-400">
+                  Live Blog Page Format
                 </div>
+                <p className="text-[11px] text-slate-400">
+                  Seedha page format me likhein — publish hone par bilkul yahi UI dikhegi.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
                 {!editingId && (
                   <button
                     type="button"
                     onClick={loadSampleExample}
-                    className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.06] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-cyan-300 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-cyan-300 cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    Fill Example Blog
+                    Fill Example
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('preview')}
+                  className="px-3.5 py-2 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-slate-200 cursor-pointer"
+                >
+                  Preview
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSave('draft')}
+                  className="px-4 py-2 rounded-full bg-white/[0.06] border border-white/15 hover:border-amber-400/50 text-xs font-semibold text-slate-200 cursor-pointer"
+                >
+                  Save Draft
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSave('published')}
+                  className="px-5 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer"
+                >
+                  {saving ? 'Saving...' : editingId ? 'Update & Publish' : 'Publish Live'}
+                </button>
+              </div>
+            </div>
+
+            {/* ARTICLE HEADER (Matches /blog/:slug exact layout) */}
+            <div className="glass-card rounded-3xl p-6 sm:p-9 border border-white/10 space-y-6">
+              <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
+                <select
+                  value={form.category}
+                  onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+                  className="px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 outline-none cursor-pointer"
+                >
+                  {BLOG_CATEGORIES.map((c) => (
+                    <option key={c} value={c} className="bg-[#05070B] text-white">
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={form.publishedAt}
+                  onChange={(e) => setForm((prev) => ({ ...prev, publishedAt: e.target.value }))}
+                  placeholder="Dec 19, 2026"
+                  className="px-3 py-1.5 rounded-full bg-[#05070B] border border-white/10 focus:border-cyan-400 text-slate-300 outline-none w-32 text-center"
+                />
+                <span className="text-slate-400">
+                  • {form.readTime || previewBlog.readTime}
+                </span>
+                <span className="text-slate-500 ml-auto truncate max-w-[220px]">
+                  /blog/{previewBlog.slug}
+                </span>
               </div>
 
-              {/* STEP 1: Title, Category & Summary */}
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
-                <div className="flex items-center gap-2.5 text-sm font-display font-bold text-white">
-                  <span className="w-6 h-6 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-mono flex items-center justify-center">
-                    1
-                  </span>
-                  Title &amp; Short Summary
-                </div>
+              {/* Big H1 Title */}
+              <input
+                type="text"
+                value={form.title}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setForm((prev) => ({
+                    ...prev,
+                    title: val,
+                    slug: slugTouched ? prev.slug : slugify(val),
+                  }));
+                }}
+                placeholder="Write your Blog H1 Title here..."
+                className="w-full bg-transparent border-b border-white/10 focus:border-cyan-400 pb-3 font-display text-2xl sm:text-4xl font-bold text-white placeholder:text-slate-600 outline-none"
+              />
 
-                <div className="grid sm:grid-cols-3 gap-4">
-                  <div className="sm:col-span-2 space-y-1.5">
-                    <label className="text-xs text-slate-300">Blog Title *</label>
+              {/* Subtitle / Excerpt */}
+              <textarea
+                rows={2}
+                value={form.excerpt}
+                onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
+                placeholder="Write a 2–3 line intro summary that appears right below the title..."
+                className="w-full bg-[#05070B]/60 border border-white/10 focus:border-cyan-400 rounded-2xl px-4 py-3 text-base text-slate-200 placeholder:text-slate-500 outline-none"
+              />
+
+              {/* Author Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/10">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-sm">
+                    {(form.author || 'AG')
+                      .split(' ')
+                      .map((p) => p[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="text"
-                      value={form.title}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setForm((prev) => ({
-                          ...prev,
-                          title: val,
-                          slug: slugTouched ? prev.slug : slugify(val),
-                        }));
-                      }}
-                      placeholder="e.g., How AI Agents Automate Lead Follow-Up"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
+                      value={form.author}
+                      onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
+                      placeholder="Author Name"
+                      className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none w-36"
+                    />
+                    <input
+                      type="text"
+                      value={form.authorRole}
+                      onChange={(e) => setForm((prev) => ({ ...prev, authorRole: e.target.value }))}
+                      placeholder="Role"
+                      className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs text-slate-300 outline-none w-56"
                     />
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300">Category</label>
-                    <select
-                      value={form.category}
-                      onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white outline-none"
-                    >
-                      {BLOG_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
                 </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300">Short Summary (2–3 lines) *</label>
-                  <textarea
-                    rows={3}
-                    value={form.excerpt}
-                    onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
-                    placeholder="Is blog me user kya sikhega? Ye card aur title ke niche dikhta hai."
-                    className="w-full min-h-[96px] resize-y bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm sm:text-[15px] text-white placeholder:text-slate-500 outline-none leading-relaxed"
-                  />
-                </div>
-              </div>
-
-              {/* STEP 2: Visual Cover Photo Picker */}
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
-                <div className="flex items-center gap-2.5 text-sm font-display font-bold text-white">
-                  <span className="w-6 h-6 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-mono flex items-center justify-center">
-                    2
-                  </span>
-                  Pick Cover Photo
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                  {COVER_PRESETS.map((p) => {
-                    const selected = form.coverImage === p.url;
-                    return (
-                      <button
-                        key={p.label}
-                        type="button"
-                        onClick={() => setForm((prev) => ({ ...prev, coverImage: p.url }))}
-                        className={`rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
-                          selected
-                            ? 'border-cyan-400 ring-2 ring-cyan-400/40'
-                            : 'border-white/10 hover:border-white/30'
-                        }`}
-                      >
-                        <div className="aspect-[16/10] w-full overflow-hidden">
-                          <img src={p.url} alt={p.label} className="w-full h-full object-cover" />
-                        </div>
-                        <div className="px-2 py-1 text-[10px] font-mono text-slate-300 truncate bg-[#070B14]">
-                          {p.label}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-mono text-slate-400">
-                    Or paste your own image link (optional)
-                  </label>
+                <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
                   <input
-                    type="url"
-                    value={form.coverImage}
-                    onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    type="checkbox"
+                    checked={form.featured}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, featured: e.target.checked }))
+                    }
+                    className="w-4 h-4 accent-cyan-400"
                   />
-                </div>
+                  Featured on Blog Page
+                </label>
+              </div>
+            </div>
+
+            {/* FULL 16:9 COVER IMAGE + PRESETS / UPLOAD / ANY URL */}
+            <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
+              <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
+                <BlogCover
+                  src={form.coverImage}
+                  alt={form.title || 'Blog Cover Preview'}
+                  category={form.category}
+                  priority
+                />
               </div>
 
-              {/* STEP 3: Simple Article Content */}
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 text-sm font-display font-bold text-white">
-                    <span className="w-6 h-6 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-mono flex items-center justify-center">
-                      3
-                    </span>
-                    Write Blog Content
-                  </div>
-                  <button
-                    type="button"
-                    onClick={addSection}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-xs font-medium text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Add Section
-                  </button>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                {COVER_PRESETS.map((p) => {
+                  const selected = form.coverImage === p.url;
+                  return (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, coverImage: p.url }))}
+                      className={`rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
+                        selected
+                          ? 'border-cyan-400 ring-2 ring-cyan-400/40'
+                          : 'border-white/10 hover:border-white/30'
+                      }`}
+                    >
+                      <div className="aspect-[16/10] w-full overflow-hidden bg-[#070B14]">
+                        <img
+                          src={p.url}
+                          alt={p.label}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="px-2 py-1 text-[10px] font-mono text-slate-300 truncate bg-[#070B14]">
+                        {p.label}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3">
+                <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-300 cursor-pointer shrink-0">
+                  <Upload className="w-4 h-4" />
+                  {uploadingCover ? 'Optimizing...' : 'Upload Photo'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCoverFile}
+                    className="hidden"
+                  />
+                </label>
+                <input
+                  type="url"
+                  value={form.coverImage}
+                  onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
+                  placeholder="Or paste ANY image URL (Google/CDN/Unsplash/etc.)..."
+                  className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                />
+              </div>
+            </div>
+
+            {/* KEY TAKEAWAYS BOX (Exact cyan template box) */}
+            <div className="glass-card rounded-2xl p-6 sm:p-7 border border-cyan-500/25 bg-cyan-500/[0.03] space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+                  <Sparkles className="w-4 h-4" />
+                  Key Takeaways
                 </div>
+                <button
+                  type="button"
+                  onClick={addTakeaway}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-cyan-400 hover:text-white cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add takeaway
+                </button>
+              </div>
+              <div className="space-y-2.5">
+                {form.keyTakeaways.map((point, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0" />
+                    <input
+                      type="text"
+                      value={point}
+                      onChange={(e) => updateTakeaway(idx, e.target.value)}
+                      placeholder={`Key takeaway #${idx + 1} (optional)`}
+                      className="flex-1 bg-[#05070B]/80 border border-white/10 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                    {form.keyTakeaways.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeTakeaway(idx)}
+                        className="p-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* NUMBERED ARTICLE SECTIONS (01, 02...) */}
+            <div className="space-y-5">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+                  Article Sections
+                </div>
+                <button
+                  type="button"
+                  onClick={addSection}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Section
+                </button>
+              </div>
 
                 {form.sections.map((section, idx) => {
                   const showExtra = Boolean(openExtras[idx] || section.bulletText || section.quote);
@@ -844,11 +977,11 @@ export const AdminPage = () => {
                         className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm font-semibold text-white placeholder:text-slate-500 outline-none"
                       />
                       <textarea
-                        rows={8}
+                        rows={4}
                         value={section.body}
                         onChange={(e) => updateSection(idx, 'body', e.target.value)}
-                        placeholder="Apna full blog paragraph yahan araam se likhein (new paragraph ke liye Enter do baar dabayein)..."
-                        className="w-full min-h-[220px] resize-y bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3.5 text-sm sm:text-[15px] text-white placeholder:text-slate-500 outline-none leading-relaxed"
+                        placeholder="Apna paragraph yahan likhein (new paragraph ke liye Enter do baar dabayein)..."
+                        className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
                       />
 
                       <button
@@ -869,11 +1002,11 @@ export const AdminPage = () => {
                       {showExtra && (
                         <div className="space-y-3 pt-1">
                           <textarea
-                            rows={4}
+                            rows={2}
                             value={section.bulletText}
                             onChange={(e) => updateSection(idx, 'bulletText', e.target.value)}
                             placeholder="Bullet points (har line me 1 point likhein)"
-                            className="w-full min-h-[110px] resize-y bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none leading-relaxed"
+                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
                           />
                           <input
                             type="text"
@@ -889,7 +1022,7 @@ export const AdminPage = () => {
                 })}
               </div>
 
-              {/* COLLAPSIBLE OPTIONAL SETTINGS */}
+              {/* Tags & Optional Settings */}
               <div className="glass-card rounded-3xl border border-white/10 overflow-hidden">
                 <button
                   type="button"
@@ -900,10 +1033,10 @@ export const AdminPage = () => {
                     <SlidersHorizontal className="w-4 h-4 text-cyan-400" />
                     <div>
                       <div className="text-sm font-display font-bold text-white">
-                        More Options (Optional)
+                        Tags, Custom URL &amp; CTA Box (Optional)
                       </div>
                       <div className="text-[11px] text-slate-400">
-                        Key Takeaways, Tags, Author, Slug, Featured &amp; Custom CTA — sab default auto-set hai
+                        Tags, URL slug, read time &amp; bottom CTA — sab auto-set hai, zaroorat ho to edit karein
                       </div>
                     </div>
                   </div>
@@ -915,46 +1048,10 @@ export const AdminPage = () => {
                 </button>
 
                 {showAdvanced && (
-                  <div className="px-6 sm:px-7 pb-7 pt-2 border-t border-white/10 space-y-6">
-                    {/* Key Takeaways */}
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-                          Key Takeaways Box
-                        </label>
-                        <button
-                          type="button"
-                          onClick={addTakeaway}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-cyan-400 hover:text-white cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" /> Add point
-                        </button>
-                      </div>
-                      {form.keyTakeaways.map((point, idx) => (
-                        <div key={idx} className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={point}
-                            onChange={(e) => updateTakeaway(idx, e.target.value)}
-                            placeholder={`Takeaway #${idx + 1}`}
-                            className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
-                          />
-                          {form.keyTakeaways.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeTakeaway(idx)}
-                              className="p-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="px-6 sm:px-7 pb-7 pt-3 border-t border-white/10 space-y-4">
+                    <div className="grid sm:grid-cols-3 gap-4">
                       <div className="space-y-1.5">
-                        <label className="text-xs text-slate-300">URL Slug (auto-generated)</label>
+                        <label className="text-xs text-slate-300">URL Slug</label>
                         <input
                           type="text"
                           value={form.slug}
@@ -976,30 +1073,6 @@ export const AdminPage = () => {
                           className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
                         />
                       </div>
-                    </div>
-
-                    <div className="grid sm:grid-cols-3 gap-4">
-                      <div className="space-y-1.5">
-                        <label className="text-xs text-slate-300">Author Name</label>
-                        <input
-                          type="text"
-                          value={form.author}
-                          onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
-                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-xs text-slate-300">Publish Date</label>
-                        <input
-                          type="text"
-                          value={form.publishedAt}
-                          onChange={(e) =>
-                            setForm((prev) => ({ ...prev, publishedAt: e.target.value }))
-                          }
-                          placeholder="Dec 19, 2026"
-                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
-                        />
-                      </div>
                       <div className="space-y-1.5">
                         <label className="text-xs text-slate-300">Read Time</label>
                         <input
@@ -1011,18 +1084,6 @@ export const AdminPage = () => {
                         />
                       </div>
                     </div>
-
-                    <label className="flex items-center gap-3 text-sm text-slate-200 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.featured}
-                        onChange={(e) =>
-                          setForm((prev) => ({ ...prev, featured: e.target.checked }))
-                        }
-                        className="w-4 h-4 accent-cyan-400"
-                      />
-                      Show as Featured Lead Article at the top of Blog page
-                    </label>
 
                     <div className="grid sm:grid-cols-2 gap-4">
                       <input
@@ -1043,76 +1104,39 @@ export const AdminPage = () => {
                   </div>
                 )}
               </div>
-            </div>
 
-            {/* Right Sticky Publish Panel */}
-            <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-28">
-              <div className="glass-card rounded-3xl p-6 border border-cyan-500/25 space-y-5">
-                <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-                  Card Preview
-                </div>
-                <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#070B14]">
-                  <div className="aspect-[16/10] w-full overflow-hidden">
-                    <BlogCover
-                      src={form.coverImage}
-                      alt={form.title}
-                      category={form.category}
-                    />
-                  </div>
-                  <div className="p-4 space-y-2">
-                    <div className="flex items-center justify-between text-[10px] font-mono">
-                      <span className="text-cyan-400">{form.category}</span>
-                      <span className="text-slate-400">
-                        {form.readTime || previewBlog.readTime}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-base font-bold text-white leading-snug line-clamp-2">
-                      {form.title || 'Your blog title will appear here'}
-                    </h3>
-                    <p className="text-xs text-slate-400 line-clamp-2">
-                      {form.excerpt || 'Your short summary fills right here on the card.'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5 pt-2">
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => handleSave('published')}
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60 cursor-pointer"
-                  >
-                    {saving
-                      ? 'Saving...'
-                      : editingId
-                      ? 'Update & Publish'
-                      : 'Publish Blog Live'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => handleSave('draft')}
-                    className="w-full py-2.5 rounded-xl bg-white/[0.05] border border-white/15 hover:border-amber-400/50 text-sm font-medium text-slate-200 cursor-pointer"
-                  >
-                    Save as Draft
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('preview')}
-                    className="w-full py-2.5 rounded-xl bg-transparent border border-cyan-500/30 text-xs font-mono text-cyan-300 hover:bg-cyan-500/10 cursor-pointer"
-                  >
-                    Preview Full Page Template →
-                  </button>
-                </div>
-
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  URL Preview:{' '}
-                  <span className="font-mono text-cyan-300 break-all">
-                    /blog/{previewBlog.slug}
-                  </span>
-                </p>
+            {/* Bottom Publish Footer */}
+            <div className="glass-card rounded-3xl p-6 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-4">
+              <div className="text-xs text-slate-400">
+                Live URL:{' '}
+                <span className="font-mono text-cyan-300">/blog/{previewBlog.slug}</span>
               </div>
-            </aside>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('preview')}
+                  className="px-4 py-2.5 rounded-full bg-white/[0.05] border border-white/15 text-xs font-mono text-cyan-300 hover:border-cyan-400/50 cursor-pointer"
+                >
+                  Preview Full Page →
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSave('draft')}
+                  className="px-5 py-2.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-amber-400/50 text-xs font-semibold text-slate-200 cursor-pointer"
+                >
+                  Save as Draft
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSave('published')}
+                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer"
+                >
+                  {saving ? 'Saving...' : editingId ? 'Update & Publish' : 'Publish Blog Live'}
+                </button>
+              </div>
+            </div>
           </div>
         )}
 

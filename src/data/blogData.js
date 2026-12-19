@@ -33,27 +33,36 @@ export const buildImageSrcSet = (url) => {
 };
 
 export const COVER_PRESETS = [
-  {
-    label: 'AI Systems',
-    url: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
-  },
-  {
-    label: 'Automation Flow',
-    url: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
-  },
-  {
-    label: 'Web Engineering',
-    url: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
-  },
-  {
-    label: 'Marketing Growth',
-    url: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
-  },
-  {
-    label: 'Video Studio',
-    url: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
-  },
+  { label: 'AI Systems', url: '/blog-covers/ai-systems.svg' },
+  { label: 'Automation Flow', url: '/blog-covers/automation-flow.svg' },
+  { label: 'Web Engineering', url: '/blog-covers/web-engineering.svg' },
+  { label: 'Marketing Growth', url: '/blog-covers/marketing-growth.svg' },
+  { label: 'Video Studio', url: '/blog-covers/video-studio.svg' },
 ];
+
+export const compressImageFile = (file, maxWidth = 1280, quality = 0.85) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const webp = canvas.toDataURL('image/webp', quality);
+        resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Could not read image file.'));
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = () => reject(new Error('Failed to load file.'));
+    reader.readAsDataURL(file);
+  });
 
 const LOCAL_BLOGS_KEY = 'ag_blogs_history_v1';
 const SEED_CLEANED_KEY = 'ag_seed_removed_v1';

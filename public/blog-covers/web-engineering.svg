@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1200" y2="675" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="100%" stop-color="#111C38"/>
+    </linearGradient>
+    <radialGradient id="gl3" cx="0.75" cy="0.35" r="0.5">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg3)"/>
+  <rect width="1200" height="675" fill="url(#gl3)"/>
+  <rect x="130" y="190" width="940" height="400" rx="24" fill="#0B1324" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="2"/>
+  <circle cx="172" cy="226" r="7" fill="#F43F5E"/>
+  <circle cx="198" cy="226" r="7" fill="#F59E0B"/>
+  <circle cx="224" cy="226" r="7" fill="#10B981"/>
+  <line x1="130" y1="258" x2="1070" y2="258" stroke="#FFFFFF" stroke-opacity="0.1"/>
+  <rect x="180" y="305" width="380" height="36" rx="10" fill="#22D3EE" fill-opacity="0.18"/>
+  <rect x="180" y="362" width="520" height="24" rx="8" fill="#FFFFFF" fill-opacity="0.08"/>
+  <rect x="180" y="404" width="440" height="24" rx="8" fill="#FFFFFF" fill-opacity="0.08"/>
+  <rect x="180" y="468" width="190" height="52" rx="26" fill="#0EA5E9"/>
+  <rect x="760" y="295" width="260" height="235" rx="20" fill="#0F1F3A" stroke="#22D3EE" stroke-opacity="0.35"/>
+  <text x="130" y="110" fill="#38BDF8" font-family="monospace" font-size="18" letter-spacing="4">WEBFLOW &amp; MERN STACK</text>
+  <text x="130" y="155" fill="#FFFFFF" font-family="sans-serif" font-size="40" font-weight="bold">High-Converting Web Architecture</text>
+</svg>

@@ -31,8 +31,10 @@ export const BlogCover = ({
   priority = false,
   sizes = '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 420px',
 }) => {
+  const isInstantLocal =
+    String(src || '').startsWith('/') || String(src || '').startsWith('data:');
   const [imgError, setImgError] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(isInstantLocal);
 
   const optimizedSrc = useMemo(
     () => optimizeImageUrl(src, priority ? 1280 : 900, 82),
@@ -42,8 +44,8 @@ export const BlogCover = ({
 
   useEffect(() => {
     setImgError(false);
-    setLoaded(false);
-  }, [src]);
+    setLoaded(isInstantLocal);
+  }, [src, isInstantLocal]);
 
   if (src && !imgError) {
     return (
@@ -58,6 +60,7 @@ export const BlogCover = ({
           alt={alt || 'Blog cover'}
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
+          referrerPolicy="no-referrer"
           fetchPriority={priority ? 'high' : 'auto'}
           onLoad={() => setLoaded(true)}
           onError={() => setImgError(true)}
