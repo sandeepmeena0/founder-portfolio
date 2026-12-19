@@ -856,7 +856,7 @@ export const AdminPage = () => {
                   type="url"
                   value={form.coverImage}
                   onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
-                  placeholder="Or paste ANY Pexels / Google / CDN image URL..."
+                  placeholder="Or paste ANY website image URL (Pexels, Google, Pixabay, Cloudinary, etc.)..."
                   className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
               </div>

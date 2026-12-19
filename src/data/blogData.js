@@ -10,6 +10,20 @@ export const BLOG_CATEGORIES = [
 export const optimizeImageUrl = (url, width = 960, quality = 82) => {
   const raw = String(url || '').trim();
   if (!raw) return '';
+
+  // Auto-convert Pexels photo webpage URL -> direct Pexels CDN image
+  const pexelsPageMatch = raw.match(/pexels\.com\/photo\/[^/]*-(\d+)\/?/i);
+  if (pexelsPageMatch && !raw.includes('images.pexels.com')) {
+    const id = pexelsPageMatch[1];
+    return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${width}`;
+  }
+
+  // Auto-convert Google Drive share links -> direct lh3 image
+  const driveMatch = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+  if (driveMatch) {
+    return `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w${width}`;
+  }
+
   if (raw.includes('images.pexels.com')) {
     try {
       const parsed = new URL(raw);
@@ -33,6 +47,9 @@ export const optimizeImageUrl = (url, width = 960, quality = 82) => {
     } catch {
       return raw;
     }
+  }
+  if (raw.includes('res.cloudinary.com') && raw.includes('/image/upload/') && !raw.includes('f_auto')) {
+    return raw.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${width}/`);
   }
   return raw;
 };

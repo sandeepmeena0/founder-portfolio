@@ -100,7 +100,7 @@ export const UseCasesPage = () => {
                 <div key={c.title} className="glass-card glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between">
                   <div>
                     <div className="h-44 overflow-hidden bg-slate-900">
-                      <img decoding="async" src={c.img} alt={c.title} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" loading="lazy" />
+                      <img decoding="async" referrerPolicy="no-referrer" src={c.img} alt={c.title} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" loading="lazy" />
                     </div>
                     <div className="p-6 pb-0">
                       <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
@@ -283,7 +283,7 @@ export const UseCaseDetailPage = () => {
         </div>
 
         <div className="glass-card rounded-3xl overflow-hidden border border-white/10">
-          <img decoding="async" src={item.img} alt={item.title} className="w-full h-64 sm:h-80 object-cover" />
+          <img decoding="async" referrerPolicy="no-referrer" src={item.img} alt={item.title} className="w-full h-64 sm:h-80 object-cover" />
         </div>
 
         {/* In-Depth Overview Paragraph */}
@@ -396,7 +396,7 @@ export const UseCaseDetailPage = () => {
                 className="glass-card glass-card-hover rounded-2xl overflow-hidden block"
               >
                 <div className="h-32 overflow-hidden bg-slate-900">
-                  <img decoding="async" src={r.img} alt={r.title} className="w-full h-full object-cover" loading="lazy" />
+                  <img decoding="async" referrerPolicy="no-referrer" src={r.img} alt={r.title} className="w-full h-full object-cover" loading="lazy" />
                 </div>
                 <div className="p-4">
                   <div className="text-[10px] font-mono text-cyan-400 uppercase">{r.tag}</div>

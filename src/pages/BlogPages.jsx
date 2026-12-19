@@ -45,6 +45,10 @@ export const BlogCover = ({
   useEffect(() => {
     setImgError(false);
     setLoaded(isInstantLocal);
+    if (!isInstantLocal && src) {
+      const timer = setTimeout(() => setLoaded(true), 3000);
+      return () => clearTimeout(timer);
+    }
   }, [src, isInstantLocal]);
 
   if (src && !imgError) {
