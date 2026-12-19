@@ -573,21 +573,37 @@ export const BlogPage = () => {
           </div>
         ) : filtered.length === 0 ? (
           <div className="glass-card rounded-3xl p-12 border border-white/10 text-center space-y-4">
-            <BookOpen className="w-10 h-10 text-slate-500 mx-auto" />
-            <h2 className="font-display text-xl font-bold text-white">No articles found</h2>
-            <p className="text-sm text-slate-400">
-              Try clearing your search or publish a new article from the Admin Panel.
+            <BookOpen className="w-10 h-10 text-cyan-400/70 mx-auto" />
+            <h2 className="font-display text-xl font-bold text-white">
+              {blogs.length === 0 ? 'No articles published yet' : 'No matching articles found'}
+            </h2>
+            <p className="text-sm text-slate-400 max-w-md mx-auto">
+              {blogs.length === 0
+                ? 'All blog posts are managed from the Admin Panel. Publish your first article from the Admin Studio to show it here.'
+                : 'Try clearing your search or choosing another category.'}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setCategory('All');
-              }}
-              className="px-5 py-2 rounded-full bg-white/[0.06] border border-white/15 text-xs font-medium text-white hover:border-cyan-400/40 cursor-pointer"
-            >
-              Reset filters
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              {blogs.length === 0 ? (
+                <Link
+                  to="/admin"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Open Admin Panel
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setCategory('All');
+                  }}
+                  className="px-5 py-2 rounded-full bg-white/[0.06] border border-white/15 text-xs font-medium text-white hover:border-cyan-400/40 cursor-pointer"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="space-y-10">
