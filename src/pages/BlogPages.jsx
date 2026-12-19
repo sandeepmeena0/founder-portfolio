@@ -345,8 +345,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           </div>
         </header>
 
-        {/* Fixed 16:9 Cover Image */}
-        <div className="aspect-[16/9] w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
+        {/* Fixed Cover Image (Balanced Editorial Height) */}
+        <div className="h-56 sm:h-72 lg:h-[380px] w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
           <BlogCover
             src={blog.coverImage}
             alt={blog.coverAlt || blog.title}
@@ -723,7 +723,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 {/* Inline Section Image + Caption */}
                 {section.image && (
                   <figure className="space-y-2.5 pt-2">
-                    <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
+                    <div className="h-52 sm:h-64 lg:h-[320px] w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
                       <BlogCover
                         src={section.image}
                         alt={section.imageAlt || section.imageCaption || section.heading || 'Section visual'}

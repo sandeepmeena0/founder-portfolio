@@ -1006,9 +1006,9 @@ export const AdminPage = () => {
               </div>
             </div>
 
-            {/* FULL 16:9 COVER IMAGE + PRESETS / UPLOAD / ANY URL */}
+            {/* COVER IMAGE + PRESETS / UPLOAD / ANY URL */}
             <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
-              <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
+              <div className="h-48 sm:h-56 w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
                 <BlogCover
                   src={form.coverImage}
                   alt={form.title || 'Blog Cover Preview'}
