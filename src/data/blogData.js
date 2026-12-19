@@ -112,6 +112,373 @@ export const compressImageFile = (file, maxWidth = 1280, quality = 0.85) =>
     reader.readAsDataURL(file);
   });
 
+export const stripTagsPreserveLinks = (input = '') => {
+  let text = String(input || '');
+  // Convert HTML links <a href="url">label</a> -> [label](url)
+  text = text.replace(
+    /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+    (_m, href, label) => `[${label.replace(/<[^>]+>/g, '').trim()}](${href.trim()})`
+  );
+  // Decode common HTML entities
+  text = text
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+  // Strip remaining HTML tags
+  text = text.replace(/<[^>]+>/g, '');
+  // Strip Markdown bold/italic/inline-code wrappers while keeping [label](url) intact
+  text = text
+    .replace(/\*\*\*([\s\S]+?)\*\*\*/g, '$1')
+    .replace(/\*\*([\s\S]+?)\*\*/g, '$1')
+    .replace(/__([\s\S]+?)__/g, '$1')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1$2')
+    .replace(/`([^`\n]+)`/g, '$1');
+  return text.replace(/[ \t]+/g, ' ').trim();
+};
+
+const htmlToNormalizedMarkdown = (raw = '') => {
+  let text = String(raw || '').replace(/\r\n/g, '\n');
+  // Preserve code blocks before stripping tags
+  text = text.replace(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/gi, (_m, code) => `\n\`\`\`\n${code.trim()}\n\`\`\`\n`);
+  text = text.replace(/<pre[^>]*>([\s\S]*?)<\/pre>/gi, (_m, code) => `\n\`\`\`\n${code.trim()}\n\`\`\`\n`);
+  // Convert HTML tables -> pipe-separated lines
+  text = text.replace(/<table[^>]*>([\s\S]*?)<\/table>/gi, (_m, tbl) => {
+    const rows = [];
+    const trMatches = tbl.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) || [];
+    for (const tr of trMatches) {
+      const cells = (tr.match(/<(?:th|td)[^>]*>[\s\S]*?<\/(?:th|td)>/gi) || []).map((c) =>
+        stripTagsPreserveLinks(c)
+      );
+      if (cells.length > 0) rows.push(`| ${cells.join(' | ')} |`);
+    }
+    return `\n${rows.join('\n')}\n`;
+  });
+  // Convert headings, blockquotes, lists, paragraphs, breaks
+  text = text
+    .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, (_m, c) => `\n# ${stripTagsPreserveLinks(c)}\n`)
+    .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, (_m, c) => `\n## ${stripTagsPreserveLinks(c)}\n`)
+    .replace(/<h[3-6][^>]*>([\s\S]*?)<\/h[3-6]>/gi, (_m, c) => `\n### ${stripTagsPreserveLinks(c)}\n`)
+    .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, (_m, c) => `\n> ${stripTagsPreserveLinks(c)}\n`)
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_m, c) => `\n- ${stripTagsPreserveLinks(c)}`)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|div|section|article|ul|ol)>/gi, '\n\n')
+    .replace(/<(?:p|div|section|article|ul|ol)[^>]*>/gi, '\n');
+
+  // Convert <a href="...">text</a> anywhere else
+  text = text.replace(
+    /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+    (_m, href, label) => `[${label.replace(/<[^>]+>/g, '').trim()}](${href.trim()})`
+  );
+  // Strip any leftover HTML tags
+  text = text.replace(/<[^>]+>/g, '');
+  text = text
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+  return text;
+};
+
+/**
+ * Parses raw HTML or Markdown pasted from ChatGPT, Gemini, Claude, or Notion
+ * into our clean, tag-free 8-part blog structure.
+ */
+export const parseRawBlogContent = (rawInput = '') => {
+  const normalized = htmlToNormalizedMarkdown(rawInput);
+  const lines = normalized.split('\n');
+
+  let title = '';
+  let tags = '';
+  const introParas = [];
+  const keyTakeaways = [];
+  const sections = [];
+  const faqs = [];
+  const conclusionParas = [];
+
+  let mode = 'intro'; // 'intro' | 'takeaways' | 'section' | 'faq' | 'conclusion' | 'toc'
+  let currentSection = null;
+  let currentSub = null;
+  let currentFaq = null;
+  let inCodeBlock = false;
+  let codeLines = [];
+  let tableLines = [];
+
+  const flushTable = () => {
+    if (tableLines.length >= 2 && currentSection) {
+      const cleaned = tableLines
+        .filter((l) => !/^\|?\s*[-:]+\s*(\|\s*[-:]+\s*)+\|?$/.test(l))
+        .map((l) =>
+          l
+            .replace(/^\|/, '')
+            .replace(/\|$/, '')
+            .split('|')
+            .map((c) => stripTagsPreserveLinks(c))
+            .join(' | ')
+        )
+        .filter(Boolean);
+      if (cleaned.length >= 2) {
+        currentSection.tableText = currentSection.tableText
+          ? `${currentSection.tableText}\n${cleaned.join('\n')}`
+          : cleaned.join('\n');
+      }
+    }
+    tableLines = [];
+  };
+
+  const flushSub = () => {
+    if (currentSub && currentSection) {
+      currentSection.subSections.push({
+        heading: currentSub.heading,
+        body: currentSub.bodyLines.join('\n\n').trim(),
+      });
+    }
+    currentSub = null;
+  };
+
+  const flushSection = () => {
+    flushTable();
+    flushSub();
+    if (currentSection) {
+      sections.push({
+        heading: currentSection.heading,
+        body: currentSection.bodyLines.join('\n\n').trim(),
+        subSections: currentSection.subSections,
+        tableTitle: currentSection.tableTitle || '',
+        tableText: currentSection.tableText || '',
+        bulletText: currentSection.bullets.join('\n'),
+        quote: currentSection.quote || '',
+        image: '',
+        imageAlt: '',
+        imageCaption: '',
+        callout: currentSection.callout || '',
+        code: currentSection.code || '',
+        metricsText: '',
+      });
+    }
+    currentSection = null;
+  };
+
+  const flushFaq = () => {
+    if (currentFaq && currentFaq.q) {
+      faqs.push({ q: currentFaq.q, a: currentFaq.aLines.join(' ').trim() });
+    }
+    currentFaq = null;
+  };
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
+
+    // Code fences
+    if (trimmed.startsWith('```')) {
+      if (inCodeBlock) {
+        inCodeBlock = false;
+        if (currentSection) {
+          currentSection.code = codeLines.join('\n').trim();
+        }
+        codeLines = [];
+      } else {
+        flushTable();
+        inCodeBlock = true;
+      }
+      continue;
+    }
+    if (inCodeBlock) {
+      codeLines.push(rawLine);
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      flushTable();
+      continue;
+    }
+
+    // Table rows
+    if (trimmed.startsWith('|') && trimmed.includes('|', 1)) {
+      tableLines.push(trimmed);
+      continue;
+    } else if (tableLines.length > 0) {
+      flushTable();
+    }
+
+    // Tags line (e.g. "Tags: AI, n8n, SEO")
+    const tagLineMatch = trimmed.match(/^(?:\*\*)?(?:tags|keywords)(?:\*\*)?\s*:\s*(.+)$/i);
+    if (tagLineMatch) {
+      tags = stripTagsPreserveLinks(tagLineMatch[1]);
+      continue;
+    }
+
+    // # H1 Title
+    if (/^#\s+/.test(trimmed)) {
+      const h1 = stripTagsPreserveLinks(trimmed.replace(/^#\s+/, ''));
+      if (!title) title = h1;
+      continue;
+    }
+
+    // ## H2 Heading
+    if (/^##\s+/.test(trimmed)) {
+      flushFaq();
+      flushSection();
+      const h2 = stripTagsPreserveLinks(trimmed.replace(/^##\s+/, ''));
+      const lower = h2.toLowerCase();
+
+      if (lower.includes('table of contents') || lower === 'contents') {
+        mode = 'toc';
+      } else if (lower.includes('key takeaway')) {
+        mode = 'takeaways';
+      } else if (lower.includes('faq') || lower.includes('frequently asked')) {
+        mode = 'faq';
+      } else if (lower.includes('conclusion') || lower.includes('final thoughts')) {
+        mode = 'conclusion';
+      } else if (lower === 'introduction' || lower === 'intro') {
+        mode = 'intro';
+      } else {
+        mode = 'section';
+        currentSection = {
+          heading: h2,
+          bodyLines: [],
+          subSections: [],
+          bullets: [],
+          quote: '',
+          callout: '',
+          code: '',
+          tableTitle: '',
+          tableText: '',
+        };
+      }
+      continue;
+    }
+
+    // ### H3 Subheading
+    if (/^###+\s+/.test(trimmed)) {
+      const h3 = stripTagsPreserveLinks(trimmed.replace(/^###+\s+/, ''));
+      if (mode === 'faq') {
+        flushFaq();
+        currentFaq = { q: h3, aLines: [] };
+      } else if (mode === 'section' && currentSection) {
+        flushSub();
+        currentSub = { heading: h3, bodyLines: [] };
+      } else {
+        mode = 'section';
+        currentSection = {
+          heading: h3,
+          bodyLines: [],
+          subSections: [],
+          bullets: [],
+          quote: '',
+          callout: '',
+          code: '',
+          tableTitle: '',
+          tableText: '',
+        };
+      }
+      continue;
+    }
+
+    if (!trimmed || mode === 'toc') continue;
+
+    // Q: / A: lines inside FAQ or anywhere
+    const qMatch = trimmed.match(/^(?:\*\*)?(?:Q\d*|Question)\s*[:.]\s*(.+)$/i);
+    if (qMatch) {
+      flushFaq();
+      mode = 'faq';
+      currentFaq = { q: stripTagsPreserveLinks(qMatch[1]), aLines: [] };
+      continue;
+    }
+    const aMatch = trimmed.match(/^(?:\*\*)?(?:A\d*|Answer)\s*[:.]\s*(.+)$/i);
+    if (aMatch && currentFaq) {
+      currentFaq.aLines.push(stripTagsPreserveLinks(aMatch[1]));
+      continue;
+    }
+
+    // Blockquotes
+    if (trimmed.startsWith('>')) {
+      const qText = stripTagsPreserveLinks(trimmed.replace(/^>\s*/, ''));
+      if (currentSection && !currentSection.quote) {
+        currentSection.quote = qText;
+      } else if (currentSection) {
+        currentSection.bodyLines.push(qText);
+      } else {
+        introParas.push(qText);
+      }
+      continue;
+    }
+
+    // Pro Tip / Note callout lines
+    const tipMatch = trimmed.match(/^(?:\*\*)?(?:pro tip|tip|note)\s*[:.]\s*(.+)$/i);
+    if (tipMatch && currentSection) {
+      currentSection.callout = stripTagsPreserveLinks(tipMatch[1]);
+      continue;
+    }
+
+    // Bullet / numbered list items
+    const bulletMatch = trimmed.match(/^(?:[-*•]|\d+[.)])\s+(.+)$/);
+    if (bulletMatch) {
+      const item = stripTagsPreserveLinks(bulletMatch[1]);
+      if (mode === 'takeaways') {
+        keyTakeaways.push(item);
+      } else if (mode === 'section' && currentSection) {
+        currentSection.bullets.push(item);
+      } else if (mode === 'intro') {
+        introParas.push(`• ${item}`);
+      }
+      continue;
+    }
+
+    // Regular paragraph text
+    const cleanPara = stripTagsPreserveLinks(trimmed);
+    if (!cleanPara) continue;
+
+    if (!title && introParas.length === 0 && sections.length === 0) {
+      // If first line is a short plain title (no period at end), treat as title
+      if (cleanPara.length <= 120 && !cleanPara.endsWith('.')) {
+        title = cleanPara;
+        continue;
+      }
+    }
+
+    if (mode === 'intro') {
+      introParas.push(cleanPara);
+    } else if (mode === 'takeaways') {
+      keyTakeaways.push(cleanPara);
+    } else if (mode === 'faq') {
+      if (currentFaq) currentFaq.aLines.push(cleanPara);
+    } else if (mode === 'conclusion') {
+      conclusionParas.push(cleanPara);
+    } else if (mode === 'section' && currentSection) {
+      if (currentSub) currentSub.bodyLines.push(cleanPara);
+      else currentSection.bodyLines.push(cleanPara);
+    }
+  }
+
+  flushFaq();
+  flushSection();
+
+  const introduction = introParas.join('\n\n').trim();
+  const firstSentenceOrLine = (introParas[0] || '').slice(0, 220).trim();
+  const excerpt =
+    firstSentenceOrLine.length > 180
+      ? `${firstSentenceOrLine.slice(0, 177).trim()}...`
+      : firstSentenceOrLine;
+
+  return {
+    title,
+    excerpt,
+    introduction,
+    keyTakeaways: keyTakeaways.length > 0 ? keyTakeaways : [''],
+    sections: sections.length > 0 ? sections : undefined,
+    faqs,
+    conclusion: conclusionParas.join('\n\n').trim(),
+    tags,
+  };
+};
+
 const LOCAL_BLOGS_KEY = 'ag_blogs_history_v1';
 const SEED_CLEANED_KEY = 'ag_seed_removed_v1';
 const ADMIN_TOKEN_KEY = 'ag_admin_token';

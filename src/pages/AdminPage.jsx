@@ -24,6 +24,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Wand2,
   X,
 } from 'lucide-react';
 import {
@@ -37,9 +38,11 @@ import {
   formatBlogDate,
   getStoredToken,
   optimizeImageUrl,
+  parseRawBlogContent,
   saveBlogPost,
   setStoredToken,
   slugify,
+  stripTagsPreserveLinks,
   toggleBlogStatus,
   verifyAdminSession,
 } from '../data/blogData';
@@ -148,13 +151,20 @@ const blogToForm = (blog) => ({
   ctaText: blog.ctaText || '',
 });
 
+const cleanMultiline = (val = '') =>
+  String(val || '')
+    .split(/\n{2,}/)
+    .map((p) => stripTagsPreserveLinks(p))
+    .filter(Boolean)
+    .join('\n\n');
+
 const formToPayload = (form, statusOverride) => {
   const sections = form.sections
     .map((s) => {
       const subSections = (s.subSections || [])
         .map((sub) => ({
-          heading: (sub.heading || '').trim(),
-          body: (sub.body || '').trim(),
+          heading: stripTagsPreserveLinks(sub.heading || ''),
+          body: cleanMultiline(sub.body || ''),
         }))
         .filter((sub) => sub.heading || sub.body);
 
@@ -162,36 +172,39 @@ const formToPayload = (form, statusOverride) => {
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean)
-        .map((l) => l.split('|').map((c) => c.trim()));
+        .map((l) => l.split('|').map((c) => stripTagsPreserveLinks(c)));
       const table =
         tableLines.length >= 2
           ? {
-              title: (s.tableTitle || '').trim(),
+              title: stripTagsPreserveLinks(s.tableTitle || ''),
               headers: tableLines[0],
               rows: tableLines.slice(1),
             }
           : { title: '', headers: [], rows: [] };
 
       return {
-        heading: (s.heading || '').trim(),
-        body: (s.body || '').trim(),
+        heading: stripTagsPreserveLinks(s.heading || ''),
+        body: cleanMultiline(s.body || ''),
         subSections,
         table,
-        quote: (s.quote || '').trim(),
+        quote: stripTagsPreserveLinks(s.quote || ''),
         bulletPoints: String(s.bulletText || '')
           .split('\n')
-          .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+          .map((line) => stripTagsPreserveLinks(line.replace(/^[-•*]\s*/, '')))
           .filter(Boolean),
         image: (s.image || '').trim(),
-        imageAlt: (s.imageAlt || '').trim(),
-        imageCaption: (s.imageCaption || '').trim(),
-        callout: (s.callout || '').trim(),
+        imageAlt: stripTagsPreserveLinks(s.imageAlt || ''),
+        imageCaption: stripTagsPreserveLinks(s.imageCaption || ''),
+        callout: stripTagsPreserveLinks(s.callout || ''),
         code: (s.code || '').trim(),
         metrics: String(s.metricsText || '')
           .split('\n')
           .map((line) => {
             const [val, ...rest] = line.split('|');
-            return { value: (val || '').trim(), label: rest.join('|').trim() };
+            return {
+              value: stripTagsPreserveLinks(val || ''),
+              label: stripTagsPreserveLinks(rest.join('|')),
+            };
           })
           .filter((m) => m.value || m.label),
       };
@@ -211,31 +224,34 @@ const formToPayload = (form, statusOverride) => {
     );
 
   const faqs = (form.faqs || [])
-    .map((f) => ({ q: (f.q || '').trim(), a: (f.a || '').trim() }))
+    .map((f) => ({
+      q: stripTagsPreserveLinks(f.q || ''),
+      a: stripTagsPreserveLinks(f.a || ''),
+    }))
     .filter((f) => f.q && f.a);
 
-  const keyTakeaways = form.keyTakeaways.map((k) => k.trim()).filter(Boolean);
+  const keyTakeaways = form.keyTakeaways.map((k) => stripTagsPreserveLinks(k)).filter(Boolean);
   const tags = String(form.tags || '')
     .split(',')
-    .map((t) => t.trim())
+    .map((t) => stripTagsPreserveLinks(t))
     .filter(Boolean);
 
   const draft = {
-    title: form.title.trim(),
-    slug: slugify(form.slug || form.title),
+    title: stripTagsPreserveLinks(form.title),
+    slug: slugify(form.slug || stripTagsPreserveLinks(form.title)),
     category: form.category,
-    excerpt: form.excerpt.trim(),
-    introduction: (form.introduction || '').trim(),
+    excerpt: stripTagsPreserveLinks(form.excerpt),
+    introduction: cleanMultiline(form.introduction || ''),
     coverImage: form.coverImage.trim(),
-    coverAlt: (form.coverAlt || '').trim(),
-    author: form.author.trim() || 'Avinash Gour',
-    authorRole: form.authorRole.trim() || 'Founder & CEO, Infotive Solutions',
-    authorBio: (form.authorBio || '').trim(),
+    coverAlt: stripTagsPreserveLinks(form.coverAlt || ''),
+    author: stripTagsPreserveLinks(form.author) || 'Avinash Gour',
+    authorRole: stripTagsPreserveLinks(form.authorRole) || 'Founder & CEO, Infotive Solutions',
+    authorBio: stripTagsPreserveLinks(form.authorBio || ''),
     tags,
     keyTakeaways,
     sections,
     faqs,
-    conclusion: (form.conclusion || '').trim(),
+    conclusion: cleanMultiline(form.conclusion || ''),
     seoTitle: (form.seoTitle || '').trim(),
     seoDescription: (form.seoDescription || '').trim(),
     ctaHeading: form.ctaHeading.trim(),
@@ -273,6 +289,50 @@ export const AdminPage = () => {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [openExtras, setOpenExtras] = useState({});
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [showAiPaste, setShowAiPaste] = useState(false);
+  const [rawAiText, setRawAiText] = useState('');
+
+  const handleSmartPaste = () => {
+    if (!rawAiText.trim()) {
+      showNotice('error', 'Please paste your ChatGPT / Gemini / Claude / HTML blog content first.');
+      return;
+    }
+    const parsed = parseRawBlogContent(rawAiText);
+    const nextSections =
+      parsed.sections && parsed.sections.length > 0 ? parsed.sections : [emptySection()];
+    const nextExtras = {};
+    nextSections.forEach((sec, idx) => {
+      if (sec.subSections?.length) nextExtras[`${idx}-sub`] = true;
+      if (sec.tableText) nextExtras[`${idx}-table`] = true;
+      if (sec.bulletText) nextExtras[`${idx}-bullets`] = true;
+      if (sec.quote) nextExtras[`${idx}-quote`] = true;
+      if (sec.callout) nextExtras[`${idx}-callout`] = true;
+      if (sec.code) nextExtras[`${idx}-code`] = true;
+    });
+
+    setSlugTouched(false);
+    setForm((prev) => ({
+      ...prev,
+      title: parsed.title || prev.title,
+      slug: parsed.title ? slugify(parsed.title) : prev.slug,
+      excerpt: parsed.excerpt || prev.excerpt,
+      introduction: parsed.introduction || prev.introduction,
+      keyTakeaways: parsed.keyTakeaways || prev.keyTakeaways,
+      sections: nextSections,
+      faqs: parsed.faqs?.length ? parsed.faqs : prev.faqs,
+      conclusion: parsed.conclusion || prev.conclusion,
+      tags: parsed.tags || prev.tags,
+    }));
+    setOpenExtras(nextExtras);
+    setShowAiPaste(false);
+    setRawAiText('');
+    showNotice(
+      'success',
+      `Tags removed & auto-filled ${nextSections.length} section(s)${
+        parsed.faqs?.length ? ` + ${parsed.faqs.length} FAQs` : ''
+      }!`
+    );
+  };
 
   const handleCoverFile = async (e) => {
     const file = e.target.files?.[0];
@@ -838,24 +898,77 @@ export const AdminPage = () => {
               )}
 
               {/* Header Strip */}
-              <div className="glass-card rounded-2xl p-4 sm:p-5 border border-cyan-500/20 bg-cyan-500/[0.03] flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <div className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-                    {editingId ? 'Edit Blog Post' : 'Create New Blog Post'}
+              <div className="glass-card rounded-2xl p-4 sm:p-5 border border-cyan-500/20 bg-cyan-500/[0.03] space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-mono uppercase tracking-wider text-cyan-400">
+                      {editingId ? 'Edit Blog Post' : 'Create New Blog Post'}
+                    </div>
+                    <p className="text-xs text-slate-400">
+                      Fill in your content below or paste directly from ChatGPT, Gemini, Claude, or HTML.
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-400">
-                    Fill in your content on the left and check live Card &amp; Full Page Preview on the right.
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAiPaste((v) => !v)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-300 cursor-pointer"
+                    >
+                      <Wand2 className="w-3.5 h-3.5" />
+                      Smart Paste (AI / HTML)
+                    </button>
+                    {!editingId && (
+                      <button
+                        type="button"
+                        onClick={loadSampleExample}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-slate-200 cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                        Fill Example
+                      </button>
+                    )}
+                  </div>
                 </div>
-                {!editingId && (
-                  <button
-                    type="button"
-                    onClick={loadSampleExample}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-cyan-300 cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Fill Example
-                  </button>
+
+                {showAiPaste && (
+                  <div className="rounded-2xl bg-[#05070B]/80 border border-cyan-400/30 p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-mono text-cyan-300">
+                        Paste raw content from ChatGPT / Gemini / Claude / HTML (all tags will be cleaned automatically)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowAiPaste(false)}
+                        className="text-slate-400 hover:text-white cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <textarea
+                      rows={8}
+                      value={rawAiText}
+                      onChange={(e) => setRawAiText(e.target.value)}
+                      placeholder="Paste your Markdown (# Title, ## Heading, **bold**, | tables |) or HTML (<h1>, <p>, <ul>, <li>, <a href='...'>) blog here..."
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-xs font-mono text-slate-200 placeholder:text-slate-500 outline-none"
+                    />
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setRawAiText('')}
+                        className="px-3.5 py-2 rounded-full bg-white/[0.04] border border-white/10 text-xs text-slate-300 hover:text-white cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSmartPaste}
+                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+                      >
+                        <Wand2 className="w-3.5 h-3.5" />
+                        Clean Tags &amp; Auto-Fill Blog
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
 
