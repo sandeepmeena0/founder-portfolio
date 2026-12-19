@@ -18,6 +18,9 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   X,
@@ -156,6 +159,50 @@ export const AdminPage = () => {
   const [form, setForm] = useState(createEmptyForm);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null); // { type: 'success' | 'error', text: string }
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [openExtras, setOpenExtras] = useState({});
+
+  const loadSampleExample = () => {
+    setSlugTouched(false);
+    setForm({
+      title: 'How to Save 15 Hours a Week with Simple AI Workflows',
+      slug: 'save-15-hours-week-simple-ai-workflows',
+      category: 'AI & Automation',
+      excerpt:
+        'A simple beginner guide showing how small businesses automate lead replies, CRM entry, and daily follow-ups without hiring extra staff.',
+      coverImage: COVER_PRESETS[1].url,
+      author: 'Avinash Gour',
+      authorRole: 'Founder & CEO, Infotive Solutions',
+      readTime: '',
+      tags: 'AI Automation, n8n, Productivity',
+      featured: false,
+      status: 'published',
+      publishedAt: formatBlogDate(),
+      keyTakeaways: [
+        'Automate repetitive copy-paste tasks first before complex workflows.',
+        'Instant lead reply within 60 seconds dramatically improves bookings.',
+      ],
+      sections: [
+        {
+          heading: 'Start with the one task you repeat every day',
+          body: 'Look at what eats up your team’s morning: answering the same WhatsApp questions, copying form leads into a sheet, or sending manual reminders.\n\nConnecting your website form directly to your CRM and email takes less than a day and saves hours every single week.',
+          bulletText:
+            'Connect website form to Google Sheet / CRM\nSend instant confirmation message\nAlert your sales team on WhatsApp or Slack',
+          quote: 'Automate the boring work so your team can focus on real customers.',
+        },
+        {
+          heading: 'Keep a human check on important decisions',
+          body: 'Good automation does not mean zero control. Always send alerts when a high-value lead arrives or when a customer asks a custom pricing question.',
+          bulletText: '',
+          quote: '',
+        },
+      ],
+      ctaHeading: '',
+      ctaText: '',
+    });
+    setOpenExtras({ 0: true });
+    showNotice('success', 'Example blog loaded! Edit the text and click Preview or Publish.');
+  };
 
   // History filter
   const [historySearch, setHistorySearch] = useState('');
@@ -603,43 +650,53 @@ export const AdminPage = () => {
                 </div>
               )}
 
-              {/* Basic Details */}
+              {/* Easy 3-Step Guide Strip */}
+              <div className="glass-card rounded-2xl p-4 sm:p-5 border border-cyan-500/20 bg-cyan-500/[0.03] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="text-xs font-mono uppercase tracking-wider text-cyan-400">
+                    Easy 3-Step Blog Upload
+                  </div>
+                  <p className="text-xs text-slate-300">
+                    Sirf <strong className="text-white">Title</strong>, <strong className="text-white">Cover Photo</strong> aur <strong className="text-white">Content</strong> bharein — design &amp; layout apne aap set ho jayega.
+                  </p>
+                </div>
+                {!editingId && (
+                  <button
+                    type="button"
+                    onClick={loadSampleExample}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.06] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-cyan-300 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Fill Example Blog
+                  </button>
+                )}
+              </div>
+
+              {/* STEP 1: Title, Category & Summary */}
               <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
-                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-                  <FileText className="w-4 h-4" />
-                  1. Basic Details (Fills Fixed Hero UI)
+                <div className="flex items-center gap-2.5 text-sm font-display font-bold text-white">
+                  <span className="w-6 h-6 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-mono flex items-center justify-center">
+                    1
+                  </span>
+                  Title &amp; Short Summary
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300">Blog Title *</label>
-                  <input
-                    type="text"
-                    value={form.title}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setForm((prev) => ({
-                        ...prev,
-                        title: val,
-                        slug: slugTouched ? prev.slug : slugify(val),
-                      }));
-                    }}
-                    placeholder="e.g., How AI Agents Automate 80% of Lead Follow-Up"
-                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
-                  />
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300">URL Slug</label>
+                <div className="grid sm:grid-cols-3 gap-4">
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <label className="text-xs text-slate-300">Blog Title *</label>
                     <input
                       type="text"
-                      value={form.slug}
+                      value={form.title}
                       onChange={(e) => {
-                        setSlugTouched(true);
-                        setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }));
+                        const val = e.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          title: val,
+                          slug: slugTouched ? prev.slug : slugify(val),
+                        }));
                       }}
-                      placeholder="auto-generated-from-title"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs font-mono text-cyan-300 placeholder:text-slate-500 outline-none"
+                      placeholder="e.g., How AI Agents Automate Lead Follow-Up"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -647,7 +704,7 @@ export const AdminPage = () => {
                     <select
                       value={form.category}
                       onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white outline-none"
                     >
                       {BLOG_CATEGORIES.map((c) => (
                         <option key={c} value={c}>
@@ -659,251 +716,332 @@ export const AdminPage = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300">Short Excerpt / Summary *</label>
+                  <label className="text-xs text-slate-300">Short Summary (2–3 lines) *</label>
                   <textarea
-                    rows={3}
+                    rows={2}
                     value={form.excerpt}
                     onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
-                    placeholder="2–3 crisp lines shown on the Blog card and right under the H1 title."
+                    placeholder="Is blog me user kya sikhega? Ye card aur title ke niche dikhta hai."
                     className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
                   />
                 </div>
-
-                <div className="grid sm:grid-cols-3 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300">Author Name</label>
-                    <input
-                      type="text"
-                      value={form.author}
-                      onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300">Publish Date</label>
-                    <input
-                      type="text"
-                      value={form.publishedAt}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, publishedAt: e.target.value }))
-                      }
-                      placeholder="Dec 19, 2026"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300">Read Time (optional)</label>
-                    <input
-                      type="text"
-                      value={form.readTime}
-                      onChange={(e) => setForm((prev) => ({ ...prev, readTime: e.target.value }))}
-                      placeholder="Auto calculated"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4 items-center">
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300">Tags (comma-separated)</label>
-                    <input
-                      type="text"
-                      value={form.tags}
-                      onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
-                      placeholder="AI Agents, n8n, Growth, ROI"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                    />
-                  </div>
-                  <label className="flex items-center gap-3 pt-5 text-sm text-slate-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.featured}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, featured: e.target.checked }))
-                      }
-                      className="w-4 h-4 accent-cyan-400"
-                    />
-                    Mark as Featured Lead Article on Blog page
-                  </label>
-                </div>
               </div>
 
-              {/* Cover Image */}
+              {/* STEP 2: Visual Cover Photo Picker */}
               <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
-                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-                  <ImageIcon className="w-4 h-4" />
-                  2. Cover Image URL
-                </div>
-                <input
-                  type="url"
-                  value={form.coverImage}
-                  onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                />
-                <div className="flex flex-wrap gap-2">
-                  <span className="text-[11px] font-mono text-slate-400 self-center mr-1">
-                    Quick presets:
+                <div className="flex items-center gap-2.5 text-sm font-display font-bold text-white">
+                  <span className="w-6 h-6 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-mono flex items-center justify-center">
+                    2
                   </span>
-                  {COVER_PRESETS.map((p) => (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => setForm((prev) => ({ ...prev, coverImage: p.url }))}
-                      className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-[11px] text-slate-300 cursor-pointer"
-                    >
-                      {p.label}
-                    </button>
-                  ))}
+                  Pick Cover Photo
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  {COVER_PRESETS.map((p) => {
+                    const selected = form.coverImage === p.url;
+                    return (
+                      <button
+                        key={p.label}
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, coverImage: p.url }))}
+                        className={`rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
+                          selected
+                            ? 'border-cyan-400 ring-2 ring-cyan-400/40'
+                            : 'border-white/10 hover:border-white/30'
+                        }`}
+                      >
+                        <div className="aspect-[16/10] w-full overflow-hidden">
+                          <img src={p.url} alt={p.label} className="w-full h-full object-cover" />
+                        </div>
+                        <div className="px-2 py-1 text-[10px] font-mono text-slate-300 truncate bg-[#070B14]">
+                          {p.label}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-mono text-slate-400">
+                    Or paste your own image link (optional)
+                  </label>
+                  <input
+                    type="url"
+                    value={form.coverImage}
+                    onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
+                    placeholder="https://images.unsplash.com/..."
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                  />
                 </div>
               </div>
 
-              {/* Key Takeaways */}
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-                    <Sparkles className="w-4 h-4" />
-                    3. Key Takeaways Box
-                  </div>
-                  <button
-                    type="button"
-                    onClick={addTakeaway}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-cyan-400 hover:text-white cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Add point
-                  </button>
-                </div>
-                <div className="space-y-2.5">
-                  {form.keyTakeaways.map((point, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={point}
-                        onChange={(e) => updateTakeaway(idx, e.target.value)}
-                        placeholder={`Takeaway #${idx + 1}`}
-                        className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                      />
-                      {form.keyTakeaways.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => removeTakeaway(idx)}
-                          className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Structured Sections */}
+              {/* STEP 3: Simple Article Content */}
               <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-                    4. Article Sections (Same Consistent UI)
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 text-sm font-display font-bold text-white">
+                    <span className="w-6 h-6 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-mono flex items-center justify-center">
+                      3
+                    </span>
+                    Write Blog Content
                   </div>
                   <button
                     type="button"
                     onClick={addSection}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-xs font-medium text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-xs font-medium text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Section
                   </button>
                 </div>
 
-                {form.sections.map((section, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-2xl bg-white/[0.02] border border-white/10 p-5 space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono text-cyan-400">
-                        SECTION {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => moveSection(idx, -1)}
-                          disabled={idx === 0}
-                          className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
-                          title="Move up"
-                        >
-                          <ArrowUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveSection(idx, 1)}
-                          disabled={idx === form.sections.length - 1}
-                          className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
-                          title="Move down"
-                        >
-                          <ArrowDown className="w-3.5 h-3.5" />
-                        </button>
-                        {form.sections.length > 1 && (
+                {form.sections.map((section, idx) => {
+                  const showExtra = Boolean(openExtras[idx] || section.bulletText || section.quote);
+                  return (
+                    <div
+                      key={idx}
+                      className="rounded-2xl bg-white/[0.02] border border-white/10 p-5 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-mono text-cyan-400">
+                          SECTION {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <div className="flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => removeSection(idx)}
-                            className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
-                            title="Delete section"
+                            onClick={() => moveSection(idx, -1)}
+                            disabled={idx === 0}
+                            className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                            title="Move up"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <ArrowUp className="w-3.5 h-3.5" />
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => moveSection(idx, 1)}
+                            disabled={idx === form.sections.length - 1}
+                            className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                            title="Move down"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          {form.sections.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeSection(idx)}
+                              className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                              title="Delete section"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <input
+                        type="text"
+                        value={section.heading}
+                        onChange={(e) => updateSection(idx, 'heading', e.target.value)}
+                        placeholder="Section heading (e.g., Why Automation Matters)"
+                        className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm font-semibold text-white placeholder:text-slate-500 outline-none"
+                      />
+                      <textarea
+                        rows={4}
+                        value={section.body}
+                        onChange={(e) => updateSection(idx, 'body', e.target.value)}
+                        placeholder="Apna paragraph yahan likhein (new paragraph ke liye Enter do baar dabayein)..."
+                        className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenExtras((prev) => ({ ...prev, [idx]: !showExtra }))
+                        }
+                        className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-400 hover:text-cyan-300 cursor-pointer"
+                      >
+                        {showExtra ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
                         )}
+                        {showExtra ? 'Hide bullet points & quote' : '+ Add bullet points or quote (optional)'}
+                      </button>
+
+                      {showExtra && (
+                        <div className="space-y-3 pt-1">
+                          <textarea
+                            rows={2}
+                            value={section.bulletText}
+                            onChange={(e) => updateSection(idx, 'bulletText', e.target.value)}
+                            placeholder="Bullet points (har line me 1 point likhein)"
+                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
+                          />
+                          <input
+                            type="text"
+                            value={section.quote}
+                            onChange={(e) => updateSection(idx, 'quote', e.target.value)}
+                            placeholder="Optional highlight quote"
+                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs italic text-white placeholder:text-slate-500 outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* COLLAPSIBLE OPTIONAL SETTINGS */}
+              <div className="glass-card rounded-3xl border border-white/10 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced((v) => !v)}
+                  className="w-full p-5 sm:px-7 flex items-center justify-between text-left cursor-pointer hover:bg-white/[0.02] transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <SlidersHorizontal className="w-4 h-4 text-cyan-400" />
+                    <div>
+                      <div className="text-sm font-display font-bold text-white">
+                        More Options (Optional)
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Key Takeaways, Tags, Author, Slug, Featured &amp; Custom CTA — sab default auto-set hai
+                      </div>
+                    </div>
+                  </div>
+                  {showAdvanced ? (
+                    <ChevronUp className="w-4 h-4 text-slate-400" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                  )}
+                </button>
+
+                {showAdvanced && (
+                  <div className="px-6 sm:px-7 pb-7 pt-2 border-t border-white/10 space-y-6">
+                    {/* Key Takeaways */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-mono uppercase tracking-wider text-cyan-400">
+                          Key Takeaways Box
+                        </label>
+                        <button
+                          type="button"
+                          onClick={addTakeaway}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-cyan-400 hover:text-white cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add point
+                        </button>
+                      </div>
+                      {form.keyTakeaways.map((point, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={point}
+                            onChange={(e) => updateTakeaway(idx, e.target.value)}
+                            placeholder={`Takeaway #${idx + 1}`}
+                            className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
+                          />
+                          {form.keyTakeaways.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeTakeaway(idx)}
+                              className="p-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-slate-300">URL Slug (auto-generated)</label>
+                        <input
+                          type="text"
+                          value={form.slug}
+                          onChange={(e) => {
+                            setSlugTouched(true);
+                            setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }));
+                          }}
+                          placeholder="auto-generated-from-title"
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs font-mono text-cyan-300 placeholder:text-slate-500 outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-slate-300">Tags (comma-separated)</label>
+                        <input
+                          type="text"
+                          value={form.tags}
+                          onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
+                          placeholder="AI Agents, n8n, Growth"
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                        />
                       </div>
                     </div>
 
-                    <input
-                      type="text"
-                      value={section.heading}
-                      onChange={(e) => updateSection(idx, 'heading', e.target.value)}
-                      placeholder="Section heading"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm font-semibold text-white placeholder:text-slate-500 outline-none"
-                    />
-                    <textarea
-                      rows={4}
-                      value={section.body}
-                      onChange={(e) => updateSection(idx, 'body', e.target.value)}
-                      placeholder="Write paragraphs here (leave a blank line between paragraphs)..."
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                    />
-                    <textarea
-                      rows={2}
-                      value={section.bulletText}
-                      onChange={(e) => updateSection(idx, 'bulletText', e.target.value)}
-                      placeholder="Optional bullet points (one point per line)"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
-                    />
-                    <input
-                      type="text"
-                      value={section.quote}
-                      onChange={(e) => updateSection(idx, 'quote', e.target.value)}
-                      placeholder="Optional highlight quote block"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs italic text-white placeholder:text-slate-500 outline-none"
-                    />
-                  </div>
-                ))}
-              </div>
+                    <div className="grid sm:grid-cols-3 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-slate-300">Author Name</label>
+                        <input
+                          type="text"
+                          value={form.author}
+                          onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-slate-300">Publish Date</label>
+                        <input
+                          type="text"
+                          value={form.publishedAt}
+                          onChange={(e) =>
+                            setForm((prev) => ({ ...prev, publishedAt: e.target.value }))
+                          }
+                          placeholder="Dec 19, 2026"
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-slate-300">Read Time</label>
+                        <input
+                          type="text"
+                          value={form.readTime}
+                          onChange={(e) => setForm((prev) => ({ ...prev, readTime: e.target.value }))}
+                          placeholder="Auto calculated"
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                        />
+                      </div>
+                    </div>
 
-              {/* Optional CTA */}
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
-                <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-                  5. Bottom CTA Box (Optional)
-                </div>
-                <input
-                  type="text"
-                  value={form.ctaHeading}
-                  onChange={(e) => setForm((prev) => ({ ...prev, ctaHeading: e.target.value }))}
-                  placeholder="Default: Want this system built for your business?"
-                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                />
-                <input
-                  type="text"
-                  value={form.ctaText}
-                  onChange={(e) => setForm((prev) => ({ ...prev, ctaText: e.target.value }))}
-                  placeholder="Optional supporting sentence..."
-                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                />
+                    <label className="flex items-center gap-3 text-sm text-slate-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.featured}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, featured: e.target.checked }))
+                        }
+                        className="w-4 h-4 accent-cyan-400"
+                      />
+                      Show as Featured Lead Article at the top of Blog page
+                    </label>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <input
+                        type="text"
+                        value={form.ctaHeading}
+                        onChange={(e) => setForm((prev) => ({ ...prev, ctaHeading: e.target.value }))}
+                        placeholder="Custom CTA Heading (optional)"
+                        className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={form.ctaText}
+                        onChange={(e) => setForm((prev) => ({ ...prev, ctaText: e.target.value }))}
+                        placeholder="Custom CTA Subtext (optional)"
+                        className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

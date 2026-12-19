@@ -210,15 +210,46 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           </div>
         )}
 
+        {/* Quick Jump Table of Contents */}
+        {sections.filter((s) => (s.heading || '').trim()).length >= 2 && (
+          <nav className="rounded-2xl bg-white/[0.02] border border-white/10 p-4 sm:p-5 space-y-2.5">
+            <div className="text-[11px] font-mono uppercase tracking-widest text-slate-400">
+              In this article
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {sections.map((s, idx) =>
+                (s.heading || '').trim() ? (
+                  <a
+                    key={idx}
+                    href={`#blog-sec-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 hover:text-cyan-300 text-xs text-slate-300 transition-colors"
+                  >
+                    <span className="font-mono text-[10px] text-cyan-400">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="line-clamp-1 max-w-[220px]">{s.heading}</span>
+                  </a>
+                ) : null
+              )}
+            </div>
+          </nav>
+        )}
+
         {/* Structured Content Sections */}
-        <div className="space-y-9">
+        <div className="space-y-10">
           {sections.length === 0 ? (
             <div className="glass-card rounded-2xl p-6 border border-white/10 text-sm text-slate-400 italic">
               Add content sections in the editor to preview your structured article layout here.
             </div>
           ) : (
             sections.map((section, idx) => (
-              <section key={idx} className="space-y-4">
+              <section
+                key={idx}
+                id={`blog-sec-${idx}`}
+                className={`space-y-4 scroll-mt-28 ${
+                  idx < sections.length - 1 ? 'pb-8 border-b border-white/[0.06]' : ''
+                }`}
+              >
                 {section.heading && (
                   <h2 className="font-display text-2xl sm:text-3xl font-bold text-white flex items-baseline gap-3">
                     <span className="text-sm font-mono text-cyan-400/90">
@@ -502,7 +533,7 @@ export const BlogPage = () => {
             {featured && (
               <Link
                 to={`/blog/${featured.slug}`}
-                className="glass-card glass-card-hover rounded-3xl overflow-hidden border border-white/10 grid lg:grid-cols-12 group"
+                className="glass-card glass-card-hover rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/40 transition-colors grid lg:grid-cols-12 group"
               >
                 <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[360px] overflow-hidden">
                   <BlogCover
@@ -550,7 +581,7 @@ export const BlogPage = () => {
                   <Link
                     key={post._id || post.slug}
                     to={`/blog/${post.slug}`}
-                    className="glass-card glass-card-hover rounded-3xl overflow-hidden border border-white/10 flex flex-col group"
+                    className="glass-card glass-card-hover rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/40 transition-colors flex flex-col group"
                   >
                     <div className="aspect-[16/10] w-full overflow-hidden">
                       <BlogCover
