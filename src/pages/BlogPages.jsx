@@ -6,8 +6,12 @@ import {
   BookOpen,
   Calendar,
   Check,
+  ChevronDown,
   Clock,
+  Code2,
+  Copy,
   Eye,
+  Lightbulb,
   Lock,
   Quote,
   Search,
@@ -95,6 +99,18 @@ export const BlogCover = ({
  */
 export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [] }) => {
   const [copied, setCopied] = useState(false);
+  const [copiedCodeIdx, setCopiedCodeIdx] = useState(null);
+  const [openFaq, setOpenFaq] = useState(0);
+
+  const copyCode = async (code, idx) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCodeIdx(idx);
+      setTimeout(() => setCopiedCodeIdx(null), 1800);
+    } catch {
+      // ignore
+    }
+  };
 
   const handleShare = async () => {
     const shareUrl = `${window.location.origin}/blog/${blog.slug || ''}`;
@@ -124,8 +140,16 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           (s.heading || '').trim() ||
           (s.body || '').trim() ||
           (s.quote || '').trim() ||
+          (s.image || '').trim() ||
+          (s.callout || '').trim() ||
+          (s.code || '').trim() ||
+          (Array.isArray(s.metrics) && s.metrics.some((m) => (m?.label || m?.value || '').trim())) ||
           (Array.isArray(s.bulletPoints) && s.bulletPoints.some((b) => b.trim()))
       )
+    : [];
+
+  const faqs = Array.isArray(blog.faqs)
+    ? blog.faqs.filter((f) => (f?.q || '').trim() && (f?.a || '').trim())
     : [];
 
   return (
@@ -339,10 +363,135 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                     </p>
                   </blockquote>
                 )}
+
+                {/* Inline Section Image + Caption */}
+                {section.image && (
+                  <figure className="space-y-2.5 pt-2">
+                    <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
+                      <BlogCover
+                        src={section.image}
+                        alt={section.imageCaption || section.heading || 'Section visual'}
+                        category={blog.category}
+                        sizes="(max-width: 1024px) 100vw, 960px"
+                      />
+                    </div>
+                    {section.imageCaption && (
+                      <figcaption className="text-xs font-mono text-slate-400 text-center">
+                        {section.imageCaption}
+                      </figcaption>
+                    )}
+                  </figure>
+                )}
+
+                {/* Metrics / Results Row */}
+                {Array.isArray(section.metrics) && section.metrics.length > 0 && (
+                  <div className="grid sm:grid-cols-3 gap-4 pt-2">
+                    {section.metrics.map((m, mIdx) => (
+                      <div
+                        key={mIdx}
+                        className="glass-card rounded-2xl p-5 border border-cyan-500/20 bg-cyan-500/[0.03]"
+                      >
+                        <div className="font-display text-2xl sm:text-3xl font-bold text-cyan-300">
+                          {m.value}
+                        </div>
+                        <div className="text-xs font-mono text-slate-400 mt-1">
+                          {m.label}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Pro Tip / Callout Box */}
+                {section.callout && (
+                  <div className="rounded-2xl p-5 sm:p-6 bg-amber-500/[0.06] border border-amber-400/25 flex items-start gap-3.5">
+                    <Lightbulb className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
+                        Pro Tip
+                      </div>
+                      <p className="text-sm sm:text-[15px] text-slate-200 leading-relaxed">
+                        {section.callout}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Code / Workflow Block */}
+                {section.code && (
+                  <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#050810]">
+                    <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-cyan-300">
+                        <Code2 className="w-3.5 h-3.5" />
+                        Snippet / Config
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => copyCode(section.code, idx)}
+                        className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-300 hover:text-cyan-300 cursor-pointer"
+                      >
+                        {copiedCodeIdx === idx ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            Copy
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <pre className="p-4 text-xs sm:text-[13px] font-mono text-slate-200 overflow-x-auto leading-relaxed">
+                      <code>{section.code}</code>
+                    </pre>
+                  </div>
+                )}
               </section>
             ))
           )}
         </div>
+
+        {/* FAQ Accordion */}
+        {faqs.length > 0 && (
+          <div className="space-y-4 pt-4">
+            <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+              Frequently Asked Questions
+            </div>
+            <div className="space-y-3">
+              {faqs.map((faq, fIdx) => {
+                const isOpen = openFaq === fIdx;
+                return (
+                  <div
+                    key={fIdx}
+                    className="glass-card rounded-2xl border border-white/10 overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? -1 : fIdx)}
+                      className="w-full p-5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-white/[0.02]"
+                    >
+                      <span className="font-display text-base font-semibold text-white">
+                        {faq.q}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-cyan-400 shrink-0 transition-transform ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-5 text-sm text-slate-300 leading-relaxed border-t border-white/5 pt-3">
+                        {faq.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Tags */}
         {tags.length > 0 && (

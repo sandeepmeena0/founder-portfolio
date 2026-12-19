@@ -120,6 +120,14 @@ const blogSectionSchema = new mongoose.Schema(
     body: { type: String, default: '' },
     quote: { type: String, default: '' },
     bulletPoints: { type: [String], default: [] },
+    image: { type: String, default: '' },
+    imageCaption: { type: String, default: '' },
+    callout: { type: String, default: '' },
+    code: { type: String, default: '' },
+    metrics: {
+      type: [{ label: String, value: String }],
+      default: [],
+    },
   },
   { _id: false }
 );
@@ -137,6 +145,12 @@ const blogSchema = new mongoose.Schema(
     tags: { type: [String], default: [] },
     keyTakeaways: { type: [String], default: [] },
     sections: { type: [blogSectionSchema], default: [] },
+    faqs: {
+      type: [{ q: String, a: String }],
+      default: [],
+    },
+    seoTitle: { type: String, default: '' },
+    seoDescription: { type: String, default: '' },
     ctaHeading: { type: String, default: '' },
     ctaText: { type: String, default: '' },
     status: { type: String, enum: ['published', 'draft'], default: 'published' },
@@ -349,8 +363,39 @@ const sanitizeBlogPayload = (body = {}) => {
           bulletPoints: Array.isArray(s?.bulletPoints)
             ? s.bulletPoints.map((b) => String(b || '').trim()).filter(Boolean)
             : [],
+          image: String(s?.image || '').trim(),
+          imageCaption: String(s?.imageCaption || '').trim(),
+          callout: String(s?.callout || '').trim(),
+          code: String(s?.code || '').trim(),
+          metrics: Array.isArray(s?.metrics)
+            ? s.metrics
+                .map((m) => ({
+                  label: String(m?.label || '').trim(),
+                  value: String(m?.value || '').trim(),
+                }))
+                .filter((m) => m.label || m.value)
+            : [],
         }))
-        .filter((s) => s.heading || s.body || s.quote || s.bulletPoints.length > 0)
+        .filter(
+          (s) =>
+            s.heading ||
+            s.body ||
+            s.quote ||
+            s.bulletPoints.length > 0 ||
+            s.image ||
+            s.callout ||
+            s.code ||
+            s.metrics.length > 0
+        )
+    : [];
+
+  const faqs = Array.isArray(body.faqs)
+    ? body.faqs
+        .map((f) => ({
+          q: String(f?.q || '').trim(),
+          a: String(f?.a || '').trim(),
+        }))
+        .filter((f) => f.q && f.a)
     : [];
 
   const tags = Array.isArray(body.tags)
@@ -376,6 +421,9 @@ const sanitizeBlogPayload = (body = {}) => {
     tags,
     keyTakeaways,
     sections,
+    faqs,
+    seoTitle: String(body.seoTitle || '').trim(),
+    seoDescription: String(body.seoDescription || '').trim(),
     ctaHeading: String(body.ctaHeading || '').trim(),
     ctaText: String(body.ctaText || '').trim(),
     status: body.status === 'draft' ? 'draft' : 'published',

@@ -44,6 +44,18 @@ import {
 } from '../data/blogData';
 import { BlogCover, BlogDetailTemplate } from './BlogPages';
 
+const emptySection = () => ({
+  heading: '',
+  body: '',
+  bulletText: '',
+  quote: '',
+  image: '',
+  imageCaption: '',
+  callout: '',
+  code: '',
+  metricsText: '',
+});
+
 const createEmptyForm = () => ({
   title: '',
   slug: '',
@@ -58,14 +70,10 @@ const createEmptyForm = () => ({
   status: 'published',
   publishedAt: formatBlogDate(),
   keyTakeaways: [''],
-  sections: [
-    {
-      heading: '',
-      body: '',
-      bulletText: '',
-      quote: '',
-    },
-  ],
+  sections: [emptySection()],
+  faqs: [],
+  seoTitle: '',
+  seoDescription: '',
   ctaHeading: '',
   ctaText: '',
 });
@@ -94,8 +102,18 @@ const blogToForm = (blog) => ({
           body: s.body || '',
           bulletText: Array.isArray(s.bulletPoints) ? s.bulletPoints.join('\n') : '',
           quote: s.quote || '',
+          image: s.image || '',
+          imageCaption: s.imageCaption || '',
+          callout: s.callout || '',
+          code: s.code || '',
+          metricsText: Array.isArray(s.metrics)
+            ? s.metrics.map((m) => `${m.value || ''} | ${m.label || ''}`).join('\n')
+            : '',
         }))
-      : [{ heading: '', body: '', bulletText: '', quote: '' }],
+      : [emptySection()],
+  faqs: Array.isArray(blog.faqs) ? blog.faqs.map((f) => ({ q: f.q || '', a: f.a || '' })) : [],
+  seoTitle: blog.seoTitle || '',
+  seoDescription: blog.seoDescription || '',
   ctaHeading: blog.ctaHeading || '',
   ctaText: blog.ctaText || '',
 });
@@ -103,15 +121,40 @@ const blogToForm = (blog) => ({
 const formToPayload = (form, statusOverride) => {
   const sections = form.sections
     .map((s) => ({
-      heading: s.heading.trim(),
-      body: s.body.trim(),
-      quote: s.quote.trim(),
-      bulletPoints: s.bulletText
+      heading: (s.heading || '').trim(),
+      body: (s.body || '').trim(),
+      quote: (s.quote || '').trim(),
+      bulletPoints: String(s.bulletText || '')
         .split('\n')
         .map((line) => line.replace(/^[-•*]\s*/, '').trim())
         .filter(Boolean),
+      image: (s.image || '').trim(),
+      imageCaption: (s.imageCaption || '').trim(),
+      callout: (s.callout || '').trim(),
+      code: (s.code || '').trim(),
+      metrics: String(s.metricsText || '')
+        .split('\n')
+        .map((line) => {
+          const [val, ...rest] = line.split('|');
+          return { value: (val || '').trim(), label: rest.join('|').trim() };
+        })
+        .filter((m) => m.value || m.label),
     }))
-    .filter((s) => s.heading || s.body || s.quote || s.bulletPoints.length > 0);
+    .filter(
+      (s) =>
+        s.heading ||
+        s.body ||
+        s.quote ||
+        s.bulletPoints.length > 0 ||
+        s.image ||
+        s.callout ||
+        s.code ||
+        s.metrics.length > 0
+    );
+
+  const faqs = (form.faqs || [])
+    .map((f) => ({ q: (f.q || '').trim(), a: (f.a || '').trim() }))
+    .filter((f) => f.q && f.a);
 
   const keyTakeaways = form.keyTakeaways.map((k) => k.trim()).filter(Boolean);
   const tags = String(form.tags || '')
@@ -130,6 +173,9 @@ const formToPayload = (form, statusOverride) => {
     tags,
     keyTakeaways,
     sections,
+    faqs,
+    seoTitle: (form.seoTitle || '').trim(),
+    seoDescription: (form.seoDescription || '').trim(),
     ctaHeading: form.ctaHeading.trim(),
     ctaText: form.ctaText.trim(),
     featured: Boolean(form.featured),
@@ -209,18 +255,36 @@ export const AdminPage = () => {
           bulletText:
             'Connect website form to Google Sheet / CRM\nSend instant confirmation message\nAlert your sales team on WhatsApp or Slack',
           quote: 'Automate the boring work so your team can focus on real customers.',
+          image: '',
+          imageCaption: '',
+          callout: 'Start with a single lead-capture workflow before automating multi-department approvals.',
+          code: '',
+          metricsText: '15+ hrs | Saved Weekly\n< 60s | Lead Response\n3.2x | Higher Conversion',
         },
         {
           heading: 'Keep a human check on important decisions',
           body: 'Good automation does not mean zero control. Always send alerts when a high-value lead arrives or when a customer asks a custom pricing question.',
           bulletText: '',
           quote: '',
+          image: '',
+          imageCaption: '',
+          callout: '',
+          code: '',
+          metricsText: '',
         },
       ],
+      faqs: [
+        {
+          q: 'How fast can we launch our first AI workflow?',
+          a: 'A focused automation sprint takes 2–3 weeks from workflow audit to live production.',
+        },
+      ],
+      seoTitle: '',
+      seoDescription: '',
       ctaHeading: '',
       ctaText: '',
     });
-    setOpenExtras({ 0: true });
+    setOpenExtras({ '0-bullets': true, '0-quote': true, '0-callout': true, '0-metrics': true });
     showNotice('success', 'Example blog loaded! Edit the text and click Preview or Publish.');
   };
 
@@ -389,7 +453,7 @@ export const AdminPage = () => {
   const addSection = () =>
     setForm((prev) => ({
       ...prev,
-      sections: [...prev.sections, { heading: '', body: '', bulletText: '', quote: '' }],
+      sections: [...prev.sections, emptySection()],
     }));
   const removeSection = (idx) =>
     setForm((prev) => ({
@@ -985,42 +1049,222 @@ export const AdminPage = () => {
                         />
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenExtras((prev) => ({ ...prev, [idx]: !showExtra }))
-                        }
-                        className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-400 hover:text-cyan-300 cursor-pointer"
-                      >
-                        {showExtra ? (
-                          <ChevronUp className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        )}
-                        {showExtra ? 'Hide bullet points & quote' : '+ Add bullet points or highlight quote (optional)'}
-                      </button>
+                      {/* Rich Block Toggles */}
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {[
+                          { key: 'bullets', label: '+ Bullet Points', active: Boolean(openExtras[`${idx}-bullets`] || section.bulletText) },
+                          { key: 'quote', label: '+ Highlight Quote', active: Boolean(openExtras[`${idx}-quote`] || section.quote) },
+                          { key: 'image', label: '+ Section Image', active: Boolean(openExtras[`${idx}-image`] || section.image) },
+                          { key: 'callout', label: '+ Pro Tip Box', active: Boolean(openExtras[`${idx}-callout`] || section.callout) },
+                          { key: 'metrics', label: '+ Metrics Cards', active: Boolean(openExtras[`${idx}-metrics`] || section.metricsText) },
+                          { key: 'code', label: '+ Code / Config', active: Boolean(openExtras[`${idx}-code`] || section.code) },
+                        ].map((blk) => (
+                          <button
+                            key={blk.key}
+                            type="button"
+                            onClick={() =>
+                              setOpenExtras((prev) => ({
+                                ...prev,
+                                [`${idx}-${blk.key}`]: !blk.active,
+                              }))
+                            }
+                            className={`px-3 py-1 rounded-full text-[11px] font-mono border transition-colors cursor-pointer ${
+                              blk.active
+                                ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-300'
+                                : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:border-white/25'
+                            }`}
+                          >
+                            {blk.label}
+                          </button>
+                        ))}
+                      </div>
 
-                      {showExtra && (
-                        <div className="space-y-3 pt-1">
+                      {(openExtras[`${idx}-bullets`] || section.bulletText) && (
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-slate-400">Bullet Points (one per line)</label>
                           <textarea
                             rows={2}
                             value={section.bulletText}
                             onChange={(e) => updateSection(idx, 'bulletText', e.target.value)}
-                            placeholder="Bullet points (one item per line)"
+                            placeholder="Enter one bullet point per line..."
                             className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
                           />
+                        </div>
+                      )}
+
+                      {(openExtras[`${idx}-quote`] || section.quote) && (
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-slate-400">Highlight Quote</label>
                           <input
                             type="text"
                             value={section.quote}
                             onChange={(e) => updateSection(idx, 'quote', e.target.value)}
-                            placeholder="Optional highlight quote"
+                            placeholder="Memorable founder quote or insight..."
                             className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs italic text-white placeholder:text-slate-500 outline-none"
+                          />
+                        </div>
+                      )}
+
+                      {(openExtras[`${idx}-image`] || section.image) && (
+                        <div className="space-y-2 rounded-xl bg-[#05070B]/60 border border-white/10 p-3.5">
+                          <label className="text-[11px] font-mono text-cyan-300">Section Image &amp; Caption</label>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300 cursor-pointer shrink-0">
+                              <Upload className="w-3.5 h-3.5" />
+                              Upload
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  try {
+                                    const dataUrl = await compressImageFile(f, 1280, 0.85);
+                                    updateSection(idx, 'image', dataUrl);
+                                  } catch {
+                                    showNotice('error', 'Could not optimize section image.');
+                                  }
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                            <input
+                              type="url"
+                              value={section.image || ''}
+                              onChange={(e) => updateSection(idx, 'image', e.target.value)}
+                              placeholder="Paste any image URL..."
+                              className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            value={section.imageCaption || ''}
+                            onChange={(e) => updateSection(idx, 'imageCaption', e.target.value)}
+                            placeholder="Optional image caption..."
+                            className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+                          />
+                        </div>
+                      )}
+
+                      {(openExtras[`${idx}-callout`] || section.callout) && (
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-amber-300">Pro Tip / Callout Box</label>
+                          <textarea
+                            rows={2}
+                            value={section.callout || ''}
+                            onChange={(e) => updateSection(idx, 'callout', e.target.value)}
+                            placeholder="Key warning, tip, or checklist highlight..."
+                            className="w-full bg-[#05070B] border border-amber-400/25 focus:border-amber-400 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
+                          />
+                        </div>
+                      )}
+
+                      {(openExtras[`${idx}-metrics`] || section.metricsText) && (
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-cyan-300">
+                            Metrics Cards (Value | Label — one per line)
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={section.metricsText || ''}
+                            onChange={(e) => updateSection(idx, 'metricsText', e.target.value)}
+                            placeholder={'120+ hrs | Saved Monthly\n4.1x | Campaign ROAS\n< 60s | Lead Response'}
+                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs font-mono text-white placeholder:text-slate-500 outline-none"
+                          />
+                        </div>
+                      )}
+
+                      {(openExtras[`${idx}-code`] || section.code) && (
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-slate-300">Code / JSON / Prompt Snippet</label>
+                          <textarea
+                            rows={3}
+                            value={section.code || ''}
+                            onChange={(e) => updateSection(idx, 'code', e.target.value)}
+                            placeholder="Paste code, n8n JSON, or AI prompt template..."
+                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs font-mono text-cyan-200 placeholder:text-slate-500 outline-none"
                           />
                         </div>
                       )}
                     </div>
                   );
                 })}
+              </div>
+
+              {/* FAQ ACCORDION BUILDER */}
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+                      Frequently Asked Questions (Optional)
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Add Q&amp;A items for long-form guides &amp; SEO.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, faqs: [...(prev.faqs || []), { q: '', a: '' }] }))
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-cyan-300 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add FAQ
+                  </button>
+                </div>
+
+                {(form.faqs || []).length > 0 && (
+                  <div className="space-y-3">
+                    {(form.faqs || []).map((faq, fIdx) => (
+                      <div key={fIdx} className="rounded-2xl bg-[#05070B]/60 border border-white/10 p-4 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-mono text-cyan-400">FAQ #{fIdx + 1}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setForm((prev) => ({
+                                ...prev,
+                                faqs: prev.faqs.filter((_, i) => i !== fIdx),
+                              }))
+                            }
+                            className="text-slate-400 hover:text-rose-300 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={faq.q}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              faqs: prev.faqs.map((item, i) =>
+                                i === fIdx ? { ...item, q: e.target.value } : item
+                              ),
+                            }))
+                          }
+                          placeholder="Question..."
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs font-semibold text-white placeholder:text-slate-500 outline-none"
+                        />
+                        <textarea
+                          rows={2}
+                          value={faq.a}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              faqs: prev.faqs.map((item, i) =>
+                                i === fIdx ? { ...item, a: e.target.value } : item
+                              ),
+                            }))
+                          }
+                          placeholder="Answer..."
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder:text-slate-500 outline-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Tags & Optional Settings */}
