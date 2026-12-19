@@ -363,10 +363,10 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
             sections.some((s) => (s.heading || '').trim()) ||
             faqs.length > 0 ||
             blog.conclusion) && (
-            <aside className="lg:col-span-4 lg:order-2 lg:sticky lg:top-28 space-y-5">
+            <aside className="lg:col-span-4 lg:order-2 lg:sticky lg:top-28 lg:self-start space-y-5">
               <nav
                 aria-label="Table of Contents"
-                className="glass-card rounded-3xl border border-cyan-500/20 bg-white/[0.02] p-5 sm:p-6 space-y-4 shadow-xl"
+                className="glass-card rounded-3xl border border-cyan-500/20 bg-white/[0.02] p-5 sm:p-6 space-y-4 shadow-xl max-h-[calc(100vh-9rem)] overflow-y-auto"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">

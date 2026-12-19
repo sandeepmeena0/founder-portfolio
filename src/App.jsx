@@ -147,7 +147,7 @@ export function App() {
       <BrowserRouter>
       <ScrollProgressBar />
       <ScrollToTop lenisRef={lenisRef} />
-      <div className="min-h-screen bg-obsidian-base text-slate-100 selection:bg-cyan-500/30 relative overflow-x-hidden flex flex-col">
+      <div className="min-h-screen bg-obsidian-base text-slate-100 selection:bg-cyan-500/30 relative overflow-x-clip flex flex-col">
         {/* Zero-lag radial-gradient ambient glows + gentle cursor glow (no heavy CSS blur filters) */}
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <div
