@@ -668,13 +668,13 @@ export const AdminPage = () => {
             )}
 
             {/* Top Action Bar */}
-            <div className="glass-card rounded-2xl p-4 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-3 sticky top-20 z-20 backdrop-blur-xl">
+            <div className="glass-card rounded-2xl p-4 sm:p-5 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-3 sticky top-20 z-20 backdrop-blur-xl">
               <div className="space-y-0.5">
                 <div className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-                  Live Blog Page Format
+                  {editingId ? 'Edit Blog Post' : 'Create New Blog Post'}
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  Seedha page format me likhein — publish hone par bilkul yahi UI dikhegi.
+                <p className="text-xs text-slate-400">
+                  Fill in the fixed article format below — published posts use this exact layout.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -744,29 +744,39 @@ export const AdminPage = () => {
               </div>
 
               {/* Big H1 Title */}
-              <input
-                type="text"
-                value={form.title}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setForm((prev) => ({
-                    ...prev,
-                    title: val,
-                    slug: slugTouched ? prev.slug : slugify(val),
-                  }));
-                }}
-                placeholder="Write your Blog H1 Title here..."
-                className="w-full bg-transparent border-b border-white/10 focus:border-cyan-400 pb-3 font-display text-2xl sm:text-4xl font-bold text-white placeholder:text-slate-600 outline-none"
-              />
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                  Blog Title *
+                </label>
+                <input
+                  type="text"
+                  value={form.title}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      title: val,
+                      slug: slugTouched ? prev.slug : slugify(val),
+                    }));
+                  }}
+                  placeholder="Enter your blog headline..."
+                  className="w-full bg-[#05070B]/70 border border-white/10 focus:border-cyan-400 rounded-2xl px-4 py-3.5 font-display text-2xl sm:text-3xl font-bold text-white placeholder:text-slate-600 outline-none"
+                />
+              </div>
 
               {/* Subtitle / Excerpt */}
-              <textarea
-                rows={2}
-                value={form.excerpt}
-                onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
-                placeholder="Write a 2–3 line intro summary that appears right below the title..."
-                className="w-full bg-[#05070B]/60 border border-white/10 focus:border-cyan-400 rounded-2xl px-4 py-3 text-base text-slate-200 placeholder:text-slate-500 outline-none"
-              />
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                  Short Summary / Excerpt *
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.excerpt}
+                  onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
+                  placeholder="Write a 2–3 line introduction shown on the blog card and below the main title..."
+                  className="w-full bg-[#05070B]/70 border border-white/10 focus:border-cyan-400 rounded-2xl px-4 py-3 text-sm sm:text-base text-slate-200 placeholder:text-slate-500 outline-none"
+                />
+              </div>
 
               {/* Author Strip */}
               <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/10">
@@ -969,20 +979,30 @@ export const AdminPage = () => {
                         </div>
                       </div>
 
-                      <input
-                        type="text"
-                        value={section.heading}
-                        onChange={(e) => updateSection(idx, 'heading', e.target.value)}
-                        placeholder="Section heading (e.g., Why Automation Matters)"
-                        className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm font-semibold text-white placeholder:text-slate-500 outline-none"
-                      />
-                      <textarea
-                        rows={4}
-                        value={section.body}
-                        onChange={(e) => updateSection(idx, 'body', e.target.value)}
-                        placeholder="Apna paragraph yahan likhein (new paragraph ke liye Enter do baar dabayein)..."
-                        className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                      />
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                          Section Heading
+                        </label>
+                        <input
+                          type="text"
+                          value={section.heading}
+                          onChange={(e) => updateSection(idx, 'heading', e.target.value)}
+                          placeholder="e.g., Why Automation Matters"
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm font-semibold text-white placeholder:text-slate-500 outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                          Article Content
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={section.body}
+                          onChange={(e) => updateSection(idx, 'body', e.target.value)}
+                          placeholder="Write your paragraphs here (press Enter twice to start a new paragraph)..."
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                        />
+                      </div>
 
                       <button
                         type="button"
@@ -996,7 +1016,7 @@ export const AdminPage = () => {
                         ) : (
                           <ChevronDown className="w-3.5 h-3.5" />
                         )}
-                        {showExtra ? 'Hide bullet points & quote' : '+ Add bullet points or quote (optional)'}
+                        {showExtra ? 'Hide bullet points & quote' : '+ Add bullet points or highlight quote (optional)'}
                       </button>
 
                       {showExtra && (
@@ -1005,7 +1025,7 @@ export const AdminPage = () => {
                             rows={2}
                             value={section.bulletText}
                             onChange={(e) => updateSection(idx, 'bulletText', e.target.value)}
-                            placeholder="Bullet points (har line me 1 point likhein)"
+                            placeholder="Bullet points (one item per line)"
                             className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
                           />
                           <input
@@ -1036,7 +1056,7 @@ export const AdminPage = () => {
                         Tags, Custom URL &amp; CTA Box (Optional)
                       </div>
                       <div className="text-[11px] text-slate-400">
-                        Tags, URL slug, read time &amp; bottom CTA — sab auto-set hai, zaroorat ho to edit karein
+                        Tags, URL slug, read time &amp; bottom CTA — auto-filled by default, edit only if needed.
                       </div>
                     </div>
                   </div>
