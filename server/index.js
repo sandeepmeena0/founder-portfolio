@@ -2,15 +2,104 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const BLOGS_FALLBACK_FILE = path.join(__dirname, 'blogs.json');
 
 dotenv.config({ path: './server/.env' });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/founder_portfolio';
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@infotivesolutions.com').trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@12345';
+const ADMIN_TOKEN_SECRET =
+  process.env.ADMIN_TOKEN_SECRET ||
+  crypto.createHash('sha256').update(`${ADMIN_EMAIL}:${ADMIN_PASSWORD}:ag-blog-cms`).digest('hex');
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '4mb' }));
+
+// Signed token helpers (zero extra deps)
+const signToken = (payload) => {
+  const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', ADMIN_TOKEN_SECRET).update(data).digest('base64url');
+  return `${data}.${sig}`;
+};
+
+const verifyToken = (token) => {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  const [data, sig] = token.split('.');
+  const expected = crypto.createHmac('sha256', ADMIN_TOKEN_SECRET).update(data).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    if (!parsed.exp || Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
+const safeEqualStr = (a, b) => {
+  const bufA = Buffer.from(String(a || ''));
+  const bufB = Buffer.from(String(b || ''));
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+};
+
+const extractBearer = (req) => {
+  const auth = req.headers.authorization || '';
+  return auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+};
+
+const requireAdmin = (req, res, next) => {
+  const user = verifyToken(extractBearer(req));
+  if (!user) {
+    return res.status(401).json({ error: 'Unauthorized. Please log in as admin.' });
+  }
+  req.admin = user;
+  next();
+};
+
+const makeSlug = (text) =>
+  String(text || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '') || `post-${Date.now()}`;
+
+const formatDisplayDate = (dateObj = new Date()) =>
+  dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+// Local JSON fallback helpers when MongoDB is unavailable
+const readLocalBlogs = () => {
+  try {
+    if (!fs.existsSync(BLOGS_FALLBACK_FILE)) return [];
+    const raw = fs.readFileSync(BLOGS_FALLBACK_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalBlogs = (blogs) => {
+  try {
+    fs.writeFileSync(BLOGS_FALLBACK_FILE, JSON.stringify(blogs, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Failed to write fallback blogs.json:', err.message);
+  }
+};
 
 // MongoDB Contact Schema
 const contactSchema = new mongoose.Schema(
@@ -23,6 +112,42 @@ const contactSchema = new mongoose.Schema(
 );
 
 const Contact = mongoose.models.Contact || mongoose.model('Contact', contactSchema);
+
+// MongoDB Blog Schema
+const blogSectionSchema = new mongoose.Schema(
+  {
+    heading: { type: String, default: '' },
+    body: { type: String, default: '' },
+    quote: { type: String, default: '' },
+    bulletPoints: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
+const blogSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true },
+    slug: { type: String, required: true, unique: true },
+    category: { type: String, default: 'AI & Automation' },
+    excerpt: { type: String, required: true },
+    coverImage: { type: String, default: '' },
+    author: { type: String, default: 'Avinash Gour' },
+    authorRole: { type: String, default: 'Founder & CEO, Infotive Solutions' },
+    readTime: { type: String, default: '5 min read' },
+    tags: { type: [String], default: [] },
+    keyTakeaways: { type: [String], default: [] },
+    sections: { type: [blogSectionSchema], default: [] },
+    ctaHeading: { type: String, default: '' },
+    ctaText: { type: String, default: '' },
+    status: { type: String, enum: ['published', 'draft'], default: 'published' },
+    featured: { type: Boolean, default: false },
+    publishedAt: { type: String, default: () => formatDisplayDate() },
+    views: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+const Blog = mongoose.models.Blog || mongoose.model('Blog', blogSchema);
 
 let dbConnected = false;
 mongoose
@@ -178,6 +303,228 @@ app.post('/api/contact', async (req, res) => {
     return res.status(201).json({ success: true, data: { name, email, message, mode: 'demo' } });
   } catch (err) {
     return res.status(500).json({ error: 'Failed to save inquiry.' });
+  }
+});
+
+// ---------- ADMIN AUTH ROUTES ----------
+app.post('/api/admin/login', (req, res) => {
+  const { email, password } = req.body || {};
+  const inputEmail = String(email || '').trim().toLowerCase();
+  const inputPass = String(password || '');
+
+  if (!safeEqualStr(inputEmail, ADMIN_EMAIL) || !safeEqualStr(inputPass, ADMIN_PASSWORD)) {
+    return res.status(401).json({ error: 'Invalid email or password.' });
+  }
+
+  const token = signToken({
+    email: ADMIN_EMAIL,
+    name: 'Avinash Gour',
+    role: 'Admin',
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+  });
+
+  return res.json({
+    token,
+    admin: { email: ADMIN_EMAIL, name: 'Avinash Gour', role: 'Admin' },
+    storageMode: dbConnected ? 'mongodb' : 'local-json',
+  });
+});
+
+app.get('/api/admin/verify', requireAdmin, (req, res) => {
+  return res.json({
+    valid: true,
+    admin: { email: req.admin.email, name: req.admin.name, role: req.admin.role },
+    storageMode: dbConnected ? 'mongodb' : 'local-json',
+  });
+});
+
+// ---------- BLOG CMS ROUTES ----------
+const sanitizeBlogPayload = (body = {}) => {
+  const sections = Array.isArray(body.sections)
+    ? body.sections
+        .map((s) => ({
+          heading: String(s?.heading || '').trim(),
+          body: String(s?.body || '').trim(),
+          quote: String(s?.quote || '').trim(),
+          bulletPoints: Array.isArray(s?.bulletPoints)
+            ? s.bulletPoints.map((b) => String(b || '').trim()).filter(Boolean)
+            : [],
+        }))
+        .filter((s) => s.heading || s.body || s.quote || s.bulletPoints.length > 0)
+    : [];
+
+  const tags = Array.isArray(body.tags)
+    ? body.tags.map((t) => String(t || '').trim()).filter(Boolean)
+    : String(body.tags || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+  const keyTakeaways = Array.isArray(body.keyTakeaways)
+    ? body.keyTakeaways.map((k) => String(k || '').trim()).filter(Boolean)
+    : [];
+
+  return {
+    title: String(body.title || '').trim(),
+    slug: makeSlug(body.slug || body.title),
+    category: String(body.category || 'AI & Automation').trim(),
+    excerpt: String(body.excerpt || '').trim(),
+    coverImage: String(body.coverImage || '').trim(),
+    author: String(body.author || 'Avinash Gour').trim(),
+    authorRole: String(body.authorRole || 'Founder & CEO, Infotive Solutions').trim(),
+    readTime: String(body.readTime || '5 min read').trim(),
+    tags,
+    keyTakeaways,
+    sections,
+    ctaHeading: String(body.ctaHeading || '').trim(),
+    ctaText: String(body.ctaText || '').trim(),
+    status: body.status === 'draft' ? 'draft' : 'published',
+    featured: Boolean(body.featured),
+    publishedAt: String(body.publishedAt || formatDisplayDate()).trim(),
+  };
+};
+
+// GET all blogs (public gets published; admin with ?all=true gets full history)
+app.get('/api/blogs', async (req, res) => {
+  const wantsAll = req.query.all === 'true';
+  if (wantsAll && !verifyToken(extractBearer(req))) {
+    return res.status(401).json({ error: 'Unauthorized to view drafts.' });
+  }
+
+  try {
+    if (dbConnected) {
+      const filter = wantsAll ? {} : { status: 'published' };
+      const blogs = await Blog.find(filter).sort({ createdAt: -1 }).lean();
+      return res.json({ blogs, storageMode: 'mongodb' });
+    }
+    const local = readLocalBlogs();
+    const filtered = wantsAll ? local : local.filter((b) => b.status === 'published');
+    filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    return res.json({ blogs: filtered, storageMode: 'local-json' });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to load blogs.' });
+  }
+});
+
+// GET single blog by slug (or _id)
+app.get('/api/blogs/:slug', async (req, res) => {
+  const key = req.params.slug;
+  const isAdmin = Boolean(verifyToken(extractBearer(req)));
+  try {
+    if (dbConnected) {
+      let blog = await Blog.findOne({ slug: key });
+      if (!blog && mongoose.isValidObjectId(key)) {
+        blog = await Blog.findById(key);
+      }
+      if (!blog || (blog.status === 'draft' && !isAdmin)) {
+        return res.status(404).json({ error: 'Blog not found.' });
+      }
+      if (!isAdmin && blog.status === 'published') {
+        blog.views = (blog.views || 0) + 1;
+        await blog.save();
+      }
+      return res.json({ blog, storageMode: 'mongodb' });
+    }
+    const local = readLocalBlogs();
+    const idx = local.findIndex((b) => b.slug === key || b._id === key);
+    if (idx === -1 || (local[idx].status === 'draft' && !isAdmin)) {
+      return res.status(404).json({ error: 'Blog not found.' });
+    }
+    if (!isAdmin && local[idx].status === 'published') {
+      local[idx].views = (local[idx].views || 0) + 1;
+      writeLocalBlogs(local);
+    }
+    return res.json({ blog: local[idx], storageMode: 'local-json' });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to fetch blog.' });
+  }
+});
+
+// CREATE blog (Admin only)
+app.post('/api/blogs', requireAdmin, async (req, res) => {
+  const payload = sanitizeBlogPayload(req.body);
+  if (!payload.title || !payload.excerpt) {
+    return res.status(400).json({ error: 'Title and Excerpt are required.' });
+  }
+
+  try {
+    if (dbConnected) {
+      let uniqueSlug = payload.slug;
+      const existing = await Blog.findOne({ slug: uniqueSlug }).lean();
+      if (existing) uniqueSlug = `${uniqueSlug}-${Date.now().toString().slice(-4)}`;
+      const created = await Blog.create({ ...payload, slug: uniqueSlug });
+      return res.status(201).json({ blog: created, storageMode: 'mongodb' });
+    }
+
+    const local = readLocalBlogs();
+    let uniqueSlug = payload.slug;
+    if (local.some((b) => b.slug === uniqueSlug)) {
+      uniqueSlug = `${uniqueSlug}-${Date.now().toString().slice(-4)}`;
+    }
+    const now = new Date().toISOString();
+    const created = {
+      _id: crypto.randomUUID(),
+      ...payload,
+      slug: uniqueSlug,
+      views: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    local.unshift(created);
+    writeLocalBlogs(local);
+    return res.status(201).json({ blog: created, storageMode: 'local-json' });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to create blog.' });
+  }
+});
+
+// UPDATE blog (Admin only)
+app.put('/api/blogs/:id', requireAdmin, async (req, res) => {
+  const id = req.params.id;
+  const payload = sanitizeBlogPayload(req.body);
+  if (!payload.title || !payload.excerpt) {
+    return res.status(400).json({ error: 'Title and Excerpt are required.' });
+  }
+
+  try {
+    if (dbConnected) {
+      const updated = await Blog.findByIdAndUpdate(
+        id,
+        { $set: payload },
+        { new: true, runValidators: true }
+      );
+      if (!updated) return res.status(404).json({ error: 'Blog not found.' });
+      return res.json({ blog: updated, storageMode: 'mongodb' });
+    }
+
+    const local = readLocalBlogs();
+    const idx = local.findIndex((b) => b._id === id || b.slug === id);
+    if (idx === -1) return res.status(404).json({ error: 'Blog not found.' });
+    local[idx] = { ...local[idx], ...payload, updatedAt: new Date().toISOString() };
+    writeLocalBlogs(local);
+    return res.json({ blog: local[idx], storageMode: 'local-json' });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to update blog.' });
+  }
+});
+
+// DELETE blog (Admin only)
+app.delete('/api/blogs/:id', requireAdmin, async (req, res) => {
+  const id = req.params.id;
+  try {
+    if (dbConnected) {
+      const deleted = await Blog.findByIdAndDelete(id);
+      if (!deleted) return res.status(404).json({ error: 'Blog not found.' });
+      return res.json({ success: true, id });
+    }
+
+    const local = readLocalBlogs();
+    const next = local.filter((b) => b._id !== id && b.slug !== id);
+    if (next.length === local.length) return res.status(404).json({ error: 'Blog not found.' });
+    writeLocalBlogs(next);
+    return res.json({ success: true, id });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to delete blog.' });
   }
 });
 

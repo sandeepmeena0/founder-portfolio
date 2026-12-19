@@ -1,0 +1,1147 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  Database,
+  Edit3,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FilePlus2,
+  FileText,
+  History,
+  Image as ImageIcon,
+  Lock,
+  LogOut,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  BLOG_CATEGORIES,
+  COVER_PRESETS,
+  adminLogin,
+  deleteBlogPost,
+  estimateReadTime,
+  fetchAllBlogsAdmin,
+  formatBlogDate,
+  saveBlogPost,
+  setStoredToken,
+  slugify,
+  toggleBlogStatus,
+  verifyAdminSession,
+} from '../data/blogData';
+import { BlogCover, BlogDetailTemplate } from './BlogPages';
+
+const createEmptyForm = () => ({
+  title: '',
+  slug: '',
+  category: 'AI & Automation',
+  excerpt: '',
+  coverImage: COVER_PRESETS[0].url,
+  author: 'Avinash Gour',
+  authorRole: 'Founder & CEO, Infotive Solutions',
+  readTime: '',
+  tags: '',
+  featured: false,
+  status: 'published',
+  publishedAt: formatBlogDate(),
+  keyTakeaways: [''],
+  sections: [
+    {
+      heading: '',
+      body: '',
+      bulletText: '',
+      quote: '',
+    },
+  ],
+  ctaHeading: '',
+  ctaText: '',
+});
+
+const blogToForm = (blog) => ({
+  title: blog.title || '',
+  slug: blog.slug || '',
+  category: blog.category || 'AI & Automation',
+  excerpt: blog.excerpt || '',
+  coverImage: blog.coverImage || '',
+  author: blog.author || 'Avinash Gour',
+  authorRole: blog.authorRole || 'Founder & CEO, Infotive Solutions',
+  readTime: blog.readTime || '',
+  tags: Array.isArray(blog.tags) ? blog.tags.join(', ') : blog.tags || '',
+  featured: Boolean(blog.featured),
+  status: blog.status === 'draft' ? 'draft' : 'published',
+  publishedAt: blog.publishedAt || formatBlogDate(),
+  keyTakeaways:
+    Array.isArray(blog.keyTakeaways) && blog.keyTakeaways.length > 0
+      ? blog.keyTakeaways
+      : [''],
+  sections:
+    Array.isArray(blog.sections) && blog.sections.length > 0
+      ? blog.sections.map((s) => ({
+          heading: s.heading || '',
+          body: s.body || '',
+          bulletText: Array.isArray(s.bulletPoints) ? s.bulletPoints.join('\n') : '',
+          quote: s.quote || '',
+        }))
+      : [{ heading: '', body: '', bulletText: '', quote: '' }],
+  ctaHeading: blog.ctaHeading || '',
+  ctaText: blog.ctaText || '',
+});
+
+const formToPayload = (form, statusOverride) => {
+  const sections = form.sections
+    .map((s) => ({
+      heading: s.heading.trim(),
+      body: s.body.trim(),
+      quote: s.quote.trim(),
+      bulletPoints: s.bulletText
+        .split('\n')
+        .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+        .filter(Boolean),
+    }))
+    .filter((s) => s.heading || s.body || s.quote || s.bulletPoints.length > 0);
+
+  const keyTakeaways = form.keyTakeaways.map((k) => k.trim()).filter(Boolean);
+  const tags = String(form.tags || '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  const draft = {
+    title: form.title.trim(),
+    slug: slugify(form.slug || form.title),
+    category: form.category,
+    excerpt: form.excerpt.trim(),
+    coverImage: form.coverImage.trim(),
+    author: form.author.trim() || 'Avinash Gour',
+    authorRole: form.authorRole.trim() || 'Founder & CEO, Infotive Solutions',
+    tags,
+    keyTakeaways,
+    sections,
+    ctaHeading: form.ctaHeading.trim(),
+    ctaText: form.ctaText.trim(),
+    featured: Boolean(form.featured),
+    status: statusOverride || form.status || 'published',
+    publishedAt: form.publishedAt.trim() || formatBlogDate(),
+  };
+
+  draft.readTime = form.readTime.trim() || estimateReadTime(draft);
+  return draft;
+};
+
+export const AdminPage = () => {
+  const [authChecking, setAuthChecking] = useState(true);
+  const [admin, setAdmin] = useState(null);
+  const [storageMode, setStorageMode] = useState('local');
+
+  // Login state
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  const [loginBusy, setLoginBusy] = useState(false);
+
+  // Dashboard state
+  const [activeTab, setActiveTab] = useState('editor'); // 'editor' | 'history' | 'preview'
+  const [blogs, setBlogs] = useState([]);
+  const [loadingBlogs, setLoadingBlogs] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [form, setForm] = useState(createEmptyForm);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState(null); // { type: 'success' | 'error', text: string }
+
+  // History filter
+  const [historySearch, setHistorySearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'published' | 'draft'
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+  const showNotice = (type, text) => {
+    setNotice({ type, text });
+    setTimeout(() => setNotice(null), 4000);
+  };
+
+  const loadHistory = async () => {
+    setLoadingBlogs(true);
+    const res = await fetchAllBlogsAdmin();
+    if (res.unauthorized) {
+      setStoredToken('');
+      setAdmin(null);
+    } else {
+      setBlogs(res.blogs || []);
+      if (res.source) setStorageMode(res.source);
+    }
+    setLoadingBlogs(false);
+  };
+
+  useEffect(() => {
+    let active = true;
+    verifyAdminSession().then((res) => {
+      if (!active) return;
+      if (res.valid) {
+        setAdmin(res.admin);
+        setStorageMode(res.storageMode || 'local');
+        loadHistory();
+      }
+      setAuthChecking(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError('');
+    setLoginBusy(true);
+    const res = await adminLogin(email, password);
+    setLoginBusy(false);
+    if (!res.ok) {
+      setLoginError(res.error || 'Login failed.');
+      return;
+    }
+    setAdmin(res.admin);
+    setStorageMode(res.storageMode || 'local');
+    setPassword('');
+    loadHistory();
+  };
+
+  const handleLogout = () => {
+    setStoredToken('');
+    setAdmin(null);
+    setBlogs([]);
+    setEditingId(null);
+    setForm(createEmptyForm());
+  };
+
+  const handleSave = async (statusOverride) => {
+    if (!form.title.trim()) {
+      showNotice('error', 'Please enter a blog title.');
+      return;
+    }
+    if (!form.excerpt.trim()) {
+      showNotice('error', 'Please enter a short excerpt/summary.');
+      return;
+    }
+
+    setSaving(true);
+    const payload = formToPayload(form, statusOverride);
+    const res = await saveBlogPost(payload, editingId);
+    setSaving(false);
+
+    if (!res.ok) {
+      showNotice('error', res.error || 'Could not save blog.');
+      return;
+    }
+
+    if (res.storageMode) setStorageMode(res.storageMode);
+    await loadHistory();
+    showNotice(
+      'success',
+      editingId
+        ? `Blog updated (${payload.status}).`
+        : payload.status === 'published'
+        ? 'Blog published! It is now live on the Blog page.'
+        : 'Draft saved to your Blog History.'
+    );
+    setEditingId(null);
+    setSlugTouched(false);
+    setForm(createEmptyForm());
+    setActiveTab('history');
+  };
+
+  const startEdit = (blog) => {
+    setEditingId(blog._id);
+    setSlugTouched(true);
+    setForm(blogToForm(blog));
+    setActiveTab('editor');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resetEditor = () => {
+    setEditingId(null);
+    setSlugTouched(false);
+    setForm(createEmptyForm());
+  };
+
+  const handleDelete = async (id) => {
+    const res = await deleteBlogPost(id);
+    if (!res.ok) {
+      showNotice('error', res.error || 'Failed to delete blog.');
+      return;
+    }
+    setConfirmDeleteId(null);
+    setBlogs((prev) => prev.filter((b) => b._id !== id));
+    if (editingId === id) resetEditor();
+    showNotice('success', 'Blog deleted from history.');
+  };
+
+  const handleToggleStatus = async (blog) => {
+    const res = await toggleBlogStatus(blog);
+    if (!res.ok) {
+      showNotice('error', res.error || 'Failed to update status.');
+      return;
+    }
+    await loadHistory();
+    showNotice(
+      'success',
+      `Marked as ${blog.status === 'published' ? 'Draft' : 'Published'}.`
+    );
+  };
+
+  // Dynamic Takeaway helpers
+  const updateTakeaway = (idx, val) => {
+    setForm((prev) => {
+      const next = [...prev.keyTakeaways];
+      next[idx] = val;
+      return { ...prev, keyTakeaways: next };
+    });
+  };
+  const addTakeaway = () =>
+    setForm((prev) => ({ ...prev, keyTakeaways: [...prev.keyTakeaways, ''] }));
+  const removeTakeaway = (idx) =>
+    setForm((prev) => ({
+      ...prev,
+      keyTakeaways: prev.keyTakeaways.filter((_, i) => i !== idx),
+    }));
+
+  // Dynamic Section helpers
+  const updateSection = (idx, field, val) => {
+    setForm((prev) => {
+      const next = [...prev.sections];
+      next[idx] = { ...next[idx], [field]: val };
+      return { ...prev, sections: next };
+    });
+  };
+  const addSection = () =>
+    setForm((prev) => ({
+      ...prev,
+      sections: [...prev.sections, { heading: '', body: '', bulletText: '', quote: '' }],
+    }));
+  const removeSection = (idx) =>
+    setForm((prev) => ({
+      ...prev,
+      sections: prev.sections.filter((_, i) => i !== idx),
+    }));
+  const moveSection = (idx, dir) => {
+    setForm((prev) => {
+      const target = idx + dir;
+      if (target < 0 || target >= prev.sections.length) return prev;
+      const next = [...prev.sections];
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return { ...prev, sections: next };
+    });
+  };
+
+  const stats = useMemo(() => {
+    const published = blogs.filter((b) => b.status === 'published').length;
+    const drafts = blogs.filter((b) => b.status === 'draft').length;
+    const views = blogs.reduce((sum, b) => sum + (Number(b.views) || 0), 0);
+    return { total: blogs.length, published, drafts, views };
+  }, [blogs]);
+
+  const filteredHistory = useMemo(() => {
+    const q = historySearch.trim().toLowerCase();
+    return blogs.filter((b) => {
+      if (statusFilter !== 'all' && b.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        (b.title || '').toLowerCase().includes(q) ||
+        (b.slug || '').toLowerCase().includes(q) ||
+        (b.category || '').toLowerCase().includes(q)
+      );
+    });
+  }, [blogs, historySearch, statusFilter]);
+
+  const previewBlog = useMemo(() => formToPayload(form), [form]);
+
+  const storageLabel =
+    storageMode === 'mongodb'
+      ? 'MongoDB Live'
+      : storageMode === 'local-json'
+      ? 'Server JSON DB'
+      : 'Browser Local Sync';
+
+  if (authChecking) {
+    return (
+      <div className="pt-40 pb-24 text-center">
+        <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-xs font-mono text-slate-400 mt-4">Checking admin session...</p>
+      </div>
+    );
+  }
+
+  // ---------- LOGIN SCREEN ----------
+  if (!admin) {
+    return (
+      <div className="pt-32 pb-24 px-4">
+        <div className="max-w-md mx-auto glass-card rounded-3xl p-8 sm:p-10 border border-cyan-500/20 space-y-6">
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-400/30 flex items-center justify-center mx-auto mb-3">
+              <Lock className="w-5 h-5 text-cyan-400" />
+            </div>
+            <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-400">
+              Admin Studio
+            </span>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+              Blog Admin Login
+            </h1>
+            <p className="text-xs text-slate-400">
+              Sign in to upload new articles, preview the fixed UI template, and manage your blog history.
+            </p>
+          </div>
+
+          {loginError && (
+            <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-xs text-rose-300">
+              {loginError}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-mono text-slate-300">Admin Email</label>
+              <input
+                required
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@infotivesolutions.com"
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-mono text-slate-300">Password</label>
+              <div className="relative">
+                <input
+                  required
+                  type={showPass ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter admin password"
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl pl-4 pr-11 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loginBusy}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60 transition-opacity cursor-pointer"
+            >
+              {loginBusy ? 'Signing in...' : 'Sign In to Admin Panel'}
+            </button>
+          </form>
+
+          <div className="text-center pt-2">
+            <Link to="/blog" className="text-xs font-mono text-slate-400 hover:text-cyan-400">
+              ← Back to Blog Page
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ---------- ADMIN DASHBOARD ----------
+  return (
+    <div className="pt-28 pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        {/* Top Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5 mb-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300">
+                <Database className="w-3 h-3" />
+                {storageLabel}
+              </span>
+              <span className="text-[11px] font-mono text-slate-400">
+                Signed in as {admin.email}
+              </span>
+            </div>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
+              Blog Admin Studio
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/blog"
+              target="_blank"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-medium text-white transition-colors"
+            >
+              View Live Blog <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Logout
+            </button>
+          </div>
+        </div>
+
+        {/* Toast Notice */}
+        {notice && (
+          <div
+            className={`rounded-2xl px-4 py-3 text-sm flex items-center justify-between gap-3 border ${
+              notice.type === 'success'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              {notice.text}
+            </span>
+            <button type="button" onClick={() => setNotice(null)} className="cursor-pointer">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Stats Row */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: 'Total Blogs', value: stats.total, color: 'text-white' },
+            { label: 'Published', value: stats.published, color: 'text-emerald-400' },
+            { label: 'Drafts', value: stats.drafts, color: 'text-amber-400' },
+            { label: 'Total Views', value: stats.views, color: 'text-cyan-400' },
+          ].map((s) => (
+            <div key={s.label} className="glass-card rounded-2xl p-5 border border-white/10">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                {s.label}
+              </div>
+              <div className={`font-display text-3xl font-bold mt-1 ${s.color}`}>
+                {s.value}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Tabs */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab('editor')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'editor'
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
+            }`}
+          >
+            <FilePlus2 className="w-4 h-4" />
+            {editingId ? 'Edit Blog' : 'Upload New Blog'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('history')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'history'
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
+            }`}
+          >
+            <History className="w-4 h-4" />
+            Blog History ({blogs.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('preview')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'preview'
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
+            }`}
+          >
+            <Eye className="w-4 h-4" />
+            Live Template Preview
+          </button>
+        </div>
+
+        {/* TAB 1: UPLOAD / EDIT BLOG */}
+        {activeTab === 'editor' && (
+          <div className="grid lg:grid-cols-12 gap-6 items-start">
+            {/* Left Form */}
+            <div className="lg:col-span-8 space-y-6">
+              {editingId && (
+                <div className="rounded-2xl bg-cyan-500/10 border border-cyan-400/30 px-4 py-3 flex items-center justify-between text-xs text-cyan-200">
+                  <span>Editing existing blog — saving will update the same page URL.</span>
+                  <button
+                    type="button"
+                    onClick={resetEditor}
+                    className="underline hover:text-white cursor-pointer"
+                  >
+                    + Switch to New Blog
+                  </button>
+                </div>
+              )}
+
+              {/* Basic Details */}
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+                  <FileText className="w-4 h-4" />
+                  1. Basic Details (Fills Fixed Hero UI)
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs text-slate-300">Blog Title *</label>
+                  <input
+                    type="text"
+                    value={form.title}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setForm((prev) => ({
+                        ...prev,
+                        title: val,
+                        slug: slugTouched ? prev.slug : slugify(val),
+                      }));
+                    }}
+                    placeholder="e.g., How AI Agents Automate 80% of Lead Follow-Up"
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
+                  />
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">URL Slug</label>
+                    <input
+                      type="text"
+                      value={form.slug}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }));
+                      }}
+                      placeholder="auto-generated-from-title"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs font-mono text-cyan-300 placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Category</label>
+                    <select
+                      value={form.category}
+                      onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+                    >
+                      {BLOG_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs text-slate-300">Short Excerpt / Summary *</label>
+                  <textarea
+                    rows={3}
+                    value={form.excerpt}
+                    onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
+                    placeholder="2–3 crisp lines shown on the Blog card and right under the H1 title."
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
+                  />
+                </div>
+
+                <div className="grid sm:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Author Name</label>
+                    <input
+                      type="text"
+                      value={form.author}
+                      onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Publish Date</label>
+                    <input
+                      type="text"
+                      value={form.publishedAt}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, publishedAt: e.target.value }))
+                      }
+                      placeholder="Dec 19, 2026"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Read Time (optional)</label>
+                    <input
+                      type="text"
+                      value={form.readTime}
+                      onChange={(e) => setForm((prev) => ({ ...prev, readTime: e.target.value }))}
+                      placeholder="Auto calculated"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4 items-center">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Tags (comma-separated)</label>
+                    <input
+                      type="text"
+                      value={form.tags}
+                      onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
+                      placeholder="AI Agents, n8n, Growth, ROI"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                  <label className="flex items-center gap-3 pt-5 text-sm text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.featured}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, featured: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-cyan-400"
+                    />
+                    Mark as Featured Lead Article on Blog page
+                  </label>
+                </div>
+              </div>
+
+              {/* Cover Image */}
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+                  <ImageIcon className="w-4 h-4" />
+                  2. Cover Image URL
+                </div>
+                <input
+                  type="url"
+                  value={form.coverImage}
+                  onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
+                  placeholder="https://images.unsplash.com/..."
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <span className="text-[11px] font-mono text-slate-400 self-center mr-1">
+                    Quick presets:
+                  </span>
+                  {COVER_PRESETS.map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, coverImage: p.url }))}
+                      className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-[11px] text-slate-300 cursor-pointer"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Key Takeaways */}
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+                    <Sparkles className="w-4 h-4" />
+                    3. Key Takeaways Box
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addTakeaway}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-cyan-400 hover:text-white cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add point
+                  </button>
+                </div>
+                <div className="space-y-2.5">
+                  {form.keyTakeaways.map((point, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={point}
+                        onChange={(e) => updateTakeaway(idx, e.target.value)}
+                        placeholder={`Takeaway #${idx + 1}`}
+                        className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                      />
+                      {form.keyTakeaways.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeTakeaway(idx)}
+                          className="p-2.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Structured Sections */}
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+                    4. Article Sections (Same Consistent UI)
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addSection}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-xs font-medium text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Section
+                  </button>
+                </div>
+
+                {form.sections.map((section, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-2xl bg-white/[0.02] border border-white/10 p-5 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-mono text-cyan-400">
+                        SECTION {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => moveSection(idx, -1)}
+                          disabled={idx === 0}
+                          className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                          title="Move up"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveSection(idx, 1)}
+                          disabled={idx === form.sections.length - 1}
+                          className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                          title="Move down"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        {form.sections.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeSection(idx)}
+                            className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                            title="Delete section"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={section.heading}
+                      onChange={(e) => updateSection(idx, 'heading', e.target.value)}
+                      placeholder="Section heading"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm font-semibold text-white placeholder:text-slate-500 outline-none"
+                    />
+                    <textarea
+                      rows={4}
+                      value={section.body}
+                      onChange={(e) => updateSection(idx, 'body', e.target.value)}
+                      placeholder="Write paragraphs here (leave a blank line between paragraphs)..."
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                    <textarea
+                      rows={2}
+                      value={section.bulletText}
+                      onChange={(e) => updateSection(idx, 'bulletText', e.target.value)}
+                      placeholder="Optional bullet points (one point per line)"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={section.quote}
+                      onChange={(e) => updateSection(idx, 'quote', e.target.value)}
+                      placeholder="Optional highlight quote block"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs italic text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Optional CTA */}
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
+                <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+                  5. Bottom CTA Box (Optional)
+                </div>
+                <input
+                  type="text"
+                  value={form.ctaHeading}
+                  onChange={(e) => setForm((prev) => ({ ...prev, ctaHeading: e.target.value }))}
+                  placeholder="Default: Want this system built for your business?"
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                />
+                <input
+                  type="text"
+                  value={form.ctaText}
+                  onChange={(e) => setForm((prev) => ({ ...prev, ctaText: e.target.value }))}
+                  placeholder="Optional supporting sentence..."
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Right Sticky Publish Panel */}
+            <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-28">
+              <div className="glass-card rounded-3xl p-6 border border-cyan-500/25 space-y-5">
+                <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+                  Card Preview
+                </div>
+                <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#070B14]">
+                  <div className="aspect-[16/10] w-full overflow-hidden">
+                    <BlogCover
+                      src={form.coverImage}
+                      alt={form.title}
+                      category={form.category}
+                    />
+                  </div>
+                  <div className="p-4 space-y-2">
+                    <div className="flex items-center justify-between text-[10px] font-mono">
+                      <span className="text-cyan-400">{form.category}</span>
+                      <span className="text-slate-400">
+                        {form.readTime || previewBlog.readTime}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-base font-bold text-white leading-snug line-clamp-2">
+                      {form.title || 'Your blog title will appear here'}
+                    </h3>
+                    <p className="text-xs text-slate-400 line-clamp-2">
+                      {form.excerpt || 'Your short summary fills right here on the card.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 pt-2">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleSave('published')}
+                    className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60 cursor-pointer"
+                  >
+                    {saving
+                      ? 'Saving...'
+                      : editingId
+                      ? 'Update & Publish'
+                      : 'Publish Blog Live'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleSave('draft')}
+                    className="w-full py-2.5 rounded-xl bg-white/[0.05] border border-white/15 hover:border-amber-400/50 text-sm font-medium text-slate-200 cursor-pointer"
+                  >
+                    Save as Draft
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('preview')}
+                    className="w-full py-2.5 rounded-xl bg-transparent border border-cyan-500/30 text-xs font-mono text-cyan-300 hover:bg-cyan-500/10 cursor-pointer"
+                  >
+                    Preview Full Page Template →
+                  </button>
+                </div>
+
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  URL Preview:{' '}
+                  <span className="font-mono text-cyan-300 break-all">
+                    /blog/{previewBlog.slug}
+                  </span>
+                </p>
+              </div>
+            </aside>
+          </div>
+        )}
+
+        {/* TAB 2: BLOG HISTORY */}
+        {activeTab === 'history' && (
+          <div className="space-y-5">
+            <div className="glass-card rounded-2xl p-4 border border-white/10 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="Search upload history by title, slug, or category..."
+                  className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                {['all', 'published', 'draft'].map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatusFilter(st)}
+                    className={`px-3.5 py-2 rounded-full text-xs font-medium capitalize cursor-pointer ${
+                      statusFilter === st
+                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                        : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {loadingBlogs ? (
+              <div className="glass-card rounded-3xl p-12 text-center text-sm text-slate-400">
+                Loading blog history...
+              </div>
+            ) : filteredHistory.length === 0 ? (
+              <div className="glass-card rounded-3xl p-12 text-center space-y-3 border border-white/10">
+                <History className="w-10 h-10 text-slate-500 mx-auto" />
+                <p className="text-white font-semibold">No blogs in history yet</p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('editor')}
+                  className="px-5 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+                >
+                  + Upload First Blog
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredHistory.map((blog) => (
+                  <div
+                    key={blog._id || blog.slug}
+                    className="glass-card rounded-2xl p-4 sm:p-5 border border-white/10 flex flex-col lg:flex-row lg:items-center gap-4"
+                  >
+                    <div className="w-full lg:w-32 aspect-[16/10] rounded-xl overflow-hidden shrink-0 border border-white/10">
+                      <BlogCover
+                        src={blog.coverImage}
+                        alt={blog.title}
+                        category={blog.category}
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full border ${
+                            blog.status === 'published'
+                              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                              : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                          }`}
+                        >
+                          {blog.status === 'published' ? 'Published' : 'Draft'}
+                        </span>
+                        <span className="text-cyan-400">{blog.category}</span>
+                        {blog.featured && (
+                          <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                            Featured
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-white truncate">
+                        {blog.title}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-slate-400">
+                        <span>/blog/{blog.slug}</span>
+                        <span>Published: {blog.publishedAt}</span>
+                        <span>Views: {blog.views || 0}</span>
+                        {blog.updatedAt && (
+                          <span>
+                            Saved: {new Date(blog.updatedAt).toLocaleDateString('en-IN')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(blog)}
+                        className="px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
+                      >
+                        {blog.status === 'published' ? 'Move to Draft' : 'Publish'}
+                      </button>
+                      <Link
+                        to={`/blog/${blog.slug}`}
+                        target="_blank"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-cyan-300"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> View
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => startEdit(blog)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-white cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" /> Edit
+                      </button>
+
+                      {confirmDeleteId === blog._id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(blog._id)}
+                            className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1.5 rounded-lg bg-white/10 text-xs text-slate-300 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(blog._id)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-xs text-rose-300 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Delete
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: LIVE TEMPLATE PREVIEW */}
+        {activeTab === 'preview' && (
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-cyan-500/10 border border-cyan-500/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-cyan-200">
+              <span>
+                Exact preview of the fixed Blog Template — every uploaded article uses this same UI automatically.
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('editor')}
+                className="underline hover:text-white cursor-pointer"
+              >
+                ← Back to Editor
+              </button>
+            </div>
+            <div className="glass-card rounded-3xl p-6 sm:p-10 border border-white/10">
+              <BlogDetailTemplate blog={previewBlog} previewMode />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

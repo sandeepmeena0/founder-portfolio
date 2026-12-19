@@ -21,8 +21,9 @@ import {
   SeoCheckerPage,
   AccessibilityCheckerPage,
   WhoHostsPage,
-  BlogPage,
 } from './pages/ResourcePages';
+import { BlogPage, BlogDetailPage } from './pages/BlogPages';
+import { AdminPage } from './pages/AdminPage';
 import { FreeAIMapPage } from './pages/FreeAIMapPage';
 
 function ScrollProgressBar() {
@@ -98,6 +99,8 @@ function AnimatedRoutes() {
         <Route path="/tools/accessibility-checker" element={<AccessibilityCheckerPage />} />
         <Route path="/tools/who-hosts-my-website" element={<WhoHostsPage />} />
         <Route path="/blog" element={<BlogPage />} />
+        <Route path="/blog/:slug" element={<BlogDetailPage />} />
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="/contact" element={<ContactPage />} />
       </Routes>
     </div>

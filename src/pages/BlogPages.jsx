@@ -1,0 +1,680 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Calendar,
+  Check,
+  Clock,
+  Eye,
+  Lock,
+  Quote,
+  Search,
+  Share2,
+  Sparkles,
+  Tag,
+} from 'lucide-react';
+import {
+  BLOG_CATEGORIES,
+  fetchBlogBySlug,
+  fetchPublishedBlogs,
+} from '../data/blogData';
+
+export const BlogCover = ({ src, alt, category, className = '' }) => {
+  const [imgError, setImgError] = useState(false);
+
+  if (src && !imgError) {
+    return (
+      <img
+        src={src}
+        alt={alt || 'Blog cover'}
+        loading="lazy"
+        onError={() => setImgError(true)}
+        className={`w-full h-full object-cover ${className}`}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`w-full h-full bg-gradient-to-br from-[#0B1F33] via-[#0F1B3A] to-[#0A1020] flex flex-col items-center justify-center p-6 text-center relative overflow-hidden ${className}`}
+    >
+      <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-cyan-500/20 blur-2xl" />
+      <div className="absolute -bottom-12 -left-12 w-40 h-40 rounded-full bg-blue-600/20 blur-2xl" />
+      <Sparkles className="w-8 h-8 text-cyan-400 mb-3 relative z-10" />
+      <span className="text-xs font-mono uppercase tracking-widest text-cyan-300 relative z-10">
+        {category || 'Infotive Insights'}
+      </span>
+    </div>
+  );
+};
+
+/**
+ * Fixed reusable article template.
+ * Used on BOTH /blog/:slug and the Admin Panel's Live Preview
+ * so every uploaded blog has the exact same consistent UI.
+ */
+export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [] }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/blog/${blog.slug || ''}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const tags = Array.isArray(blog.tags)
+    ? blog.tags
+    : String(blog.tags || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+  const takeaways = Array.isArray(blog.keyTakeaways)
+    ? blog.keyTakeaways.filter((k) => String(k || '').trim())
+    : [];
+
+  const sections = Array.isArray(blog.sections)
+    ? blog.sections.filter(
+        (s) =>
+          (s.heading || '').trim() ||
+          (s.body || '').trim() ||
+          (s.quote || '').trim() ||
+          (Array.isArray(s.bulletPoints) && s.bulletPoints.some((b) => b.trim()))
+      )
+    : [];
+
+  return (
+    <article className={previewMode ? 'space-y-8' : 'pt-32 pb-24'}>
+      <div className={previewMode ? 'space-y-8' : 'max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10'}>
+        {/* Top Navigation */}
+        {!previewMode && (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Link
+              to="/blog"
+              className="inline-flex items-center gap-2 text-xs font-mono text-slate-400 hover:text-cyan-400 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Blog
+            </Link>
+            <div className="text-xs font-mono text-slate-500">
+              <Link to="/" className="hover:text-white">Home</Link>
+              <span className="mx-1.5">›</span>
+              <Link to="/blog" className="hover:text-white">Blog</Link>
+              <span className="mx-1.5">›</span>
+              <span className="text-cyan-400">{blog.category || 'Article'}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Header Meta & Title */}
+        <header className="space-y-5">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
+            <span className="px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300">
+              {blog.category || 'AI & Automation'}
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-slate-400">
+              <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+              {blog.publishedAt || 'Draft'}
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-slate-400">
+              <Clock className="w-3.5 h-3.5 text-cyan-400" />
+              {blog.readTime || '5 min read'}
+            </span>
+            {typeof blog.views === 'number' && !previewMode && (
+              <span className="inline-flex items-center gap-1.5 text-slate-400">
+                <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                {blog.views} views
+              </span>
+            )}
+          </div>
+
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-[1.15]">
+            {blog.title || 'Your Blog Title Appears Here'}
+          </h1>
+
+          <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-3xl">
+            {blog.excerpt ||
+              'Write a concise summary explaining what the reader will learn from this article.'}
+          </p>
+
+          {/* Author Row */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-sm shadow-lg shadow-cyan-500/20">
+                {(blog.author || 'AG')
+                  .split(' ')
+                  .map((p) => p[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-white">
+                  {blog.author || 'Avinash Gour'}
+                </div>
+                <div className="text-xs text-slate-400">
+                  {blog.authorRole || 'Founder & CEO, Infotive Solutions'}
+                </div>
+              </div>
+            </div>
+
+            {!previewMode && (
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    Link Copied
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-3.5 h-3.5 text-cyan-400" />
+                    Share Article
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Fixed 16:9 Cover Image */}
+        <div className="aspect-[16/9] w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
+          <BlogCover src={blog.coverImage} alt={blog.title} category={blog.category} />
+        </div>
+
+        {/* Key Takeaways Box */}
+        {takeaways.length > 0 && (
+          <div className="glass-card rounded-2xl p-6 sm:p-7 border border-cyan-500/25 bg-cyan-500/[0.03] space-y-3">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+              <Sparkles className="w-4 h-4" />
+              Key Takeaways
+            </div>
+            <ul className="space-y-2.5">
+              {takeaways.map((point, i) => (
+                <li key={i} className="flex items-start gap-3 text-sm sm:text-[15px] text-slate-200 leading-relaxed">
+                  <span className="mt-1.5 w-2 h-2 rounded-full bg-cyan-400 shrink-0" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Structured Content Sections */}
+        <div className="space-y-9">
+          {sections.length === 0 ? (
+            <div className="glass-card rounded-2xl p-6 border border-white/10 text-sm text-slate-400 italic">
+              Add content sections in the editor to preview your structured article layout here.
+            </div>
+          ) : (
+            sections.map((section, idx) => (
+              <section key={idx} className="space-y-4">
+                {section.heading && (
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white flex items-baseline gap-3">
+                    <span className="text-sm font-mono text-cyan-400/90">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span>{section.heading}</span>
+                  </h2>
+                )}
+
+                {section.body &&
+                  section.body
+                    .split(/\n{2,}/)
+                    .map((para) => para.trim())
+                    .filter(Boolean)
+                    .map((para, pIdx) => (
+                      <p
+                        key={pIdx}
+                        className="text-slate-300 text-[15px] sm:text-base leading-[1.8]"
+                      >
+                        {para}
+                      </p>
+                    ))}
+
+                {Array.isArray(section.bulletPoints) && section.bulletPoints.length > 0 && (
+                  <ul className="space-y-2.5 pl-1 pt-1">
+                    {section.bulletPoints.map((bp, bIdx) => (
+                      <li
+                        key={bIdx}
+                        className="flex items-start gap-3 text-sm sm:text-[15px] text-slate-200 leading-relaxed"
+                      >
+                        <Check className="w-4 h-4 text-cyan-400 mt-1 shrink-0" />
+                        <span>{bp}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {section.quote && (
+                  <blockquote className="glass-card rounded-2xl p-6 border-l-4 border-cyan-400 bg-white/[0.02] my-2">
+                    <Quote className="w-5 h-5 text-cyan-400/70 mb-2" />
+                    <p className="text-base sm:text-lg text-white font-medium leading-relaxed">
+                      {section.quote}
+                    </p>
+                  </blockquote>
+                )}
+              </section>
+            ))
+          )}
+        </div>
+
+        {/* Tags */}
+        {tags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-6 border-t border-white/10">
+            <Tag className="w-4 h-4 text-slate-500 mr-1" />
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className="text-xs font-mono px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-slate-300"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Fixed Bottom CTA Card */}
+        <div className="glass-card rounded-3xl p-8 sm:p-10 border border-cyan-500/25 text-center space-y-4">
+          <span className="inline-block text-[11px] font-mono uppercase tracking-widest text-cyan-400">
+            Infotive Solutions • Next Step
+          </span>
+          <h3 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            {blog.ctaHeading || 'Want this system built for your business?'}
+          </h3>
+          <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto">
+            {blog.ctaText ||
+              'Talk with Avinash Gour & the Infotive Solutions team to automate workflows, launch high-converting websites, or scale growth.'}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold shadow-lg shadow-cyan-500/20 hover:opacity-95 transition-opacity"
+            >
+              Book Strategy Call <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              to="/ai-map"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-white text-sm font-medium transition-colors"
+            >
+              Get Free Growth Plan
+            </Link>
+          </div>
+        </div>
+
+        {/* Related Articles */}
+        {!previewMode && relatedBlogs.length > 0 && (
+          <div className="pt-8 space-y-6">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-2xl font-bold text-white">More Articles</h3>
+              <Link
+                to="/blog"
+                className="text-xs font-mono text-cyan-400 hover:underline inline-flex items-center gap-1"
+              >
+                View all <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {relatedBlogs.map((item) => (
+                <Link
+                  key={item._id || item.slug}
+                  to={`/blog/${item.slug}`}
+                  className="glass-card glass-card-hover rounded-2xl overflow-hidden flex flex-col border border-white/10 group"
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden">
+                    <BlogCover
+                      src={item.coverImage}
+                      alt={item.title}
+                      category={item.category}
+                      className="group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
+                    <div className="space-y-2">
+                      <span className="text-[11px] font-mono text-cyan-400">
+                        {item.category}
+                      </span>
+                      <h4 className="font-display text-base font-bold text-white leading-snug line-clamp-2">
+                        {item.title}
+                      </h4>
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-400 flex items-center justify-between pt-2 border-t border-white/5">
+                      <span>{item.publishedAt}</span>
+                      <span>{item.readTime}</span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+};
+
+export const BlogPage = () => {
+  const [blogs, setBlogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('All');
+
+  useEffect(() => {
+    let active = true;
+    fetchPublishedBlogs().then(({ blogs: list }) => {
+      if (active) {
+        setBlogs(list);
+        setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const categories = useMemo(() => {
+    const used = new Set(blogs.map((b) => b.category).filter(Boolean));
+    return ['All', ...BLOG_CATEGORIES.filter((c) => used.has(c)), ...Array.from(used).filter((c) => !BLOG_CATEGORIES.includes(c))];
+  }, [blogs]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return blogs.filter((b) => {
+      const catMatch = category === 'All' || b.category === category;
+      if (!catMatch) return false;
+      if (!q) return true;
+      return (
+        (b.title || '').toLowerCase().includes(q) ||
+        (b.excerpt || '').toLowerCase().includes(q) ||
+        (b.category || '').toLowerCase().includes(q) ||
+        (b.tags || []).some((t) => String(t).toLowerCase().includes(q))
+      );
+    });
+  }, [blogs, search, category]);
+
+  const showFeaturedHero = !search.trim() && category === 'All' && filtered.length > 0;
+  const featured = showFeaturedHero
+    ? filtered.find((b) => b.featured) || filtered[0]
+    : null;
+  const gridBlogs = showFeaturedHero
+    ? filtered.filter((b) => b._id !== featured?._id)
+    : filtered;
+
+  return (
+    <div className="pt-32 pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        {/* Hero Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="space-y-4 max-w-2xl">
+            <div className="text-xs font-mono text-slate-400">
+              <Link to="/" className="hover:text-white">Home</Link> › Learn ›{' '}
+              <span className="text-cyan-400">Blog</span>
+            </div>
+            <span className="inline-flex items-center gap-2 text-[11px] font-mono px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-300">
+              <BookOpen className="w-3.5 h-3.5" />
+              Notes on AI, Automation &amp; Growth
+            </span>
+            <h1 className="font-display text-4xl sm:text-5xl font-bold text-white leading-tight">
+              Insights &amp; Playbooks
+            </h1>
+            <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
+              Field-tested guides on AI agents, workflow automation, high-converting web engineering, digital marketing, and video funnels from Avinash Gour &amp; Infotive Solutions.
+            </p>
+          </div>
+
+          <Link
+            to="/admin"
+            className="self-start lg:self-end inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-mono text-slate-300 hover:text-white transition-colors"
+          >
+            <Lock className="w-3.5 h-3.5 text-cyan-400" />
+            Admin Panel
+          </Link>
+        </div>
+
+        {/* Search & Filter Bar */}
+        <div className="glass-card rounded-2xl p-3 sm:p-4 border border-white/10 flex flex-col lg:flex-row lg:items-center gap-4">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search articles, topics, or tags..."
+              className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`px-3.5 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                  category === cat
+                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                    : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white hover:border-white/25'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Loading State */}
+        {loading ? (
+          <div className="grid md:grid-cols-3 gap-6">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="glass-card rounded-3xl h-80 animate-pulse border border-white/5" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="glass-card rounded-3xl p-12 border border-white/10 text-center space-y-4">
+            <BookOpen className="w-10 h-10 text-slate-500 mx-auto" />
+            <h2 className="font-display text-xl font-bold text-white">No articles found</h2>
+            <p className="text-sm text-slate-400">
+              Try clearing your search or publish a new article from the Admin Panel.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setCategory('All');
+              }}
+              className="px-5 py-2 rounded-full bg-white/[0.06] border border-white/15 text-xs font-medium text-white hover:border-cyan-400/40 cursor-pointer"
+            >
+              Reset filters
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-10">
+            {/* Featured Hero Article */}
+            {featured && (
+              <Link
+                to={`/blog/${featured.slug}`}
+                className="glass-card glass-card-hover rounded-3xl overflow-hidden border border-white/10 grid lg:grid-cols-12 group"
+              >
+                <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[360px] overflow-hidden">
+                  <BlogCover
+                    src={featured.coverImage}
+                    alt={featured.title}
+                    category={featured.category}
+                    className="group-hover:scale-105 transition-transform duration-700"
+                  />
+                </div>
+                <div className="lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between space-y-6">
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono">
+                      <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+                        Featured
+                      </span>
+                      <span className="text-slate-400">{featured.category}</span>
+                      <span className="text-slate-600">•</span>
+                      <span className="text-slate-400">{featured.readTime}</span>
+                    </div>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-snug group-hover:text-cyan-300 transition-colors">
+                      {featured.title}
+                    </h2>
+                    <p className="text-sm text-slate-400 leading-relaxed line-clamp-4">
+                      {featured.excerpt}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-4 border-t border-white/10">
+                    <div className="text-xs">
+                      <div className="font-semibold text-white">{featured.author || 'Avinash Gour'}</div>
+                      <div className="text-slate-400 font-mono text-[11px]">{featured.publishedAt}</div>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400 group-hover:translate-x-1 transition-transform">
+                      Read Article <ArrowRight className="w-4 h-4" />
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            )}
+
+            {/* Uniform 3-Column Grid */}
+            {gridBlogs.length > 0 && (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {gridBlogs.map((post) => (
+                  <Link
+                    key={post._id || post.slug}
+                    to={`/blog/${post.slug}`}
+                    className="glass-card glass-card-hover rounded-3xl overflow-hidden border border-white/10 flex flex-col group"
+                  >
+                    <div className="aspect-[16/10] w-full overflow-hidden">
+                      <BlogCover
+                        src={post.coverImage}
+                        alt={post.title}
+                        category={post.category}
+                        className="group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                    <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between text-[11px] font-mono">
+                          <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-300">
+                            {post.category}
+                          </span>
+                          <span className="text-slate-400">{post.readTime}</span>
+                        </div>
+                        <h3 className="font-display text-xl font-bold text-white leading-snug group-hover:text-cyan-300 transition-colors line-clamp-2">
+                          {post.title}
+                        </h3>
+                        <p className="text-sm text-slate-400 leading-relaxed line-clamp-3">
+                          {post.excerpt}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-4 border-t border-white/10 text-xs">
+                        <span className="font-mono text-slate-400 text-[11px]">
+                          {post.publishedAt}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-cyan-400">
+                          Read <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Bottom CTA */}
+        <div className="glass-card rounded-3xl p-8 sm:p-10 border border-cyan-500/20 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="space-y-2 text-center md:text-left">
+            <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-400">
+              Work with Infotive Solutions
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+              Ready to automate your growth pipeline?
+            </h2>
+            <p className="text-sm text-slate-400 max-w-xl">
+              Book a strategy call with Avinash Gour&apos;s team or request a custom Free Growth Plan tailored to your workflow.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              to="/contact"
+              className="px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold"
+            >
+              Book Strategy Call →
+            </Link>
+            <Link
+              to="/ai-map"
+              className="px-6 py-3 rounded-full bg-white/[0.05] border border-white/15 text-white text-sm font-medium hover:border-cyan-400/50"
+            >
+              Free Growth Plan
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const BlogDetailPage = () => {
+  const { slug } = useParams();
+  const [blog, setBlog] = useState(null);
+  const [related, setRelated] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([fetchBlogBySlug(slug), fetchPublishedBlogs()]).then(
+      ([{ blog: found }, { blogs: all }]) => {
+        if (!active) return;
+        setBlog(found);
+        setRelated(
+          all.filter((b) => b.slug !== slug && b._id !== found?._id).slice(0, 3)
+        );
+        setLoading(false);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="pt-32 pb-24 max-w-4xl mx-auto px-4 space-y-6">
+        <div className="h-8 w-40 rounded-lg bg-white/5 animate-pulse" />
+        <div className="h-14 w-full rounded-xl bg-white/5 animate-pulse" />
+        <div className="aspect-[16/9] w-full rounded-3xl bg-white/5 animate-pulse" />
+      </div>
+    );
+  }
+
+  if (!blog) {
+    return (
+      <div className="pt-36 pb-24 max-w-2xl mx-auto px-4 text-center space-y-5">
+        <h1 className="font-display text-3xl font-bold text-white">Article not found</h1>
+        <p className="text-sm text-slate-400">
+          This article may have been moved, drafted, or deleted.
+        </p>
+        <Link
+          to="/blog"
+          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Blog
+        </Link>
+      </div>
+    );
+  }
+
+  return <BlogDetailTemplate blog={blog} relatedBlogs={related} />;
+};
