@@ -7,26 +7,51 @@ export const BLOG_CATEGORIES = [
   'Growth Strategy',
 ];
 
+export const optimizeImageUrl = (url, width = 960, quality = 82) => {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (raw.includes('images.unsplash.com')) {
+    try {
+      const parsed = new URL(raw);
+      parsed.searchParams.set('auto', 'format,compress');
+      parsed.searchParams.set('fm', 'webp');
+      parsed.searchParams.set('fit', 'crop');
+      parsed.searchParams.set('w', String(width));
+      parsed.searchParams.set('q', String(quality));
+      return parsed.toString();
+    } catch {
+      return raw;
+    }
+  }
+  return raw;
+};
+
+export const buildImageSrcSet = (url) => {
+  const raw = String(url || '').trim();
+  if (!raw.includes('images.unsplash.com')) return undefined;
+  return `${optimizeImageUrl(raw, 640, 80)} 640w, ${optimizeImageUrl(raw, 960, 82)} 960w, ${optimizeImageUrl(raw, 1400, 82)} 1400w`;
+};
+
 export const COVER_PRESETS = [
   {
     label: 'AI Systems',
-    url: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1400&q=80',
+    url: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
   },
   {
     label: 'Automation Flow',
-    url: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1400&q=80',
+    url: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
   },
   {
     label: 'Web Engineering',
-    url: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=1400&q=80',
+    url: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
   },
   {
     label: 'Marketing Growth',
-    url: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=80',
+    url: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
   },
   {
     label: 'Video Studio',
-    url: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1400&q=80',
+    url: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
   },
 ];
 
@@ -39,7 +64,7 @@ export const DEFAULT_SEED_BLOGS = [
     excerpt:
       'A practical breakdown of how we replace repetitive CRM syncing, lead triage, and internal handoffs using n8n, RAG agents, and reliable human-in-the-loop checkpoints.',
     coverImage:
-      'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
     author: 'Avinash Gour',
     authorRole: 'Founder & CEO, Infotive Solutions',
     readTime: '6 min read',
@@ -99,7 +124,7 @@ export const DEFAULT_SEED_BLOGS = [
     excerpt:
       'Why a fast design alone is no longer enough—and how wiring your Webflow or React site to instant AI follow-up doubles qualified strategy call bookings.',
     coverImage:
-      'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
     author: 'Avinash Gour',
     authorRole: 'Founder & CEO, Infotive Solutions',
     readTime: '5 min read',
@@ -144,7 +169,7 @@ export const DEFAULT_SEED_BLOGS = [
     excerpt:
       'How combining short-form product launch videos with automated Meta Ads follow-up and instant WhatsApp qualification closes leads faster with lower ad waste.',
     coverImage:
-      'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
     author: 'Avinash Gour',
     authorRole: 'Founder & CEO, Infotive Solutions',
     readTime: '4 min read',
@@ -189,7 +214,7 @@ export const DEFAULT_SEED_BLOGS = [
     excerpt:
       'A practical guide to grounding customer-facing AI assistants in your SOPs, pricing PDFs, and FAQs so they answer accurately 24/7 and hand off cleanly to your team.',
     coverImage:
-      'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
     author: 'Avinash Gour',
     authorRole: 'Founder & CEO, Infotive Solutions',
     readTime: '6 min read',
@@ -245,7 +270,7 @@ export const DEFAULT_SEED_BLOGS = [
     excerpt:
       'Should your next website launch on Webflow or a custom React/MERN architecture? Here is an honest founder breakdown of speed, cost, SEO, and scalability.',
     coverImage:
-      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
     author: 'Avinash Gour',
     authorRole: 'Founder & CEO, Infotive Solutions',
     readTime: '6 min read',
@@ -300,7 +325,7 @@ export const DEFAULT_SEED_BLOGS = [
     excerpt:
       'Views do not pay invoices—qualified inquiries do. Here is how our video production team scripts, shoots, and edits short-form content built to convert.',
     coverImage:
-      'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
     author: 'Avinash Gour',
     authorRole: 'Founder & CEO, Infotive Solutions',
     readTime: '5 min read',
@@ -349,7 +374,7 @@ export const DEFAULT_SEED_BLOGS = [
     excerpt:
       'Inside the exact Understand → Plan → Build → Launch framework we use across USA, UK, UAE, Singapore, and Australia to turn messy operations into predictable pipelines.',
     coverImage:
-      'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format,compress&fm=webp&fit=crop&w=1200&q=82',
     author: 'Avinash Gour',
     authorRole: 'Founder & CEO, Infotive Solutions',
     readTime: '6 min read',

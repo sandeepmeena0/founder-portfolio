@@ -17,22 +17,55 @@ import {
 } from 'lucide-react';
 import {
   BLOG_CATEGORIES,
+  buildImageSrcSet,
   fetchBlogBySlug,
   fetchPublishedBlogs,
+  optimizeImageUrl,
 } from '../data/blogData';
 
-export const BlogCover = ({ src, alt, category, className = '' }) => {
+export const BlogCover = ({
+  src,
+  alt,
+  category,
+  className = '',
+  priority = false,
+  sizes = '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 420px',
+}) => {
   const [imgError, setImgError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  const optimizedSrc = useMemo(
+    () => optimizeImageUrl(src, priority ? 1280 : 900, 82),
+    [src, priority]
+  );
+  const srcSet = useMemo(() => buildImageSrcSet(src), [src]);
+
+  useEffect(() => {
+    setImgError(false);
+    setLoaded(false);
+  }, [src]);
 
   if (src && !imgError) {
     return (
-      <img
-        src={src}
-        alt={alt || 'Blog cover'}
-        loading="lazy"
-        onError={() => setImgError(true)}
-        className={`w-full h-full object-cover ${className}`}
-      />
+      <div className="relative w-full h-full bg-[#0B1220] overflow-hidden">
+        {!loaded && (
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1220] via-[#16233B] to-[#0B1220] animate-pulse" />
+        )}
+        <img
+          src={optimizedSrc}
+          srcSet={srcSet}
+          sizes={sizes}
+          alt={alt || 'Blog cover'}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={priority ? 'high' : 'auto'}
+          onLoad={() => setLoaded(true)}
+          onError={() => setImgError(true)}
+          className={`w-full h-full object-cover transition-opacity duration-300 ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          } ${className}`}
+        />
+      </div>
     );
   }
 
@@ -189,7 +222,13 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
 
         {/* Fixed 16:9 Cover Image */}
         <div className="aspect-[16/9] w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
-          <BlogCover src={blog.coverImage} alt={blog.title} category={blog.category} />
+          <BlogCover
+            src={blog.coverImage}
+            alt={blog.title}
+            category={blog.category}
+            priority
+            sizes="(max-width: 1024px) 100vw, 1024px"
+          />
         </div>
 
         {/* Key Takeaways Box */}
@@ -563,6 +602,8 @@ export const BlogPage = () => {
                     src={featured.coverImage}
                     alt={featured.title}
                     category={featured.category}
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 720px"
                     className="group-hover:scale-105 transition-transform duration-700"
                   />
                 </div>
