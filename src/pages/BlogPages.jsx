@@ -363,18 +363,15 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
             sections.some((s) => (s.heading || '').trim()) ||
             faqs.length > 0 ||
             blog.conclusion) && (
-            <aside
-              data-lenis-prevent
-              className="lg:col-span-4 lg:order-2 lg:sticky lg:top-28 lg:self-start lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:pr-1 space-y-5"
-            >
+            <aside className="lg:col-span-4 lg:order-2 lg:sticky lg:top-24 lg:self-start">
               <nav
                 aria-label="Table of Contents"
-                className="glass-card rounded-3xl border border-cyan-500/20 bg-white/[0.02] p-5 sm:p-6 space-y-4 shadow-xl"
+                className="glass-card rounded-2xl border border-cyan-500/20 bg-white/[0.02] p-4 sm:p-5 space-y-3 shadow-xl"
               >
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-                      <BookOpen className="w-4 h-4" />
+                    <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-cyan-400">
+                      <BookOpen className="w-3.5 h-3.5" />
                       Table of Contents
                     </div>
                     {!previewMode && (
@@ -393,7 +390,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                   )}
                 </div>
 
-                <ol className="space-y-1 border-l border-white/10 pl-3">
+                <ol className="space-y-0.5 border-l border-white/10 pl-2.5">
                   {blog.introduction && (
                     <li>
                       <a
@@ -402,21 +399,29 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                           e.preventDefault();
                           document.getElementById('blog-intro')?.scrollIntoView({ behavior: 'smooth' });
                         }}
-                        className={`flex items-baseline gap-2 px-3 py-1.5 rounded-lg text-sm transition-all font-medium ${
+                        className={`flex items-baseline gap-2 px-2.5 py-1 rounded-lg text-[13px] transition-all font-medium ${
                           activeId === 'blog-intro'
-                            ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[13px] pl-[11px]'
+                            ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[11px] pl-[9px]'
                             : 'text-slate-300 hover:text-cyan-300 hover:bg-white/[0.03]'
                         }`}
                       >
-                        <span className="font-mono text-xs text-cyan-400">00</span>
+                        <span className="font-mono text-[11px] text-cyan-400">00</span>
                         <span>Introduction</span>
                       </a>
                     </li>
                   )}
 
-                  {sections.map((s, idx) =>
-                    (s.heading || '').trim() ? (
-                      <li key={idx} className="space-y-1">
+                  {sections.map((s, idx) => {
+                    if (!(s.heading || '').trim()) return null;
+                    const isSectionActive =
+                      activeId === `blog-sec-${idx}` ||
+                      activeId.startsWith(`blog-sec-${idx}-sub-`);
+                    const hasSubs =
+                      Array.isArray(s.subSections) &&
+                      s.subSections.some((sub) => (sub?.heading || '').trim());
+
+                    return (
+                      <li key={idx} className="space-y-0.5">
                         <a
                           href={`#blog-sec-${idx}`}
                           onClick={(e) => {
@@ -425,47 +430,46 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                               .getElementById(`blog-sec-${idx}`)
                               ?.scrollIntoView({ behavior: 'smooth' });
                           }}
-                          className={`flex items-baseline gap-2 px-3 py-1.5 rounded-lg text-sm transition-all font-medium ${
-                            activeId === `blog-sec-${idx}`
-                              ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[13px] pl-[11px]'
+                          className={`flex items-baseline gap-2 px-2.5 py-1 rounded-lg text-[13px] transition-all font-medium ${
+                            isSectionActive
+                              ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[11px] pl-[9px]'
                               : 'text-slate-200 hover:text-cyan-300 hover:bg-white/[0.03]'
                           }`}
                         >
-                          <span className="font-mono text-xs text-cyan-400 shrink-0">
+                          <span className="font-mono text-[11px] text-cyan-400 shrink-0">
                             {String(idx + 1).padStart(2, '0')}
                           </span>
-                          <span className="leading-snug">{s.heading}</span>
+                          <span className="leading-snug line-clamp-1">{s.heading}</span>
                         </a>
-                        {Array.isArray(s.subSections) &&
-                          s.subSections.some((sub) => (sub?.heading || '').trim()) && (
-                            <ul className="pl-7 space-y-0.5">
-                              {s.subSections.map((sub, subIdx) =>
-                                (sub?.heading || '').trim() ? (
-                                  <li key={subIdx}>
-                                    <a
-                                      href={`#blog-sec-${idx}-sub-${subIdx}`}
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        document
-                                          .getElementById(`blog-sec-${idx}-sub-${subIdx}`)
-                                          ?.scrollIntoView({ behavior: 'smooth' });
-                                      }}
-                                      className={`text-xs transition-colors block py-1 px-2 rounded-md ${
-                                        activeId === `blog-sec-${idx}-sub-${subIdx}`
-                                          ? 'text-cyan-300 bg-cyan-500/10'
-                                          : 'text-slate-400 hover:text-cyan-300'
-                                      }`}
-                                    >
-                                      • {sub.heading}
-                                    </a>
-                                  </li>
-                                ) : null
-                              )}
-                            </ul>
-                          )}
+                        {hasSubs && isSectionActive && (
+                          <ul className="pl-6 space-y-0.5">
+                            {s.subSections.map((sub, subIdx) =>
+                              (sub?.heading || '').trim() ? (
+                                <li key={subIdx}>
+                                  <a
+                                    href={`#blog-sec-${idx}-sub-${subIdx}`}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      document
+                                        .getElementById(`blog-sec-${idx}-sub-${subIdx}`)
+                                        ?.scrollIntoView({ behavior: 'smooth' });
+                                    }}
+                                    className={`text-[11px] transition-colors block py-0.5 px-2 rounded-md line-clamp-1 ${
+                                      activeId === `blog-sec-${idx}-sub-${subIdx}`
+                                        ? 'text-cyan-300 bg-cyan-500/10'
+                                        : 'text-slate-400 hover:text-cyan-300'
+                                    }`}
+                                  >
+                                    • {sub.heading}
+                                  </a>
+                                </li>
+                              ) : null
+                            )}
+                          </ul>
+                        )}
                       </li>
-                    ) : null
-                  )}
+                    );
+                  })}
 
                   {faqs.length > 0 && (
                     <li>
@@ -475,13 +479,13 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                           e.preventDefault();
                           document.getElementById('blog-faqs')?.scrollIntoView({ behavior: 'smooth' });
                         }}
-                        className={`flex items-baseline gap-2 px-3 py-1.5 rounded-lg text-sm transition-all font-medium ${
+                        className={`flex items-baseline gap-2 px-2.5 py-1 rounded-lg text-[13px] transition-all font-medium ${
                           activeId === 'blog-faqs'
-                            ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[13px] pl-[11px]'
+                            ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[11px] pl-[9px]'
                             : 'text-slate-200 hover:text-cyan-300 hover:bg-white/[0.03]'
                         }`}
                       >
-                        <span className="font-mono text-xs text-cyan-400">?</span>
+                        <span className="font-mono text-[11px] text-cyan-400">?</span>
                         <span>Frequently Asked Questions</span>
                       </a>
                     </li>
@@ -497,36 +501,30 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                             .getElementById('blog-conclusion')
                             ?.scrollIntoView({ behavior: 'smooth' });
                         }}
-                        className={`flex items-baseline gap-2 px-3 py-1.5 rounded-lg text-sm transition-all font-medium ${
+                        className={`flex items-baseline gap-2 px-2.5 py-1 rounded-lg text-[13px] transition-all font-medium ${
                           activeId === 'blog-conclusion'
-                            ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[13px] pl-[11px]'
+                            ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[11px] pl-[9px]'
                             : 'text-slate-200 hover:text-cyan-300 hover:bg-white/[0.03]'
                         }`}
                       >
-                        <span className="font-mono text-xs text-cyan-400">✓</span>
+                        <span className="font-mono text-[11px] text-cyan-400">✓</span>
                         <span>Conclusion</span>
                       </a>
                     </li>
                   )}
                 </ol>
-              </nav>
 
-              {!previewMode && (
-                <div className="hidden lg:block glass-card rounded-3xl p-6 border border-cyan-500/20 bg-gradient-to-br from-cyan-500/[0.05] to-blue-600/[0.05] space-y-3">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-400">
-                    Need This Built?
+                {!previewMode && (
+                  <div className="pt-2 border-t border-white/10">
+                    <Link
+                      to="/contact"
+                      className="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 transition-opacity"
+                    >
+                      Book Strategy Call <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Get a custom automation or growth plan from Avinash Gour&apos;s team in 24 hours.
-                  </p>
-                  <Link
-                    to="/contact"
-                    className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 hover:opacity-95 transition-opacity"
-                  >
-                    Book Strategy Call <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              )}
+                )}
+              </nav>
             </aside>
           )}
 
