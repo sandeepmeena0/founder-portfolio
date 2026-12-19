@@ -653,31 +653,32 @@ export const AdminPage = () => {
 
         {/* TAB 1: PAGE-FORMAT BLOG EDITOR */}
         {activeTab === 'editor' && (
-          <div className="max-w-4xl mx-auto space-y-8">
-            {editingId && (
-              <div className="rounded-2xl bg-cyan-500/10 border border-cyan-400/30 px-4 py-3 flex items-center justify-between text-xs text-cyan-200">
-                <span>Editing existing blog — saving will update the live page.</span>
-                <button
-                  type="button"
-                  onClick={resetEditor}
-                  className="underline hover:text-white cursor-pointer"
-                >
-                  + Switch to New Blog
-                </button>
-              </div>
-            )}
-
-            {/* Top Action Bar */}
-            <div className="glass-card rounded-2xl p-4 sm:p-5 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-3 sticky top-20 z-20 backdrop-blur-xl">
-              <div className="space-y-0.5">
-                <div className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-                  {editingId ? 'Edit Blog Post' : 'Create New Blog Post'}
+          <div className="grid lg:grid-cols-12 gap-6 items-start">
+            {/* Left: Structured Blog Upload Form */}
+            <div className="lg:col-span-8 space-y-6">
+              {editingId && (
+                <div className="rounded-2xl bg-cyan-500/10 border border-cyan-400/30 px-4 py-3 flex items-center justify-between text-xs text-cyan-200">
+                  <span>Editing existing blog — saving will update the live page.</span>
+                  <button
+                    type="button"
+                    onClick={resetEditor}
+                    className="underline hover:text-white cursor-pointer"
+                  >
+                    + Switch to New Blog
+                  </button>
                 </div>
-                <p className="text-xs text-slate-400">
-                  Fill in the fixed article format below — published posts use this exact layout.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
+              )}
+
+              {/* Header Strip */}
+              <div className="glass-card rounded-2xl p-4 sm:p-5 border border-cyan-500/20 bg-cyan-500/[0.03] flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-mono uppercase tracking-wider text-cyan-400">
+                    {editingId ? 'Edit Blog Post' : 'Create New Blog Post'}
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Fill in your content on the left and check live Card &amp; Full Page Preview on the right.
+                  </p>
+                </div>
                 {!editingId && (
                   <button
                     type="button"
@@ -688,31 +689,7 @@ export const AdminPage = () => {
                     Fill Example
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('preview')}
-                  className="px-3.5 py-2 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-slate-200 cursor-pointer"
-                >
-                  Preview
-                </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => handleSave('draft')}
-                  className="px-4 py-2 rounded-full bg-white/[0.06] border border-white/15 hover:border-amber-400/50 text-xs font-semibold text-slate-200 cursor-pointer"
-                >
-                  Save Draft
-                </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => handleSave('published')}
-                  className="px-5 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer"
-                >
-                  {saving ? 'Saving...' : editingId ? 'Update & Publish' : 'Publish Live'}
-                </button>
               </div>
-            </div>
 
             {/* ARTICLE HEADER (Matches /blog/:slug exact layout) */}
             <div className="glass-card rounded-3xl p-6 sm:p-9 border border-white/10 space-y-6">
@@ -1124,39 +1101,83 @@ export const AdminPage = () => {
                   </div>
                 )}
               </div>
-
-            {/* Bottom Publish Footer */}
-            <div className="glass-card rounded-3xl p-6 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-4">
-              <div className="text-xs text-slate-400">
-                Live URL:{' '}
-                <span className="font-mono text-cyan-300">/blog/{previewBlog.slug}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('preview')}
-                  className="px-4 py-2.5 rounded-full bg-white/[0.05] border border-white/15 text-xs font-mono text-cyan-300 hover:border-cyan-400/50 cursor-pointer"
-                >
-                  Preview Full Page →
-                </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => handleSave('draft')}
-                  className="px-5 py-2.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-amber-400/50 text-xs font-semibold text-slate-200 cursor-pointer"
-                >
-                  Save as Draft
-                </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => handleSave('published')}
-                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer"
-                >
-                  {saving ? 'Saving...' : editingId ? 'Update & Publish' : 'Publish Blog Live'}
-                </button>
-              </div>
             </div>
+
+            {/* Right: Sticky Card Preview + Full Page Preview + Publish */}
+            <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+              <div className="glass-card rounded-3xl p-6 border border-cyan-500/25 space-y-5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+                    Card Preview
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">
+                    Live Sync
+                  </span>
+                </div>
+
+                <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#070B14]">
+                  <div className="aspect-[16/10] w-full overflow-hidden">
+                    <BlogCover
+                      src={form.coverImage}
+                      alt={form.title}
+                      category={form.category}
+                      priority
+                    />
+                  </div>
+                  <div className="p-4 space-y-2">
+                    <div className="flex items-center justify-between text-[10px] font-mono">
+                      <span className="text-cyan-400">{form.category}</span>
+                      <span className="text-slate-400">
+                        {form.readTime || previewBlog.readTime}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-base font-bold text-white leading-snug line-clamp-2">
+                      {form.title || 'Your blog headline will appear here'}
+                    </h3>
+                    <p className="text-xs text-slate-400 line-clamp-2">
+                      {form.excerpt || 'Your short summary fills right here on the blog card.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleSave('published')}
+                    className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60 cursor-pointer"
+                  >
+                    {saving
+                      ? 'Saving...'
+                      : editingId
+                      ? 'Update & Publish'
+                      : 'Publish Blog Live'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleSave('draft')}
+                    className="w-full py-2.5 rounded-xl bg-white/[0.05] border border-white/15 hover:border-amber-400/50 text-sm font-medium text-slate-200 cursor-pointer"
+                  >
+                    Save as Draft
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('preview')}
+                    className="w-full py-2.5 rounded-xl bg-transparent border border-cyan-500/30 text-xs font-mono text-cyan-300 hover:bg-cyan-500/10 cursor-pointer"
+                  >
+                    Full Page Preview →
+                  </button>
+                </div>
+
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Live URL:{' '}
+                  <span className="font-mono text-cyan-300 break-all">
+                    /blog/{previewBlog.slug}
+                  </span>
+                </p>
+              </div>
+            </aside>
           </div>
         )}
 
