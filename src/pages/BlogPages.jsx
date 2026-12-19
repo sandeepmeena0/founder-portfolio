@@ -92,7 +92,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
 
   return (
     <article className={previewMode ? 'space-y-8' : 'pt-32 pb-24'}>
-      <div className={previewMode ? 'space-y-8' : 'max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10'}>
+      <div className={previewMode ? 'space-y-8' : 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10'}>
         {/* Top Navigation */}
         {!previewMode && (
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -267,7 +267,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                     .map((para, pIdx) => (
                       <p
                         key={pIdx}
-                        className="text-slate-300 text-[15px] sm:text-base leading-[1.8]"
+                        className="text-slate-300 text-base sm:text-[17px] leading-[1.85]"
                       >
                         {para}
                       </p>

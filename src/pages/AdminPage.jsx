@@ -718,11 +718,11 @@ export const AdminPage = () => {
                 <div className="space-y-1.5">
                   <label className="text-xs text-slate-300">Short Summary (2–3 lines) *</label>
                   <textarea
-                    rows={2}
+                    rows={3}
                     value={form.excerpt}
                     onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
                     placeholder="Is blog me user kya sikhega? Ye card aur title ke niche dikhta hai."
-                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
+                    className="w-full min-h-[96px] resize-y bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm sm:text-[15px] text-white placeholder:text-slate-500 outline-none leading-relaxed"
                   />
                 </div>
               </div>
@@ -844,11 +844,11 @@ export const AdminPage = () => {
                         className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm font-semibold text-white placeholder:text-slate-500 outline-none"
                       />
                       <textarea
-                        rows={4}
+                        rows={8}
                         value={section.body}
                         onChange={(e) => updateSection(idx, 'body', e.target.value)}
-                        placeholder="Apna paragraph yahan likhein (new paragraph ke liye Enter do baar dabayein)..."
-                        className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                        placeholder="Apna full blog paragraph yahan araam se likhein (new paragraph ke liye Enter do baar dabayein)..."
+                        className="w-full min-h-[220px] resize-y bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3.5 text-sm sm:text-[15px] text-white placeholder:text-slate-500 outline-none leading-relaxed"
                       />
 
                       <button
@@ -869,11 +869,11 @@ export const AdminPage = () => {
                       {showExtra && (
                         <div className="space-y-3 pt-1">
                           <textarea
-                            rows={2}
+                            rows={4}
                             value={section.bulletText}
                             onChange={(e) => updateSection(idx, 'bulletText', e.target.value)}
                             placeholder="Bullet points (har line me 1 point likhein)"
-                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
+                            className="w-full min-h-[110px] resize-y bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none leading-relaxed"
                           />
                           <input
                             type="text"
