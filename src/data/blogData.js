@@ -47,7 +47,7 @@ export const DEFAULT_SEED_BLOGS = [
     publishedAt: 'Dec 18, 2026',
     status: 'published',
     featured: true,
-    views: 342,
+    views: 0,
     keyTakeaways: [
       'Start with high-frequency, rule-heavy workflows like lead qualification and CRM updates before automating complex judgment calls.',
       'Combine deterministic automation (n8n / Make) with LLM reasoning only where unstructured text or voice needs understanding.',
@@ -107,7 +107,7 @@ export const DEFAULT_SEED_BLOGS = [
     publishedAt: 'Dec 12, 2026',
     status: 'published',
     featured: false,
-    views: 218,
+    views: 0,
     keyTakeaways: [
       'Speed-to-lead drops conversion sharply after the first 5 minutes—instant AI acknowledgment keeps intent warm.',
       'Structured hero messaging + interactive proof beats bloated multi-step brochure pages.',
@@ -152,7 +152,7 @@ export const DEFAULT_SEED_BLOGS = [
     publishedAt: 'Dec 06, 2026',
     status: 'published',
     featured: false,
-    views: 189,
+    views: 0,
     keyTakeaways: [
       'Creative hooks drive the majority of paid social performance—test 3–5 angles in the first 3 seconds.',
       'Pair click-to-WhatsApp ads with automated qualification scripts to stop losing night-time leads.',
@@ -238,7 +238,25 @@ const readLocalStore = () => {
       return DEFAULT_SEED_BLOGS;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_SEED_BLOGS;
+    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_SEED_BLOGS;
+    // One-time cleanup of old placeholder view counts from initial seed blogs
+    const fakeSeedViews = {
+      'seed-ai-agents-operations': 342,
+      'seed-webflow-ai-lead-engine': 218,
+      'seed-video-ads-whatsapp-funnel': 189,
+    };
+    let changed = false;
+    const cleaned = parsed.map((b) => {
+      if (fakeSeedViews[b._id] && b.views === fakeSeedViews[b._id]) {
+        changed = true;
+        return { ...b, views: 0 };
+      }
+      return b;
+    });
+    if (changed) {
+      localStorage.setItem(LOCAL_BLOGS_KEY, JSON.stringify(cleaned));
+    }
+    return cleaned;
   } catch {
     return DEFAULT_SEED_BLOGS;
   }
@@ -298,9 +316,23 @@ export const fetchAllBlogsAdmin = async () => {
 
 export const fetchBlogBySlug = async (slug) => {
   const token = getStoredToken();
+  // Prevent React StrictMode double-mount from double-counting a single visit
+  let shouldCountView = true;
+  try {
+    const viewKey = `ag_viewed_${slug}`;
+    const last = Number(sessionStorage.getItem(viewKey) || 0);
+    if (Date.now() - last < 3000) {
+      shouldCountView = false;
+    } else {
+      sessionStorage.setItem(viewKey, String(Date.now()));
+    }
+  } catch {
+    // ignore sessionStorage errors
+  }
+
   try {
     const res = await fetch(`/api/blogs/${encodeURIComponent(slug)}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: token && !shouldCountView ? { Authorization: `Bearer ${token}` } : {},
     });
     if (res.ok) {
       const data = await res.json();
@@ -309,8 +341,16 @@ export const fetchBlogBySlug = async (slug) => {
   } catch {
     // fallback below
   }
-  const found = readLocalStore().find((b) => b.slug === slug || b._id === slug) || null;
-  return { blog: found, source: 'local' };
+
+  const list = readLocalStore();
+  const idx = list.findIndex((b) => b.slug === slug || b._id === slug);
+  if (idx === -1) return { blog: null, source: 'local' };
+
+  if (shouldCountView && list[idx].status === 'published') {
+    list[idx] = { ...list[idx], views: (Number(list[idx].views) || 0) + 1 };
+    writeLocalStore(list);
+  }
+  return { blog: list[idx], source: 'local' };
 };
 
 export const adminLogin = async (email, password) => {

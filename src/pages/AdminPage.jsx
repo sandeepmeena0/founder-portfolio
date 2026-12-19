@@ -16,6 +16,7 @@ import {
   Lock,
   LogOut,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Trash2,
@@ -478,6 +479,15 @@ export const AdminPage = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={loadHistory}
+              disabled={loadingBlogs}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-medium text-white transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${loadingBlogs ? 'animate-spin' : ''}`} />
+              Refresh Stats
+            </button>
             <Link
               to="/blog"
               target="_blank"
