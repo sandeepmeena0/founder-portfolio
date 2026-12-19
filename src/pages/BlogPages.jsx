@@ -64,9 +64,7 @@ export const BlogCover = ({
           fetchPriority={priority ? 'high' : 'auto'}
           onLoad={() => setLoaded(true)}
           onError={() => setImgError(true)}
-          className={`w-full h-full object-cover transition-opacity duration-300 ${
-            loaded ? 'opacity-100' : 'opacity-0'
-          } ${className}`}
+          className={`relative z-10 w-full h-full object-cover ${className}`}
         />
       </div>
     );

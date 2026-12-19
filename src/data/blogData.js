@@ -10,6 +10,17 @@ export const BLOG_CATEGORIES = [
 export const optimizeImageUrl = (url, width = 960, quality = 82) => {
   const raw = String(url || '').trim();
   if (!raw) return '';
+  if (raw.includes('images.pexels.com')) {
+    try {
+      const parsed = new URL(raw);
+      parsed.searchParams.set('auto', 'compress');
+      parsed.searchParams.set('cs', 'tinysrgb');
+      parsed.searchParams.set('w', String(width));
+      return parsed.toString();
+    } catch {
+      return raw;
+    }
+  }
   if (raw.includes('images.unsplash.com')) {
     try {
       const parsed = new URL(raw);
@@ -28,16 +39,36 @@ export const optimizeImageUrl = (url, width = 960, quality = 82) => {
 
 export const buildImageSrcSet = (url) => {
   const raw = String(url || '').trim();
-  if (!raw.includes('images.unsplash.com')) return undefined;
-  return `${optimizeImageUrl(raw, 640, 80)} 640w, ${optimizeImageUrl(raw, 960, 82)} 960w, ${optimizeImageUrl(raw, 1400, 82)} 1400w`;
+  if (raw.includes('images.pexels.com')) {
+    return `${optimizeImageUrl(raw, 600)} 600w, ${optimizeImageUrl(raw, 900)} 900w, ${optimizeImageUrl(raw, 1280)} 1280w`;
+  }
+  if (raw.includes('images.unsplash.com')) {
+    return `${optimizeImageUrl(raw, 640, 80)} 640w, ${optimizeImageUrl(raw, 960, 82)} 960w, ${optimizeImageUrl(raw, 1400, 82)} 1400w`;
+  }
+  return undefined;
 };
 
 export const COVER_PRESETS = [
-  { label: 'AI Systems', url: '/blog-covers/ai-systems.svg' },
-  { label: 'Automation Flow', url: '/blog-covers/automation-flow.svg' },
-  { label: 'Web Engineering', url: '/blog-covers/web-engineering.svg' },
-  { label: 'Marketing Growth', url: '/blog-covers/marketing-growth.svg' },
-  { label: 'Video Studio', url: '/blog-covers/video-studio.svg' },
+  {
+    label: 'AI Systems',
+    url: 'https://images.pexels.com/photos/8386440/pexels-photo-8386440.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  },
+  {
+    label: 'Automation Flow',
+    url: 'https://images.pexels.com/photos/590022/pexels-photo-590022.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  },
+  {
+    label: 'Web Engineering',
+    url: 'https://images.pexels.com/photos/546819/pexels-photo-546819.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  },
+  {
+    label: 'Marketing Growth',
+    url: 'https://images.pexels.com/photos/3183150/pexels-photo-3183150.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  },
+  {
+    label: 'Video Studio',
+    url: 'https://images.pexels.com/photos/257904/pexels-photo-257904.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  },
 ];
 
 export const compressImageFile = (file, maxWidth = 1280, quality = 0.85) =>

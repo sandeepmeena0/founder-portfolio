@@ -35,6 +35,7 @@ import {
   estimateReadTime,
   fetchAllBlogsAdmin,
   formatBlogDate,
+  optimizeImageUrl,
   saveBlogPost,
   setStoredToken,
   slugify,
@@ -824,8 +825,11 @@ export const AdminPage = () => {
                     >
                       <div className="aspect-[16/10] w-full overflow-hidden bg-[#070B14]">
                         <img
-                          src={p.url}
+                          src={optimizeImageUrl(p.url, 400)}
                           alt={p.label}
+                          loading="eager"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -852,7 +856,7 @@ export const AdminPage = () => {
                   type="url"
                   value={form.coverImage}
                   onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
-                  placeholder="Or paste ANY image URL (Google/CDN/Unsplash/etc.)..."
+                  placeholder="Or paste ANY Pexels / Google / CDN image URL..."
                   className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
               </div>
