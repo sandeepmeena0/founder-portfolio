@@ -264,7 +264,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
 
         {/* 2. Introduction (100-150 words) */}
         {blog.introduction && (
-          <div className="space-y-4">
+          <div id="blog-intro" className="space-y-4 scroll-mt-28">
             {blog.introduction
               .split(/\n{2,}/)
               .map((p) => p.trim())
@@ -298,19 +298,52 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           </div>
         )}
 
-        {/* 3. Table of Contents */}
-        {sections.filter((s) => (s.heading || '').trim()).length >= 2 && (
-          <nav className="glass-card rounded-2xl border border-white/10 p-5 sm:p-6 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-              <BookOpen className="w-4 h-4" />
-              Table of Contents
+        {/* 3. Auto-Generated Table of Contents */}
+        {(blog.introduction ||
+          sections.some((s) => (s.heading || '').trim()) ||
+          faqs.length > 0 ||
+          blog.conclusion) && (
+          <nav
+            aria-label="Table of Contents"
+            className="glass-card rounded-2xl border border-cyan-500/20 bg-white/[0.02] p-5 sm:p-6 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+                <BookOpen className="w-4 h-4" />
+                Table of Contents
+              </div>
+              <span className="text-[10px] font-mono text-slate-400">
+                Auto-generated • Click to jump
+              </span>
             </div>
-            <ol className="grid sm:grid-cols-2 gap-x-6 gap-y-2">
+            <ol className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5">
+              {blog.introduction && (
+                <li>
+                  <a
+                    href="#blog-intro"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById('blog-intro')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                  >
+                    <span className="font-mono text-xs text-cyan-400">•</span>
+                    <span>Introduction</span>
+                  </a>
+                </li>
+              )}
+
               {sections.map((s, idx) =>
                 (s.heading || '').trim() ? (
                   <li key={idx} className="space-y-1">
                     <a
                       href={`#blog-sec-${idx}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document
+                          .getElementById(`blog-sec-${idx}`)
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      }}
                       className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
                     >
                       <span className="font-mono text-xs text-cyan-400">
@@ -326,6 +359,12 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                               <li key={subIdx}>
                                 <a
                                   href={`#blog-sec-${idx}-sub-${subIdx}`}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    document
+                                      .getElementById(`blog-sec-${idx}-sub-${subIdx}`)
+                                      ?.scrollIntoView({ behavior: 'smooth' });
+                                  }}
                                   className="text-xs text-slate-400 hover:text-cyan-300 transition-colors"
                                 >
                                   • {sub.heading}
@@ -337,6 +376,40 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                       )}
                   </li>
                 ) : null
+              )}
+
+              {faqs.length > 0 && (
+                <li>
+                  <a
+                    href="#blog-faqs"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById('blog-faqs')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                  >
+                    <span className="font-mono text-xs text-cyan-400">?</span>
+                    <span>Frequently Asked Questions</span>
+                  </a>
+                </li>
+              )}
+
+              {blog.conclusion && (
+                <li>
+                  <a
+                    href="#blog-conclusion"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document
+                        .getElementById('blog-conclusion')
+                        ?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                  >
+                    <span className="font-mono text-xs text-cyan-400">✓</span>
+                    <span>Conclusion</span>
+                  </a>
+                </li>
               )}
             </ol>
           </nav>
@@ -576,7 +649,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
 
         {/* FAQ Accordion */}
         {faqs.length > 0 && (
-          <div className="space-y-4 pt-4">
+          <div id="blog-faqs" className="space-y-4 pt-4 scroll-mt-28">
             <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
               Frequently Asked Questions
             </div>
@@ -616,7 +689,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
 
         {/* 8. Conclusion Summary */}
         {blog.conclusion && (
-          <div className="glass-card rounded-2xl p-6 sm:p-8 border border-white/10 space-y-3">
+          <div id="blog-conclusion" className="glass-card rounded-2xl p-6 sm:p-8 border border-white/10 space-y-3 scroll-mt-28">
             <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
               Conclusion
             </div>
