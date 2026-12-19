@@ -167,6 +167,33 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
   const [copied, setCopied] = useState(false);
   const [copiedCodeIdx, setCopiedCodeIdx] = useState(null);
   const [openFaq, setOpenFaq] = useState(0);
+  const [activeId, setActiveId] = useState('blog-intro');
+  const [readPct, setReadPct] = useState(0);
+
+  useEffect(() => {
+    if (previewMode) return;
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - doc.clientHeight;
+      if (total > 0) {
+        setReadPct(Math.min(100, Math.max(0, Math.round((window.scrollY / total) * 100))));
+      }
+      const targets = Array.from(
+        document.querySelectorAll('[id^="blog-intro"], [id^="blog-sec-"], [id="blog-faqs"], [id="blog-conclusion"]')
+      );
+      let current = targets[0]?.id || 'blog-intro';
+      for (const el of targets) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= 160) {
+          current = el.id;
+        }
+      }
+      setActiveId(current);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [previewMode, blog.slug]);
 
   const copyCode = async (code, idx) => {
     try {
@@ -329,25 +356,41 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           />
         </div>
 
-        {/* 2-Column Body: Sticky Side Table of Contents + Main Content */}
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* SIDEBAR: Auto-Generated Table of Contents */}
+        {/* 2-Column Body: Main Content (Left) + Sticky Table of Contents (Right) */}
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* RIGHT SIDEBAR: Auto-Generated Sticky Table of Contents */}
           {(blog.introduction ||
             sections.some((s) => (s.heading || '').trim()) ||
             faqs.length > 0 ||
             blog.conclusion) && (
-            <aside className="lg:col-span-4 lg:sticky lg:top-28 space-y-4">
+            <aside className="lg:col-span-4 lg:order-2 lg:sticky lg:top-28 space-y-5">
               <nav
                 aria-label="Table of Contents"
-                className="glass-card rounded-2xl border border-cyan-500/20 bg-white/[0.02] p-5 sm:p-6 space-y-3"
+                className="glass-card rounded-3xl border border-cyan-500/20 bg-white/[0.02] p-5 sm:p-6 space-y-4 shadow-xl"
               >
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-                  <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-                    <BookOpen className="w-4 h-4" />
-                    Table of Contents
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+                      <BookOpen className="w-4 h-4" />
+                      Table of Contents
+                    </div>
+                    {!previewMode && (
+                      <span className="text-[11px] font-mono text-slate-400">
+                        {readPct}% read
+                      </span>
+                    )}
                   </div>
+                  {!previewMode && (
+                    <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all duration-200"
+                        style={{ width: `${readPct}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
-                <ol className="space-y-2.5">
+
+                <ol className="space-y-1 border-l border-white/10 pl-3">
                   {blog.introduction && (
                     <li>
                       <a
@@ -356,9 +399,13 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                           e.preventDefault();
                           document.getElementById('blog-intro')?.scrollIntoView({ behavior: 'smooth' });
                         }}
-                        className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                        className={`flex items-baseline gap-2 px-3 py-1.5 rounded-lg text-sm transition-all font-medium ${
+                          activeId === 'blog-intro'
+                            ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[13px] pl-[11px]'
+                            : 'text-slate-300 hover:text-cyan-300 hover:bg-white/[0.03]'
+                        }`}
                       >
-                        <span className="font-mono text-xs text-cyan-400">•</span>
+                        <span className="font-mono text-xs text-cyan-400">00</span>
                         <span>Introduction</span>
                       </a>
                     </li>
@@ -375,16 +422,20 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                               .getElementById(`blog-sec-${idx}`)
                               ?.scrollIntoView({ behavior: 'smooth' });
                           }}
-                          className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                          className={`flex items-baseline gap-2 px-3 py-1.5 rounded-lg text-sm transition-all font-medium ${
+                            activeId === `blog-sec-${idx}`
+                              ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[13px] pl-[11px]'
+                              : 'text-slate-200 hover:text-cyan-300 hover:bg-white/[0.03]'
+                          }`}
                         >
-                          <span className="font-mono text-xs text-cyan-400">
-                            {String(idx + 1).padStart(2, '0')}.
+                          <span className="font-mono text-xs text-cyan-400 shrink-0">
+                            {String(idx + 1).padStart(2, '0')}
                           </span>
-                          <span>{s.heading}</span>
+                          <span className="leading-snug">{s.heading}</span>
                         </a>
                         {Array.isArray(s.subSections) &&
                           s.subSections.some((sub) => (sub?.heading || '').trim()) && (
-                            <ul className="pl-6 space-y-1">
+                            <ul className="pl-7 space-y-0.5">
                               {s.subSections.map((sub, subIdx) =>
                                 (sub?.heading || '').trim() ? (
                                   <li key={subIdx}>
@@ -396,7 +447,11 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                                           .getElementById(`blog-sec-${idx}-sub-${subIdx}`)
                                           ?.scrollIntoView({ behavior: 'smooth' });
                                       }}
-                                      className="text-xs text-slate-400 hover:text-cyan-300 transition-colors block"
+                                      className={`text-xs transition-colors block py-1 px-2 rounded-md ${
+                                        activeId === `blog-sec-${idx}-sub-${subIdx}`
+                                          ? 'text-cyan-300 bg-cyan-500/10'
+                                          : 'text-slate-400 hover:text-cyan-300'
+                                      }`}
                                     >
                                       • {sub.heading}
                                     </a>
@@ -417,7 +472,11 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                           e.preventDefault();
                           document.getElementById('blog-faqs')?.scrollIntoView({ behavior: 'smooth' });
                         }}
-                        className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                        className={`flex items-baseline gap-2 px-3 py-1.5 rounded-lg text-sm transition-all font-medium ${
+                          activeId === 'blog-faqs'
+                            ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[13px] pl-[11px]'
+                            : 'text-slate-200 hover:text-cyan-300 hover:bg-white/[0.03]'
+                        }`}
                       >
                         <span className="font-mono text-xs text-cyan-400">?</span>
                         <span>Frequently Asked Questions</span>
@@ -435,7 +494,11 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                             .getElementById('blog-conclusion')
                             ?.scrollIntoView({ behavior: 'smooth' });
                         }}
-                        className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                        className={`flex items-baseline gap-2 px-3 py-1.5 rounded-lg text-sm transition-all font-medium ${
+                          activeId === 'blog-conclusion'
+                            ? 'bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 -ml-[13px] pl-[11px]'
+                            : 'text-slate-200 hover:text-cyan-300 hover:bg-white/[0.03]'
+                        }`}
                       >
                         <span className="font-mono text-xs text-cyan-400">✓</span>
                         <span>Conclusion</span>
@@ -446,16 +509,16 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
               </nav>
 
               {!previewMode && (
-                <div className="hidden lg:block glass-card rounded-2xl p-5 border border-white/10 space-y-3">
+                <div className="hidden lg:block glass-card rounded-3xl p-6 border border-cyan-500/20 bg-gradient-to-br from-cyan-500/[0.05] to-blue-600/[0.05] space-y-3">
                   <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-400">
                     Need This Built?
                   </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs text-slate-300 leading-relaxed">
                     Get a custom automation or growth plan from Avinash Gour&apos;s team in 24 hours.
                   </p>
                   <Link
                     to="/contact"
-                    className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white"
+                    className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 hover:opacity-95 transition-opacity"
                   >
                     Book Strategy Call <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
@@ -464,20 +527,23 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
             </aside>
           )}
 
-          {/* MAIN ARTICLE COLUMN */}
+          {/* LEFT MAIN ARTICLE COLUMN */}
           <div
             className={
               blog.introduction ||
               sections.some((s) => (s.heading || '').trim()) ||
               faqs.length > 0 ||
               blog.conclusion
-                ? 'lg:col-span-8 space-y-10'
+                ? 'lg:col-span-8 lg:order-1 space-y-10'
                 : 'lg:col-span-12 space-y-10'
             }
           >
             {/* 2. Introduction (100-150 words) */}
             {blog.introduction && (
-              <div id="blog-intro" className="space-y-4 scroll-mt-28">
+              <div
+                id="blog-intro"
+                className="border-l-2 border-cyan-400/60 pl-5 sm:pl-6 space-y-4 scroll-mt-28"
+              >
                 {blog.introduction
                   .split(/\n{2,}/)
                   .map((p) => p.trim())
@@ -485,7 +551,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                   .map((para, i) => (
                     <p
                       key={i}
-                      className="text-slate-200 text-[16px] sm:text-lg leading-[1.85] font-normal"
+                      className="text-slate-200 text-[16px] sm:text-[18px] leading-[1.85] font-normal"
                     >
                       {renderRichText(para)}
                     </p>
@@ -527,8 +593,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 }`}
               >
                 {section.heading && (
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white flex items-baseline gap-3">
-                    <span className="text-sm font-mono text-cyan-400/90">
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white flex items-center gap-3.5">
+                    <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-xs font-mono text-cyan-300 shrink-0">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <span>{section.heading}</span>
