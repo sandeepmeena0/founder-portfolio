@@ -93,6 +93,72 @@ export const BlogCover = ({
 };
 
 /**
+ * Turns markdown links [label](url) and raw URLs (https://..., http://..., www....)
+ * into clickable links safely using React elements.
+ */
+const renderRichText = (text) => {
+  const str = String(text ?? '');
+  if (!str) return null;
+
+  const pattern = /(\[[^\]]+\]\((?:https?:\/\/|\/)[^\s)]+\)|https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
+  const parts = str.split(pattern);
+
+  return parts.map((part, i) => {
+    if (!part) return null;
+
+    // [label](url)
+    const mdMatch = part.match(/^\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)$/i);
+    if (mdMatch) {
+      const [, label, href] = mdMatch;
+      if (href.startsWith('/')) {
+        return (
+          <Link
+            key={i}
+            to={href}
+            className="text-cyan-400 underline decoration-cyan-400/50 underline-offset-4 hover:text-cyan-300 font-medium"
+          >
+            {label}
+          </Link>
+        );
+      }
+      return (
+        <a
+          key={i}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-cyan-400 underline decoration-cyan-400/50 underline-offset-4 hover:text-cyan-300 font-medium break-words"
+        >
+          {label}
+        </a>
+      );
+    }
+
+    // Raw URL https://... or www....
+    if (/^(https?:\/\/|www\.)/i.test(part)) {
+      const cleanUrl = part.replace(/[.,;:!?)]+$/, '');
+      const trailing = part.slice(cleanUrl.length);
+      const href = cleanUrl.startsWith('http') ? cleanUrl : `https://${cleanUrl}`;
+      return (
+        <span key={i}>
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-cyan-400 underline decoration-cyan-400/50 underline-offset-4 hover:text-cyan-300 font-medium break-all"
+          >
+            {cleanUrl}
+          </a>
+          {trailing}
+        </span>
+      );
+    }
+
+    return part;
+  });
+};
+
+/**
  * Fixed reusable article template.
  * Used on BOTH /blog/:slug and the Admin Panel's Live Preview
  * so every uploaded blog has the exact same consistent UI.
@@ -156,7 +222,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
 
   return (
     <article className={previewMode ? 'space-y-8' : 'pt-32 pb-24'}>
-      <div className={previewMode ? 'space-y-8' : 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12'}>
+      <div className={previewMode ? 'space-y-8' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12'}>
         {/* Top Navigation */}
         {!previewMode && (
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -204,8 +270,9 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           </h1>
 
           <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-3xl">
-            {blog.excerpt ||
-              'Write a concise summary explaining what the reader will learn from this article.'}
+            {blog.excerpt
+              ? renderRichText(blog.excerpt)
+              : 'Write a concise summary explaining what the reader will learn from this article.'}
           </p>
 
           {/* Author Row */}
@@ -262,158 +329,187 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           />
         </div>
 
-        {/* 2. Introduction (100-150 words) */}
-        {blog.introduction && (
-          <div id="blog-intro" className="space-y-4 scroll-mt-28">
-            {blog.introduction
-              .split(/\n{2,}/)
-              .map((p) => p.trim())
-              .filter(Boolean)
-              .map((para, i) => (
-                <p
-                  key={i}
-                  className="text-slate-200 text-[16px] sm:text-lg leading-[1.85] font-normal"
-                >
-                  {para}
-                </p>
-              ))}
-          </div>
-        )}
+        {/* 2-Column Body: Sticky Side Table of Contents + Main Content */}
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* SIDEBAR: Auto-Generated Table of Contents */}
+          {(blog.introduction ||
+            sections.some((s) => (s.heading || '').trim()) ||
+            faqs.length > 0 ||
+            blog.conclusion) && (
+            <aside className="lg:col-span-4 lg:sticky lg:top-28 space-y-4">
+              <nav
+                aria-label="Table of Contents"
+                className="glass-card rounded-2xl border border-cyan-500/20 bg-white/[0.02] p-5 sm:p-6 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                  <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+                    <BookOpen className="w-4 h-4" />
+                    Table of Contents
+                  </div>
+                </div>
+                <ol className="space-y-2.5">
+                  {blog.introduction && (
+                    <li>
+                      <a
+                        href="#blog-intro"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          document.getElementById('blog-intro')?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                      >
+                        <span className="font-mono text-xs text-cyan-400">•</span>
+                        <span>Introduction</span>
+                      </a>
+                    </li>
+                  )}
 
-        {/* Key Takeaways Box */}
-        {takeaways.length > 0 && (
-          <div className="glass-card rounded-2xl p-6 sm:p-7 border border-cyan-500/25 bg-cyan-500/[0.03] space-y-3">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-              <Sparkles className="w-4 h-4" />
-              Key Takeaways
-            </div>
-            <ul className="space-y-2.5">
-              {takeaways.map((point, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm sm:text-[15px] text-slate-200 leading-relaxed">
-                  <span className="mt-1.5 w-2 h-2 rounded-full bg-cyan-400 shrink-0" />
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {/* 3. Auto-Generated Table of Contents */}
-        {(blog.introduction ||
-          sections.some((s) => (s.heading || '').trim()) ||
-          faqs.length > 0 ||
-          blog.conclusion) && (
-          <nav
-            aria-label="Table of Contents"
-            className="glass-card rounded-2xl border border-cyan-500/20 bg-white/[0.02] p-5 sm:p-6 space-y-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-                <BookOpen className="w-4 h-4" />
-                Table of Contents
-              </div>
-              <span className="text-[10px] font-mono text-slate-400">
-                Auto-generated • Click to jump
-              </span>
-            </div>
-            <ol className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5">
-              {blog.introduction && (
-                <li>
-                  <a
-                    href="#blog-intro"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document.getElementById('blog-intro')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
-                  >
-                    <span className="font-mono text-xs text-cyan-400">•</span>
-                    <span>Introduction</span>
-                  </a>
-                </li>
-              )}
-
-              {sections.map((s, idx) =>
-                (s.heading || '').trim() ? (
-                  <li key={idx} className="space-y-1">
-                    <a
-                      href={`#blog-sec-${idx}`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        document
-                          .getElementById(`blog-sec-${idx}`)
-                          ?.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
-                    >
-                      <span className="font-mono text-xs text-cyan-400">
-                        {String(idx + 1).padStart(2, '0')}.
-                      </span>
-                      <span>{s.heading}</span>
-                    </a>
-                    {Array.isArray(s.subSections) &&
-                      s.subSections.some((sub) => (sub?.heading || '').trim()) && (
-                        <ul className="pl-6 space-y-0.5">
-                          {s.subSections.map((sub, subIdx) =>
-                            (sub?.heading || '').trim() ? (
-                              <li key={subIdx}>
-                                <a
-                                  href={`#blog-sec-${idx}-sub-${subIdx}`}
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    document
-                                      .getElementById(`blog-sec-${idx}-sub-${subIdx}`)
-                                      ?.scrollIntoView({ behavior: 'smooth' });
-                                  }}
-                                  className="text-xs text-slate-400 hover:text-cyan-300 transition-colors"
-                                >
-                                  • {sub.heading}
-                                </a>
-                              </li>
-                            ) : null
+                  {sections.map((s, idx) =>
+                    (s.heading || '').trim() ? (
+                      <li key={idx} className="space-y-1">
+                        <a
+                          href={`#blog-sec-${idx}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            document
+                              .getElementById(`blog-sec-${idx}`)
+                              ?.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                        >
+                          <span className="font-mono text-xs text-cyan-400">
+                            {String(idx + 1).padStart(2, '0')}.
+                          </span>
+                          <span>{s.heading}</span>
+                        </a>
+                        {Array.isArray(s.subSections) &&
+                          s.subSections.some((sub) => (sub?.heading || '').trim()) && (
+                            <ul className="pl-6 space-y-1">
+                              {s.subSections.map((sub, subIdx) =>
+                                (sub?.heading || '').trim() ? (
+                                  <li key={subIdx}>
+                                    <a
+                                      href={`#blog-sec-${idx}-sub-${subIdx}`}
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        document
+                                          .getElementById(`blog-sec-${idx}-sub-${subIdx}`)
+                                          ?.scrollIntoView({ behavior: 'smooth' });
+                                      }}
+                                      className="text-xs text-slate-400 hover:text-cyan-300 transition-colors block"
+                                    >
+                                      • {sub.heading}
+                                    </a>
+                                  </li>
+                                ) : null
+                              )}
+                            </ul>
                           )}
-                        </ul>
-                      )}
-                  </li>
-                ) : null
-              )}
+                      </li>
+                    ) : null
+                  )}
 
-              {faqs.length > 0 && (
-                <li>
-                  <a
-                    href="#blog-faqs"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document.getElementById('blog-faqs')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
-                  >
-                    <span className="font-mono text-xs text-cyan-400">?</span>
-                    <span>Frequently Asked Questions</span>
-                  </a>
-                </li>
-              )}
+                  {faqs.length > 0 && (
+                    <li>
+                      <a
+                        href="#blog-faqs"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          document.getElementById('blog-faqs')?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                      >
+                        <span className="font-mono text-xs text-cyan-400">?</span>
+                        <span>Frequently Asked Questions</span>
+                      </a>
+                    </li>
+                  )}
 
-              {blog.conclusion && (
-                <li>
-                  <a
-                    href="#blog-conclusion"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document
-                        .getElementById('blog-conclusion')
-                        ?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                  {blog.conclusion && (
+                    <li>
+                      <a
+                        href="#blog-conclusion"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          document
+                            .getElementById('blog-conclusion')
+                            ?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-baseline gap-2 text-sm text-slate-200 hover:text-cyan-300 transition-colors font-medium"
+                      >
+                        <span className="font-mono text-xs text-cyan-400">✓</span>
+                        <span>Conclusion</span>
+                      </a>
+                    </li>
+                  )}
+                </ol>
+              </nav>
+
+              {!previewMode && (
+                <div className="hidden lg:block glass-card rounded-2xl p-5 border border-white/10 space-y-3">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-400">
+                    Need This Built?
+                  </div>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Get a custom automation or growth plan from Avinash Gour&apos;s team in 24 hours.
+                  </p>
+                  <Link
+                    to="/contact"
+                    className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white"
                   >
-                    <span className="font-mono text-xs text-cyan-400">✓</span>
-                    <span>Conclusion</span>
-                  </a>
-                </li>
+                    Book Strategy Call <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               )}
-            </ol>
-          </nav>
-        )}
+            </aside>
+          )}
+
+          {/* MAIN ARTICLE COLUMN */}
+          <div
+            className={
+              blog.introduction ||
+              sections.some((s) => (s.heading || '').trim()) ||
+              faqs.length > 0 ||
+              blog.conclusion
+                ? 'lg:col-span-8 space-y-10'
+                : 'lg:col-span-12 space-y-10'
+            }
+          >
+            {/* 2. Introduction (100-150 words) */}
+            {blog.introduction && (
+              <div id="blog-intro" className="space-y-4 scroll-mt-28">
+                {blog.introduction
+                  .split(/\n{2,}/)
+                  .map((p) => p.trim())
+                  .filter(Boolean)
+                  .map((para, i) => (
+                    <p
+                      key={i}
+                      className="text-slate-200 text-[16px] sm:text-lg leading-[1.85] font-normal"
+                    >
+                      {renderRichText(para)}
+                    </p>
+                  ))}
+              </div>
+            )}
+
+            {/* Key Takeaways Box */}
+            {takeaways.length > 0 && (
+              <div className="glass-card rounded-2xl p-6 sm:p-7 border border-cyan-500/25 bg-cyan-500/[0.03] space-y-3">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+                  <Sparkles className="w-4 h-4" />
+                  Key Takeaways
+                </div>
+                <ul className="space-y-2.5">
+                  {takeaways.map((point, i) => (
+                    <li key={i} className="flex items-start gap-3 text-sm sm:text-[15px] text-slate-200 leading-relaxed">
+                      <span className="mt-1.5 w-2 h-2 rounded-full bg-cyan-400 shrink-0" />
+                      <span>{renderRichText(point)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
         {/* Structured Content Sections */}
         <div className="space-y-10">
@@ -449,7 +545,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                         key={pIdx}
                         className="text-slate-300 text-[16px] sm:text-[17px] leading-[1.9]"
                       >
-                        {para}
+                        {renderRichText(para)}
                       </p>
                     ))}
 
@@ -478,7 +574,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                                   key={pIdx}
                                   className="text-slate-300 text-[15px] sm:text-base leading-[1.8]"
                                 >
-                                  {para}
+                                  {renderRichText(para)}
                                 </p>
                               ))}
                         </div>
@@ -524,7 +620,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                                       cIdx === 0 ? 'font-medium text-white' : 'text-slate-300'
                                     }`}
                                   >
-                                    {cell}
+                                    {renderRichText(cell)}
                                   </td>
                                 ))}
                               </tr>
@@ -543,7 +639,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                         className="flex items-start gap-3 text-sm sm:text-[15px] text-slate-200 leading-relaxed"
                       >
                         <Check className="w-4 h-4 text-cyan-400 mt-1 shrink-0" />
-                        <span>{bp}</span>
+                        <span>{renderRichText(bp)}</span>
                       </li>
                     ))}
                   </ul>
@@ -553,7 +649,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                   <blockquote className="glass-card rounded-2xl p-6 border-l-4 border-cyan-400 bg-white/[0.02] my-2">
                     <Quote className="w-5 h-5 text-cyan-400/70 mb-2" />
                     <p className="text-base sm:text-lg text-white font-medium leading-relaxed">
-                      {section.quote}
+                      {renderRichText(section.quote)}
                     </p>
                   </blockquote>
                 )}
@@ -605,7 +701,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                         Pro Tip
                       </div>
                       <p className="text-sm sm:text-[15px] text-slate-200 leading-relaxed">
-                        {section.callout}
+                        {renderRichText(section.callout)}
                       </p>
                     </div>
                   </div>
@@ -677,7 +773,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                     </button>
                     {isOpen && (
                       <div className="px-5 pb-5 text-sm text-slate-300 leading-relaxed border-t border-white/5 pt-3">
-                        {faq.a}
+                        {renderRichText(faq.a)}
                       </div>
                     )}
                   </div>
@@ -702,7 +798,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                   key={i}
                   className="text-slate-200 text-[16px] sm:text-[17px] leading-[1.85]"
                 >
-                  {para}
+                  {renderRichText(para)}
                 </p>
               ))}
           </div>
@@ -773,6 +869,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
               Get Free Growth Plan
             </Link>
           </div>
+          </div>
+        </div>
         </div>
 
         {/* Related Articles */}
