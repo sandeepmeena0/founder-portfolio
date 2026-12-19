@@ -707,7 +707,7 @@ export const AdminPage = () => {
                 Signed in as {admin.email}
               </span>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
               Blog Admin Studio
             </h1>
           </div>
@@ -923,7 +923,7 @@ export const AdminPage = () => {
                     }));
                   }}
                   placeholder="Enter your blog headline..."
-                  className="w-full bg-[#05070B]/70 border border-white/10 focus:border-cyan-400 rounded-2xl px-4 py-3.5 font-display text-2xl sm:text-3xl font-bold text-white placeholder:text-slate-600 outline-none"
+                  className="w-full bg-[#05070B]/70 border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 font-display text-base sm:text-lg font-semibold text-white placeholder:text-slate-500 outline-none"
                 />
               </div>
 
@@ -937,7 +937,7 @@ export const AdminPage = () => {
                   value={form.excerpt}
                   onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
                   placeholder="2–3 lines shown on the blog card and right below the H1 title..."
-                  className="w-full bg-[#05070B]/70 border border-white/10 focus:border-cyan-400 rounded-2xl px-4 py-3 text-sm sm:text-base text-slate-200 placeholder:text-slate-500 outline-none"
+                  className="w-full bg-[#05070B]/70 border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 outline-none"
                 />
               </div>
 
@@ -951,7 +951,7 @@ export const AdminPage = () => {
                   value={form.introduction || ''}
                   onChange={(e) => setForm((prev) => ({ ...prev, introduction: e.target.value }))}
                   placeholder="Introduce the reader's problem, why it matters, and what this guide covers..."
-                  className="w-full bg-[#05070B]/70 border border-white/10 focus:border-cyan-400 rounded-2xl px-4 py-3 text-sm text-slate-200 placeholder:text-slate-500 outline-none"
+                  className="w-full bg-[#05070B]/70 border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 outline-none"
                 />
               </div>
 
