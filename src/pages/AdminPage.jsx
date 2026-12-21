@@ -16,6 +16,7 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  Mail,
   Plus,
   RefreshCw,
   Search,
@@ -53,6 +54,7 @@ import {
   slugify,
   stripTagsPreserveLinks,
   toggleBlogStatus,
+  updateMyEmail,
   verifyAdminSession,
 } from '../data/blogData';
 import { BlogCover, BlogDetailTemplate } from './BlogPages';
@@ -470,6 +472,32 @@ export const AdminPage = () => {
   const [confirmPass, setConfirmPass] = useState('');
   const [changingPass, setChangingPass] = useState(false);
 
+  const [newLoginEmail, setNewLoginEmail] = useState('');
+  const [newLoginName, setNewLoginName] = useState('');
+  const [emailPassConfirm, setEmailPassConfirm] = useState('');
+  const [updatingEmail, setUpdatingEmail] = useState(false);
+
+  const handleUpdateEmail = async (e) => {
+    e.preventDefault();
+    setUpdatingEmail(true);
+    const res = await updateMyEmail({
+      newEmail: newLoginEmail,
+      newName: newLoginName,
+      currentPassword: emailPassConfirm,
+    });
+    setUpdatingEmail(false);
+    if (!res.ok) {
+      showNotice('error', res.error || 'Failed to update email.');
+      return;
+    }
+    setAdmin(res.admin);
+    setNewLoginEmail('');
+    setNewLoginName('');
+    setEmailPassConfirm('');
+    if (isSuperAdmin) loadUsers();
+    showNotice('success', `Login email updated to ${res.admin.email}!`);
+  };
+
   const isSuperAdmin = String(admin?.role || '').toLowerCase() === 'admin';
 
   const loadUsers = async () => {
@@ -795,13 +823,13 @@ export const AdminPage = () => {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-mono text-slate-300">Admin Email</label>
+              <label className="text-xs font-mono text-slate-300">Email Address</label>
               <input
                 required
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@infotivesolutions.com"
+                placeholder="you@example.com"
                 className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
               />
             </div>
@@ -814,7 +842,7 @@ export const AdminPage = () => {
                   type={showPass ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter admin password"
+                  placeholder="Enter your password"
                   className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl pl-4 pr-11 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
                 <button
@@ -2128,60 +2156,116 @@ export const AdminPage = () => {
         {/* TAB 4: TEAM USERS & PASSWORD */}
         {activeTab === 'team' && (
           <div className="grid lg:grid-cols-12 gap-6 items-start">
-            {/* Change Password */}
-            <div className={`${isSuperAdmin ? 'lg:col-span-5' : 'lg:col-span-6 lg:col-start-4'} glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-5`}>
-              <div className="flex items-center gap-2.5">
-                <KeyRound className="w-5 h-5 text-cyan-400" />
-                <div>
-                  <h2 className="font-display text-lg font-bold text-white">Change Password</h2>
-                  <p className="text-xs text-slate-400">
-                    Update login password for {admin.email}
-                  </p>
+            {/* Left Column: Update Email & Change Password */}
+            <div className={`${isSuperAdmin ? 'lg:col-span-5' : 'lg:col-span-6 lg:col-start-4'} space-y-6`}>
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-5">
+                <div className="flex items-center gap-2.5">
+                  <Mail className="w-5 h-5 text-cyan-400" />
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-white">Change Login Email</h2>
+                    <p className="text-xs text-slate-400">
+                      Current: {admin.email}
+                    </p>
+                  </div>
                 </div>
+
+                <form onSubmit={handleUpdateEmail} className="space-y-3.5">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">New Email Address *</label>
+                    <input
+                      required
+                      type="email"
+                      value={newLoginEmail}
+                      onChange={(e) => setNewLoginEmail(e.target.value)}
+                      placeholder="new-email@example.com"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Display Name (optional)</label>
+                    <input
+                      type="text"
+                      value={newLoginName}
+                      onChange={(e) => setNewLoginName(e.target.value)}
+                      placeholder={admin.name || 'Your Name'}
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Current Password *</label>
+                    <input
+                      required
+                      type="password"
+                      value={emailPassConfirm}
+                      onChange={(e) => setEmailPassConfirm(e.target.value)}
+                      placeholder="Confirm with current password"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={updatingEmail}
+                    className="w-full py-2.5 rounded-xl bg-white/[0.06] border border-cyan-500/30 hover:bg-cyan-500/15 text-xs font-semibold text-cyan-300 disabled:opacity-60 cursor-pointer"
+                  >
+                    {updatingEmail ? 'Updating...' : 'Save New Email'}
+                  </button>
+                </form>
               </div>
 
-              <form onSubmit={handleChangePassword} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300">Current Password</label>
-                  <input
-                    required
-                    type="password"
-                    value={currPass}
-                    onChange={(e) => setCurrPass(e.target.value)}
-                    placeholder="Enter current password"
-                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                  />
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-5">
+                <div className="flex items-center gap-2.5">
+                  <KeyRound className="w-5 h-5 text-cyan-400" />
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-white">Change Password</h2>
+                    <p className="text-xs text-slate-400">
+                      Update login password for {admin.email}
+                    </p>
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300">New Password (min 6 chars)</label>
-                  <input
-                    required
-                    type="password"
-                    value={newPass}
-                    onChange={(e) => setNewPass(e.target.value)}
-                    placeholder="Enter new password"
-                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300">Confirm New Password</label>
-                  <input
-                    required
-                    type="password"
-                    value={confirmPass}
-                    onChange={(e) => setConfirmPass(e.target.value)}
-                    placeholder="Re-enter new password"
-                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={changingPass}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer"
-                >
-                  {changingPass ? 'Updating...' : 'Update Password'}
-                </button>
-              </form>
+
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Current Password</label>
+                    <input
+                      required
+                      type="password"
+                      value={currPass}
+                      onChange={(e) => setCurrPass(e.target.value)}
+                      placeholder="Enter current password"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">New Password (min 6 chars)</label>
+                    <input
+                      required
+                      type="password"
+                      value={newPass}
+                      onChange={(e) => setNewPass(e.target.value)}
+                      placeholder="Enter new password"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Confirm New Password</label>
+                    <input
+                      required
+                      type="password"
+                      value={confirmPass}
+                      onChange={(e) => setConfirmPass(e.target.value)}
+                      placeholder="Re-enter new password"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={changingPass}
+                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer"
+                  >
+                    {changingPass ? 'Updating...' : 'Update Password'}
+                  </button>
+                </form>
+              </div>
             </div>
 
             {/* Create & Manage Team Users (Admin Only) */}

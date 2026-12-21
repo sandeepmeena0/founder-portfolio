@@ -518,6 +518,62 @@ app.post('/api/admin/change-password', requireAdmin, async (req, res) => {
   }
 });
 
+app.post('/api/admin/update-email', requireAdmin, async (req, res) => {
+  const newEmail = String(req.body?.newEmail || '').trim().toLowerCase();
+  const newName = String(req.body?.newName || '').trim();
+  const currentPassword = String(req.body?.currentPassword || '');
+
+  if (!newEmail || !newEmail.includes('@') || !currentPassword) {
+    return res.status(400).json({ error: 'Valid new email and current password are required.' });
+  }
+
+  try {
+    if (dbConnected) {
+      const user = await AdminUser.findOne({ email: req.admin.email });
+      if (!user || !verifyPasswordHash(currentPassword, user.passwordHash)) {
+        return res.status(401).json({ error: 'Current password is incorrect.' });
+      }
+      if (newEmail !== user.email) {
+        const taken = await AdminUser.findOne({ email: newEmail }).lean();
+        if (taken) return res.status(409).json({ error: 'This email is already in use.' });
+      }
+      user.email = newEmail;
+      if (newName) user.name = newName;
+      await user.save();
+      const updatedProfile = {
+        id: String(user._id),
+        email: user.email,
+        name: user.name,
+        role: user.role,
+      };
+      const token = signToken({ ...updatedProfile, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 });
+      return res.json({ success: true, token, admin: updatedProfile });
+    }
+
+    const users = ensurePrimaryAdminLocal();
+    const idx = users.findIndex((u) => u.email === req.admin.email);
+    if (idx === -1 || !verifyPasswordHash(currentPassword, users[idx].passwordHash)) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+    if (newEmail !== users[idx].email && users.some((u) => u.email === newEmail)) {
+      return res.status(409).json({ error: 'This email is already in use.' });
+    }
+    users[idx].email = newEmail;
+    if (newName) users[idx].name = newName;
+    writeLocalUsers(users);
+    const updatedProfile = {
+      id: String(users[idx]._id),
+      email: users[idx].email,
+      name: users[idx].name,
+      role: users[idx].role,
+    };
+    const token = signToken({ ...updatedProfile, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 });
+    return res.json({ success: true, token, admin: updatedProfile });
+  } catch {
+    return res.status(500).json({ error: 'Failed to update email.' });
+  }
+});
+
 app.get('/api/admin/users', requireAdmin, requireSuperAdmin, async (_req, res) => {
   try {
     if (dbConnected) {

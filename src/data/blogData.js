@@ -880,6 +880,61 @@ export const changeMyPassword = async (currentPassword, newPassword) => {
   return { ok: true };
 };
 
+export const updateMyEmail = async ({ newEmail, newName, currentPassword }) => {
+  const cleanEmail = String(newEmail || '').trim().toLowerCase();
+  const cleanName = String(newName || '').trim();
+  if (!cleanEmail || !cleanEmail.includes('@') || !currentPassword) {
+    return { ok: false, error: 'Valid new email and current password are required.' };
+  }
+
+  const token = getStoredToken();
+  if (token && !token.startsWith('local-')) {
+    try {
+      const res = await fetch('/api/admin/update-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ newEmail: cleanEmail, newName: cleanName, currentPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.token && data.admin) {
+        setStoredToken(data.token);
+        setStoredUserProfile(data.admin);
+        return { ok: true, admin: data.admin };
+      }
+      return { ok: false, error: data.error || 'Failed to update email.' };
+    } catch {
+      // fall through
+    }
+  }
+
+  const profile = getStoredUserProfile();
+  const users = getLocalUsers();
+  const idx = users.findIndex((u) => u.email === profile?.email);
+  if (idx === -1 || users[idx].password !== currentPassword) {
+    return { ok: false, error: 'Current password is incorrect.' };
+  }
+  if (cleanEmail !== users[idx].email && users.some((u) => u.email === cleanEmail)) {
+    return { ok: false, error: 'This email is already in use.' };
+  }
+  users[idx] = {
+    ...users[idx],
+    email: cleanEmail,
+    name: cleanName || users[idx].name,
+  };
+  writeLocalUsers(users);
+  const updatedProfile = {
+    id: users[idx]._id,
+    email: users[idx].email,
+    name: users[idx].name,
+    role: users[idx].role,
+  };
+  setStoredUserProfile(updatedProfile);
+  return { ok: true, admin: updatedProfile };
+};
+
 export const fetchTeamUsers = async () => {
   const token = getStoredToken();
   if (token && !token.startsWith('local-')) {
