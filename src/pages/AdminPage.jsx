@@ -1224,7 +1224,7 @@ export const AdminPage = () => {
                           }
                         }}
                         placeholder="New category name..."
-                        className="flex-1 sm:w-44 px-3 py-1.5 rounded-full bg-[#05070B] border border-cyan-500/50 text-cyan-200 placeholder:text-slate-500 outline-none"
+                        className="flex-1 min-w-0 sm:w-44 px-3 py-1.5 rounded-full bg-[#05070B] border border-cyan-500/50 text-cyan-200 placeholder:text-slate-500 outline-none"
                       />
                       <button
                         type="button"
@@ -1441,7 +1441,7 @@ export const AdminPage = () => {
                   value={form.coverImage}
                   onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
                   placeholder="Or paste ANY website image URL (Pexels, Google, Pixabay, Cloudinary, etc.)..."
-                  className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                  className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
               </div>
               <input
@@ -1477,7 +1477,7 @@ export const AdminPage = () => {
                       value={point}
                       onChange={(e) => updateTakeaway(idx, e.target.value)}
                       placeholder={`Key takeaway #${idx + 1} (optional)`}
-                      className="flex-1 bg-[#05070B]/80 border border-white/10 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
+                      className="flex-1 min-w-0 bg-[#05070B]/80 border border-white/10 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
                     />
                     {form.keyTakeaways.length > 1 && (
                       <button
@@ -1637,7 +1637,7 @@ export const AdminPage = () => {
                                     updateSection(idx, 'subSections', next);
                                   }}
                                   placeholder={`H3 Subheading #${subIdx + 1}...`}
-                                  className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs font-semibold text-white outline-none"
+                                  className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs font-semibold text-white outline-none"
                                 />
                                 <button
                                   type="button"
@@ -1746,7 +1746,7 @@ export const AdminPage = () => {
                               value={section.image || ''}
                               onChange={(e) => updateSection(idx, 'image', e.target.value)}
                               placeholder="Paste any image URL..."
-                              className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
+                              className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
                             />
                           </div>
                           <div className="grid sm:grid-cols-2 gap-2">
@@ -2019,7 +2019,7 @@ export const AdminPage = () => {
                             }))
                           }
                           placeholder="Link text (e.g., AI Services)"
-                          className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                          className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
                         />
                         <input
                           type="text"
@@ -2033,7 +2033,7 @@ export const AdminPage = () => {
                             }))
                           }
                           placeholder="/expertise or /blog/slug"
-                          className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs font-mono text-cyan-300 outline-none"
+                          className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs font-mono text-cyan-300 outline-none"
                         />
                         <div className="flex items-center gap-1.5">
                           <button

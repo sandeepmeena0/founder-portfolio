@@ -767,11 +767,11 @@ export const SeoCheckerPage = () => {
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="yourbusiness.com"
-              className="flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none"
+              className="flex-1 min-w-0 w-full bg-transparent px-4 py-3 text-sm text-white outline-none"
             />
             <button
               type="submit"
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="shrink-0 px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Search className="w-4 h-4" />
               Check my SEO →
@@ -895,11 +895,11 @@ export const WhoHostsPage = () => {
               value={domain}
               onChange={(e) => setDomain(e.target.value)}
               placeholder="yourbusiness.com"
-              className="flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none"
+              className="flex-1 min-w-0 w-full bg-transparent px-4 py-3 text-sm text-white outline-none"
             />
             <button
               type="submit"
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="shrink-0 px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Server className="w-4 h-4" />
               Look it up →
@@ -989,11 +989,11 @@ export const AccessibilityCheckerPage = () => {
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="yourbusiness.com"
-              className="flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none"
+              className="flex-1 min-w-0 w-full bg-transparent px-4 py-3 text-sm text-white outline-none"
             />
             <button
               type="submit"
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="shrink-0 px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
               Check accessibility →

@@ -114,7 +114,7 @@ export const FounderChatbot = () => {
                   </div>
                 )}
                 <div
-                  className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                  className={`min-w-0 max-w-[85%] sm:max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed break-words ${
                     m.role === 'user'
                       ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-br-sm'
                       : 'bg-white/[0.05] border border-white/10 text-slate-200 rounded-bl-sm'
@@ -145,7 +145,7 @@ export const FounderChatbot = () => {
               <button
                 key={prompt}
                 onClick={() => sendMessage(prompt)}
-                className="text-xs px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-500/30 text-slate-300 hover:text-cyan-200 transition-all cursor-pointer"
+                className="text-xs text-left break-words max-w-full px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-500/30 text-slate-300 hover:text-cyan-200 transition-all cursor-pointer"
               >
                 {prompt}
               </button>
@@ -158,18 +158,18 @@ export const FounderChatbot = () => {
               e.preventDefault();
               sendMessage(input);
             }}
-            className="mt-4 flex gap-2"
+            className="mt-4 flex items-center gap-2 min-w-0"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t.homeSections.chatPlaceholder}
-              className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none transition-colors"
+              className="flex-1 min-w-0 w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 sm:px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none transition-colors"
             />
             <button
               type="submit"
-              className="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-sm inline-flex items-center gap-2 transition-all cursor-pointer"
+              className="shrink-0 px-4 sm:px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-sm inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap"
             >
               {t.homeSections.chatSend}
               <Send className="w-4 h-4" />
