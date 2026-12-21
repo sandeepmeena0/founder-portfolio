@@ -1136,13 +1136,20 @@ export const BlogPage = () => {
             </p>
           </div>
 
-          <Link
-            to="/admin"
-            className="self-start lg:self-end inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-mono text-slate-300 hover:text-white transition-colors"
-          >
-            <Lock className="w-3.5 h-3.5 text-cyan-400" />
-            Admin Panel
-          </Link>
+          <div className="self-start lg:self-end flex flex-wrap items-center gap-2.5">
+            {blogs.length > 0 && (
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] border border-white/10 text-xs font-mono text-slate-300">
+                <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                {blogs.length} {blogs.length === 1 ? 'Playbook' : 'Playbooks'}
+              </span>
+            )}
+            <Link
+              to="/ai-map"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cyan-500/10 border border-cyan-500/30 hover:border-cyan-400 text-xs font-semibold text-cyan-300 hover:text-white transition-colors"
+            >
+              Get Free Growth Plan <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
 
         {/* Search & Filter Bar */}
@@ -1190,17 +1197,16 @@ export const BlogPage = () => {
             </h2>
             <p className="text-sm text-slate-400 max-w-md mx-auto">
               {blogs.length === 0
-                ? 'All blog posts are managed from the Admin Panel. Publish your first article from the Admin Studio to show it here.'
+                ? 'New playbooks and field guides are on the way. Meanwhile, explore our live AI demos and industry use cases.'
                 : 'Try clearing your search or choosing another category.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               {blogs.length === 0 ? (
                 <Link
-                  to="/admin"
+                  to="/use-cases"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white"
                 >
-                  <Lock className="w-3.5 h-3.5" />
-                  Open Admin Panel
+                  Explore AI Use Cases <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               ) : (
                 <button
