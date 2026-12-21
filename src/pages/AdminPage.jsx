@@ -40,6 +40,7 @@ import {
   createTeamUser,
   deleteBlogPost,
   deleteTeamUser,
+  detectBlogCategory,
   estimateReadTime,
   fetchAllBlogsAdmin,
   fetchTeamUsers,
@@ -299,6 +300,8 @@ export const AdminPage = () => {
   const [uploadingCover, setUploadingCover] = useState(false);
   const [showAiPaste, setShowAiPaste] = useState(false);
   const [rawAiText, setRawAiText] = useState('');
+  const [categoryTouched, setCategoryTouched] = useState(false);
+  const [customCategoryMode, setCustomCategoryMode] = useState(false);
 
   const handleSmartPaste = () => {
     if (!rawAiText.trim()) {
@@ -322,6 +325,7 @@ export const AdminPage = () => {
     setForm((prev) => ({
       ...prev,
       title: parsed.title || prev.title,
+      category: parsed.category || prev.category,
       slug: parsed.title ? slugify(parsed.title) : prev.slug,
       excerpt: parsed.excerpt || prev.excerpt,
       introduction: parsed.introduction || prev.introduction,
@@ -332,6 +336,8 @@ export const AdminPage = () => {
       tags: parsed.tags || prev.tags,
     }));
     setOpenExtras(nextExtras);
+    setCategoryTouched(false);
+    setCustomCategoryMode(false);
     setShowAiPaste(false);
     setRawAiText('');
     showNotice(
@@ -1079,27 +1085,57 @@ export const AdminPage = () => {
               </div>
 
             {/* ARTICLE HEADER (Matches /blog/:slug exact layout) */}
-            <div className="glass-card rounded-3xl p-6 sm:p-9 border border-white/10 space-y-6">
-              <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono">
-                <input
-                  list="blog-categories-list"
-                  value={form.category}
-                  onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-                  placeholder="Category"
-                  className="px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 outline-none w-44"
-                />
-                <datalist id="blog-categories-list">
-                  {BLOG_CATEGORIES.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
+            <div className="glass-card rounded-3xl p-5 sm:p-8 border border-white/10 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5 text-xs font-mono">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <select
+                    value={
+                      customCategoryMode || !BLOG_CATEGORIES.includes(form.category)
+                        ? '__custom__'
+                        : form.category
+                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCategoryTouched(true);
+                      if (val === '__custom__') {
+                        setCustomCategoryMode(true);
+                      } else {
+                        setCustomCategoryMode(false);
+                        setForm((prev) => ({ ...prev, category: val }));
+                      }
+                    }}
+                    title="Select Category"
+                    className="w-full sm:w-auto px-3 py-2 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 outline-none cursor-pointer"
+                  >
+                    {BLOG_CATEGORIES.map((c) => (
+                      <option key={c} value={c} className="bg-[#05070B] text-white">
+                        {c}
+                      </option>
+                    ))}
+                    <option value="__custom__" className="bg-[#05070B] text-cyan-300">
+                      + Custom Category...
+                    </option>
+                  </select>
+                  {(customCategoryMode || !BLOG_CATEGORIES.includes(form.category)) && (
+                    <input
+                      type="text"
+                      value={form.category}
+                      onChange={(e) => {
+                        setCategoryTouched(true);
+                        setForm((prev) => ({ ...prev, category: e.target.value }));
+                      }}
+                      placeholder="Type custom..."
+                      className="px-3 py-1.5 rounded-full bg-[#05070B] border border-cyan-500/40 text-cyan-300 outline-none w-36"
+                    />
+                  )}
+                </div>
                 <input
                   type="text"
                   value={form.publishedAt}
                   onChange={(e) => setForm((prev) => ({ ...prev, publishedAt: e.target.value }))}
                   placeholder="Dec 19, 2026"
                   title="Publish Date"
-                  className="px-3 py-1.5 rounded-full bg-[#05070B] border border-white/10 focus:border-cyan-400 text-slate-300 outline-none w-32 text-center"
+                  className="w-full sm:w-32 px-3 py-2 rounded-full bg-[#05070B] border border-white/10 focus:border-cyan-400 text-slate-300 outline-none text-center"
                 />
                 <input
                   type="text"
@@ -1107,10 +1143,10 @@ export const AdminPage = () => {
                   onChange={(e) => setForm((prev) => ({ ...prev, readTime: e.target.value }))}
                   placeholder={previewBlog.readTime || '2 min read'}
                   title="Read Time (editable)"
-                  className="px-3 py-1.5 rounded-full bg-[#05070B] border border-white/10 focus:border-cyan-400 text-slate-300 placeholder:text-slate-400 outline-none w-28 text-center"
+                  className="w-full sm:w-28 px-3 py-2 rounded-full bg-[#05070B] border border-white/10 focus:border-cyan-400 text-slate-300 placeholder:text-slate-400 outline-none text-center"
                 />
-                <div className="flex items-center bg-[#05070B] border border-white/10 focus-within:border-cyan-400 rounded-full px-3 py-1.5 ml-auto max-w-full">
-                  <span className="text-slate-500 mr-0.5">/blog/</span>
+                <div className="flex items-center bg-[#05070B] border border-white/10 focus-within:border-cyan-400 rounded-full px-3 py-2 sm:col-span-2 lg:ml-auto w-full lg:w-auto min-w-0">
+                  <span className="text-slate-500 mr-0.5 shrink-0">/blog/</span>
                   <input
                     type="text"
                     value={form.slug}
@@ -1120,7 +1156,7 @@ export const AdminPage = () => {
                     }}
                     placeholder={previewBlog.slug}
                     title="URL Slug (editable)"
-                    className="bg-transparent text-cyan-300 outline-none w-36 sm:w-44 truncate"
+                    className="bg-transparent text-cyan-300 outline-none w-full lg:w-44 min-w-0 truncate"
                   />
                 </div>
               </div>
@@ -1139,6 +1175,10 @@ export const AdminPage = () => {
                       ...prev,
                       title: val,
                       slug: slugTouched ? prev.slug : slugify(val),
+                      category:
+                        !categoryTouched && val.trim().length > 6
+                          ? detectBlogCategory(`${val} ${prev.excerpt || ''} ${prev.tags || ''}`)
+                          : prev.category,
                     }));
                   }}
                   placeholder="Enter your blog headline..."
@@ -1192,14 +1232,14 @@ export const AdminPage = () => {
                         value={form.author}
                         onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
                         placeholder="Author Name"
-                        className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none w-36"
+                        className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none w-full sm:w-36"
                       />
                       <input
                         type="text"
                         value={form.authorRole}
                         onChange={(e) => setForm((prev) => ({ ...prev, authorRole: e.target.value }))}
                         placeholder="Role"
-                        className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs text-slate-300 outline-none w-56"
+                        className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs text-slate-300 outline-none w-full sm:w-56"
                       />
                     </div>
                   </div>

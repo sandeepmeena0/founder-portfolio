@@ -7,6 +7,49 @@ export const BLOG_CATEGORIES = [
   'Growth Strategy',
 ];
 
+export const detectBlogCategory = (text = '') => {
+  const q = String(text || '').toLowerCase();
+  if (!q.trim()) return 'AI & Automation';
+
+  const rules = [
+    {
+      cat: 'Web Development',
+      words: ['webflow', 'mern', 'react', 'website', 'web app', 'frontend', 'backend', 'mongodb', 'next.js', 'landing page', 'domain', 'hosting', 'html', 'css'],
+    },
+    {
+      cat: 'Digital Marketing',
+      words: ['meta ads', 'google ads', 'roas', 'seo', 'digital marketing', 'marketing', 'funnel', 'ad spend', 'whatsapp', 'lead generation', 'leads', 'campaign', 'conversion'],
+    },
+    {
+      cat: 'Video Production',
+      words: ['video', 'reel', 'reels', 'brand film', 'shoot', 'editing', 'motion graphics', 'youtube', 'hook', 'creative studio'],
+    },
+    {
+      cat: 'Case Notes',
+      words: ['case study', 'case note', 'client result', 'blueprint', 'audit', 'portfolio'],
+    },
+    {
+      cat: 'Growth Strategy',
+      words: ['growth', 'scale', 'strategy', 'revenue', 'founder', 'roadmap', 'operations'],
+    },
+    {
+      cat: 'AI & Automation',
+      words: ['ai', 'agent', 'n8n', 'make', 'zapier', 'automation', 'rag', 'chatbot', 'llm', 'workflow', 'gpt', 'claude', 'gemini'],
+    },
+  ];
+
+  let bestCat = 'AI & Automation';
+  let bestScore = 0;
+  for (const r of rules) {
+    const score = r.words.reduce((acc, w) => (q.includes(w) ? acc + 1 : acc), 0);
+    if (score > bestScore) {
+      bestScore = score;
+      bestCat = r.cat;
+    }
+  }
+  return bestCat;
+};
+
 export const optimizeImageUrl = (url, width = 960, quality = 82) => {
   const raw = String(url || '').trim();
   if (!raw) return '';
@@ -467,8 +510,13 @@ export const parseRawBlogContent = (rawInput = '') => {
       ? `${firstSentenceOrLine.slice(0, 177).trim()}...`
       : firstSentenceOrLine;
 
+  const detectedCategory = detectBlogCategory(
+    `${title} ${introParas.join(' ')} ${tags}`
+  );
+
   return {
     title,
+    category: detectedCategory,
     excerpt,
     introduction,
     keyTakeaways: keyTakeaways.length > 0 ? keyTakeaways : [''],
