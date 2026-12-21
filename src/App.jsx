@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, Link } from 'react-router-dom';
 import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -102,6 +102,36 @@ function AnimatedRoutes() {
         <Route path="/blog/:slug" element={<BlogDetailPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route
+          path="*"
+          element={
+            <div className="pt-36 pb-28 px-4 text-center max-w-xl mx-auto space-y-5">
+              <div className="inline-flex items-center px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-xs font-mono text-cyan-300">
+                404 • Page Not Found
+              </div>
+              <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
+                This page doesn&apos;t exist
+              </h1>
+              <p className="text-sm text-slate-400">
+                The link may have moved or been mistyped. Head back to explore our AI systems, playbooks, and services.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <Link
+                  to="/"
+                  className="px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white"
+                >
+                  Back to Home
+                </Link>
+                <Link
+                  to="/blog"
+                  className="px-5 py-2.5 rounded-full bg-white/[0.05] border border-white/15 text-xs font-semibold text-slate-200 hover:text-white"
+                >
+                  Explore Blog
+                </Link>
+              </div>
+            </div>
+          }
+        />
       </Routes>
     </div>
   );
