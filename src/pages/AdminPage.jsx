@@ -946,18 +946,18 @@ export const AdminPage = () => {
 
   // ---------- ADMIN DASHBOARD ----------
   return (
-    <div className="pt-28 pb-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+    <div className="pt-24 sm:pt-28 pb-20 sm:pb-24 overflow-x-clip">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         {/* Top Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5 mb-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 shrink-0">
                 <Database className="w-3 h-3" />
                 {storageLabel}
               </span>
-              <span className="text-[11px] font-mono text-slate-400">
-                Signed in as <strong className="text-white">{admin.name || 'Avinash Gour'}</strong> ({isSuperAdmin ? 'Admin' : 'Editor'}) • {admin.email}
+              <span className="text-[11px] font-mono text-slate-400 break-words min-w-0">
+                Signed in as <strong className="text-white">{admin.name || 'Avinash Gour'}</strong> ({isSuperAdmin ? 'Admin' : 'Editor'}) • <span className="break-all">{admin.email}</span>
               </span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
@@ -965,12 +965,12 @@ export const AdminPage = () => {
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={loadHistory}
               disabled={loadingBlogs}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-medium text-white transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-medium text-white transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${loadingBlogs ? 'animate-spin' : ''}`} />
               Refresh Stats
@@ -978,14 +978,14 @@ export const AdminPage = () => {
             <Link
               to="/blog"
               target="_blank"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-medium text-white transition-colors"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-medium text-white transition-colors"
             >
               View Live Blog <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" /> Logout
             </button>
@@ -1012,18 +1012,18 @@ export const AdminPage = () => {
         )}
 
         {/* Stats Row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
             { label: 'Total Blogs', value: stats.total, color: 'text-white' },
             { label: 'Published', value: stats.published, color: 'text-emerald-400' },
             { label: 'Drafts', value: stats.drafts, color: 'text-amber-400' },
             { label: 'Total Views', value: stats.views, color: 'text-cyan-400' },
           ].map((s) => (
-            <div key={s.label} className="glass-card rounded-2xl p-5 border border-white/10">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+            <div key={s.label} className="glass-card rounded-2xl p-3.5 sm:p-5 border border-white/10">
+              <div className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-slate-400">
                 {s.label}
               </div>
-              <div className={`font-display text-3xl font-bold mt-1 ${s.color}`}>
+              <div className={`font-display text-2xl sm:text-3xl font-bold mt-1 ${s.color}`}>
                 {s.value}
               </div>
             </div>
@@ -1031,11 +1031,11 @@ export const AdminPage = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap border-b border-white/10 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0">
           <button
             type="button"
             onClick={() => setActiveTab('editor')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'editor'
                 ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
                 : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
@@ -1048,7 +1048,7 @@ export const AdminPage = () => {
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'history'
                 ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
                 : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
@@ -1061,7 +1061,7 @@ export const AdminPage = () => {
           <button
             type="button"
             onClick={() => setActiveTab('preview')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'preview'
                 ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
                 : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
@@ -1077,7 +1077,7 @@ export const AdminPage = () => {
               setActiveTab('team');
               if (isSuperAdmin) loadUsers();
             }}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'team'
                 ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
                 : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
@@ -1090,11 +1090,11 @@ export const AdminPage = () => {
 
         {/* TAB 1: PAGE-FORMAT BLOG EDITOR */}
         {activeTab === 'editor' && (
-          <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <div className="grid lg:grid-cols-12 gap-6 items-start min-w-0">
             {/* Left: Structured Blog Upload Form */}
-            <div className="lg:col-span-8 space-y-6">
+            <div className="lg:col-span-8 space-y-6 min-w-0">
               {editingId && (
-                <div className="rounded-2xl bg-cyan-500/10 border border-cyan-400/30 px-4 py-3 flex items-center justify-between text-xs text-cyan-200">
+                <div className="rounded-2xl bg-cyan-500/10 border border-cyan-400/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200">
                   <span>Editing existing blog — saving will update the live page.</span>
                   <button
                     type="button"
@@ -1383,8 +1383,8 @@ export const AdminPage = () => {
             </div>
 
             {/* COVER IMAGE + PRESETS / UPLOAD / ANY URL */}
-            <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
-              <div className="h-48 sm:h-56 w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
+            <div className="glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-4">
+              <div className="h-40 sm:h-56 w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
                 <BlogCover
                   src={form.coverImage}
                   alt={form.title || 'Blog Cover Preview'}
@@ -1454,7 +1454,7 @@ export const AdminPage = () => {
             </div>
 
             {/* KEY TAKEAWAYS BOX (Exact cyan template box) */}
-            <div className="glass-card rounded-2xl p-6 sm:p-7 border border-cyan-500/25 bg-cyan-500/[0.03] space-y-3">
+            <div className="glass-card rounded-2xl p-4 sm:p-7 border border-cyan-500/25 bg-cyan-500/[0.03] space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
                   <Sparkles className="w-4 h-4" />
@@ -1513,7 +1513,7 @@ export const AdminPage = () => {
                   return (
                     <div
                       key={idx}
-                      className="rounded-2xl bg-white/[0.02] border border-white/10 p-5 space-y-3"
+                      className="rounded-2xl bg-white/[0.02] border border-white/10 p-4 sm:p-5 space-y-3"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-mono text-cyan-400">
@@ -1903,7 +1903,7 @@ export const AdminPage = () => {
               </div>
 
               {/* INTERNAL LINKS & RELATED READING */}
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-cyan-500/20 space-y-4">
+              <div className="glass-card rounded-3xl p-4 sm:p-7 border border-cyan-500/20 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
@@ -1987,7 +1987,7 @@ export const AdminPage = () => {
                                 }));
                                 showNotice('success', `Linked blog: ${b.title}`);
                               }}
-                              className={`px-2.5 py-1 rounded-full text-[11px] border max-w-[260px] truncate transition-colors cursor-pointer ${
+                              className={`px-2.5 py-1 rounded-full text-[11px] border max-w-full sm:max-w-[260px] truncate transition-colors cursor-pointer ${
                                 added
                                   ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
                                   : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-cyan-400/40 hover:text-white'
@@ -2155,8 +2155,8 @@ export const AdminPage = () => {
             </div>
 
             {/* Right: Sticky Card Preview + Full Page Preview + Publish */}
-            <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
-              <div className="glass-card rounded-3xl p-6 border border-cyan-500/25 space-y-5">
+            <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24 min-w-0">
+              <div className="glass-card rounded-3xl p-4 sm:p-6 border border-cyan-500/25 space-y-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
                     Card Preview
@@ -2235,8 +2235,8 @@ export const AdminPage = () => {
         {/* TAB 2: BLOG HISTORY */}
         {activeTab === 'history' && (
           <div className="space-y-5">
-            <div className="glass-card rounded-2xl p-4 border border-white/10 flex flex-col sm:flex-row sm:items-center gap-3">
-              <div className="relative flex-1">
+            <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-white/10 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -2246,7 +2246,7 @@ export const AdminPage = () => {
                   className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {['all', 'published', 'draft'].map((st) => (
                   <button
                     key={st}
@@ -2313,15 +2313,15 @@ export const AdminPage = () => {
                           </span>
                         )}
                       </div>
-                      <h3 className="font-display text-lg font-bold text-white truncate">
+                      <h3 className="font-display text-base sm:text-lg font-bold text-white line-clamp-2 sm:truncate">
                         {blog.title}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-slate-400">
+                      <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1 text-[11px] font-mono text-slate-400">
                         <span className="text-cyan-300">
                           Uploaded by: {blog.uploadedBy || 'Avinash Gour'}
                           {blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? ' (Editor)' : ' (Admin)'}
                         </span>
-                        <span>/blog/{blog.slug}</span>
+                        <span className="break-all">/blog/{blog.slug}</span>
                         <span>Published: {blog.publishedAt}</span>
                         <span>Views: {blog.views || 0}</span>
                         {blog.updatedAt && (
@@ -2404,7 +2404,7 @@ export const AdminPage = () => {
                 ← Back to Editor
               </button>
             </div>
-            <div className="glass-card rounded-3xl p-6 sm:p-10 border border-white/10">
+            <div className="glass-card rounded-3xl p-3.5 sm:p-10 border border-white/10 overflow-x-clip">
               <BlogDetailTemplate blog={previewBlog} previewMode />
             </div>
           </div>
@@ -2412,10 +2412,10 @@ export const AdminPage = () => {
 
         {/* TAB 4: TEAM USERS & PASSWORD */}
         {activeTab === 'team' && (
-          <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <div className="grid lg:grid-cols-12 gap-6 items-start min-w-0">
             {/* Left Column: Update Email & Change Password */}
-            <div className={`${isSuperAdmin ? 'lg:col-span-5' : 'lg:col-span-6 lg:col-start-4'} space-y-6`}>
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-5">
+            <div className={`${isSuperAdmin ? 'lg:col-span-5' : 'lg:col-span-6 lg:col-start-4'} space-y-6 min-w-0`}>
+              <div className="glass-card rounded-3xl p-4 sm:p-7 border border-white/10 space-y-5">
                 <div className="flex items-center gap-2.5">
                   <Mail className="w-5 h-5 text-cyan-400" />
                   <div>
@@ -2469,7 +2469,7 @@ export const AdminPage = () => {
                 </form>
               </div>
 
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-5">
+              <div className="glass-card rounded-3xl p-4 sm:p-7 border border-white/10 space-y-5">
                 <div className="flex items-center gap-2.5">
                   <KeyRound className="w-5 h-5 text-cyan-400" />
                   <div>
@@ -2527,8 +2527,8 @@ export const AdminPage = () => {
 
             {/* Create & Manage Team Users (Admin Only) */}
             {isSuperAdmin && (
-              <div className="lg:col-span-7 space-y-6">
-                <div className="glass-card rounded-3xl p-6 sm:p-7 border border-cyan-500/20 space-y-5">
+              <div className="lg:col-span-7 space-y-6 min-w-0">
+                <div className="glass-card rounded-3xl p-4 sm:p-7 border border-cyan-500/20 space-y-5">
                   <div className="flex items-center gap-2.5">
                     <UserPlus className="w-5 h-5 text-cyan-400" />
                     <div>
@@ -2604,7 +2604,7 @@ export const AdminPage = () => {
                 </div>
 
                 {/* Existing Team Users List */}
-                <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
+                <div className="glass-card rounded-3xl p-4 sm:p-7 border border-white/10 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400">
                       <ShieldCheck className="w-4 h-4" />
@@ -2628,8 +2628,8 @@ export const AdminPage = () => {
                           key={u._id}
                           className="rounded-2xl bg-[#05070B]/70 border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3"
                         >
-                          <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className="text-sm font-semibold text-white">{u.name}</span>
                               <span
                                 className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full border ${
@@ -2641,7 +2641,7 @@ export const AdminPage = () => {
                                 {u.role}
                               </span>
                             </div>
-                            <div className="text-xs font-mono text-slate-400">{u.email}</div>
+                            <div className="text-xs font-mono text-slate-400 break-all">{u.email}</div>
                           </div>
                           {!u.isPrimary && u.email !== admin.email && (
                             <button
