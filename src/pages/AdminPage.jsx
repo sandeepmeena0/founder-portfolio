@@ -304,6 +304,40 @@ export const AdminPage = () => {
   const [rawAiText, setRawAiText] = useState('');
   const [categoryTouched, setCategoryTouched] = useState(false);
   const [customCategoryMode, setCustomCategoryMode] = useState(false);
+  const [newCategoryInput, setNewCategoryInput] = useState('');
+  const [customCategories, setCustomCategories] = useState(() => {
+    try {
+      const raw = localStorage.getItem('ag_custom_categories_v1');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const allCategories = useMemo(
+    () => Array.from(new Set([...BLOG_CATEGORIES, ...customCategories, form.category].filter(Boolean))),
+    [customCategories, form.category]
+  );
+
+  const handleAddCustomCategory = () => {
+    const clean = newCategoryInput.trim();
+    if (!clean) return;
+    if (!BLOG_CATEGORIES.includes(clean) && !customCategories.includes(clean)) {
+      const next = [...customCategories, clean];
+      setCustomCategories(next);
+      try {
+        localStorage.setItem('ag_custom_categories_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+    }
+    setCategoryTouched(true);
+    setForm((prev) => ({ ...prev, category: clean }));
+    setNewCategoryInput('');
+    setCustomCategoryMode(false);
+    showNotice('success', `Category "${clean}" added & selected!`);
+  };
 
   const handleSmartPaste = () => {
     if (!rawAiText.trim()) {
@@ -1115,18 +1149,15 @@ export const AdminPage = () => {
             {/* ARTICLE HEADER (Matches /blog/:slug exact layout) */}
             <div className="glass-card rounded-3xl p-5 sm:p-8 border border-white/10 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5 text-xs font-mono">
-                <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <select
-                    value={
-                      customCategoryMode || !BLOG_CATEGORIES.includes(form.category)
-                        ? '__custom__'
-                        : form.category
-                    }
+                    value={customCategoryMode ? '__custom__' : form.category}
                     onChange={(e) => {
                       const val = e.target.value;
                       setCategoryTouched(true);
                       if (val === '__custom__') {
                         setCustomCategoryMode(true);
+                        setNewCategoryInput('');
                       } else {
                         setCustomCategoryMode(false);
                         setForm((prev) => ({ ...prev, category: val }));
@@ -1135,26 +1166,49 @@ export const AdminPage = () => {
                     title="Select Category"
                     className="w-full sm:w-auto px-3 py-2 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 outline-none cursor-pointer"
                   >
-                    {BLOG_CATEGORIES.map((c) => (
+                    {allCategories.map((c) => (
                       <option key={c} value={c} className="bg-[#05070B] text-white">
                         {c}
                       </option>
                     ))}
                     <option value="__custom__" className="bg-[#05070B] text-cyan-300">
-                      + Custom Category...
+                      + Add New Category...
                     </option>
                   </select>
-                  {(customCategoryMode || !BLOG_CATEGORIES.includes(form.category)) && (
-                    <input
-                      type="text"
-                      value={form.category}
-                      onChange={(e) => {
-                        setCategoryTouched(true);
-                        setForm((prev) => ({ ...prev, category: e.target.value }));
-                      }}
-                      placeholder="Type custom..."
-                      className="px-3 py-1.5 rounded-full bg-[#05070B] border border-cyan-500/40 text-cyan-300 outline-none w-36"
-                    />
+                  {customCategoryMode && (
+                    <div className="flex items-center gap-1.5 w-full sm:w-auto">
+                      <input
+                        autoFocus
+                        type="text"
+                        value={newCategoryInput}
+                        onChange={(e) => setNewCategoryInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddCustomCategory();
+                          }
+                        }}
+                        placeholder="New category name..."
+                        className="flex-1 sm:w-44 px-3 py-1.5 rounded-full bg-[#05070B] border border-cyan-500/50 text-cyan-200 placeholder:text-slate-500 outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCustomCategory}
+                        className="px-3 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-[11px] font-semibold cursor-pointer shrink-0"
+                      >
+                        Add
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomCategoryMode(false);
+                          setNewCategoryInput('');
+                        }}
+                        className="px-2.5 py-1.5 rounded-full bg-white/[0.06] text-slate-300 hover:text-white text-[11px] cursor-pointer shrink-0"
+                      >
+                        Cancel
+                      </button>
+                    </div>
                   )}
                 </div>
                 <input
