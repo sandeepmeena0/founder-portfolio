@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Bot, User, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Bot, User, PhoneCall, ArrowUpRight } from 'lucide-react';
 import { useLang } from '../context/LanguageContext';
 
 const FAQ_ITEMS = [
@@ -126,10 +127,14 @@ export const FounderChatbot = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs font-mono text-cyan-300 bg-cyan-500/10 px-3 py-1.5 rounded-full border border-cyan-500/20 w-fit">
-              <Sparkles className="w-3.5 h-3.5" />
-              Interactive Demo
-            </div>
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 transition-all w-fit shrink-0"
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              Book Strategy Call
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
           {/* Chat Window */}
