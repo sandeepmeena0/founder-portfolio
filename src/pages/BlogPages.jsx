@@ -1174,40 +1174,41 @@ export const BlogPage = () => {
             {featured && (
               <Link
                 to={`/blog/${featured.slug}`}
-                className="glass-card glass-card-hover rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/40 transition-colors grid lg:grid-cols-12 group"
+                className="glass-card glass-card-hover rounded-2xl overflow-hidden border border-white/10 hover:border-cyan-400/40 transition-colors grid lg:grid-cols-12 group"
               >
-                <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[360px] overflow-hidden">
+                <div className="lg:col-span-5 h-52 lg:h-[265px] overflow-hidden">
                   <BlogCover
                     src={featured.coverImage}
                     alt={featured.title}
                     category={featured.category}
                     priority
-                    sizes="(max-width: 1024px) 100vw, 720px"
+                    sizes="(max-width: 1024px) 100vw, 520px"
                     className="group-hover:scale-105 transition-transform duration-700"
                   />
                 </div>
-                <div className="lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between space-y-6">
-                  <div className="space-y-4">
+                <div className="lg:col-span-7 p-5 sm:p-7 flex flex-col justify-between space-y-4">
+                  <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono">
-                      <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+                      <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
                         Featured
                       </span>
                       <span className="text-slate-400">{featured.category}</span>
                       <span className="text-slate-600">•</span>
                       <span className="text-slate-400">{featured.readTime}</span>
                     </div>
-                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-snug group-hover:text-cyan-300 transition-colors">
+                    <h2 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug line-clamp-2 group-hover:text-cyan-300 transition-colors">
                       {featured.title}
                     </h2>
-                    <p className="text-sm text-slate-400 leading-relaxed line-clamp-4">
+                    <p className="text-xs sm:text-sm text-slate-400 leading-relaxed line-clamp-2">
                       {featured.excerpt}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-4 border-t border-white/10">
-                    <div className="text-xs">
-                      <div className="font-semibold text-white">{featured.author || 'Avinash Gour'}</div>
-                      <div className="text-slate-400 font-mono text-[11px]">{featured.publishedAt}</div>
+                  <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                    <div className="text-xs flex items-center gap-2">
+                      <span className="font-semibold text-white">{featured.author || 'Avinash Gour'}</span>
+                      <span className="text-slate-600">•</span>
+                      <span className="text-slate-400 font-mono text-[11px]">{featured.publishedAt}</span>
                     </div>
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400 group-hover:translate-x-1 transition-transform">
                       Read Article <ArrowRight className="w-4 h-4" />
