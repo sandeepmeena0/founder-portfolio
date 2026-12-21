@@ -405,6 +405,7 @@ export const AdminPage = () => {
       tags: parsed.tags || prev.tags,
       ctaHeading: parsed.ctaHeading || prev.ctaHeading,
       ctaText: parsed.ctaText || prev.ctaText,
+      internalLinks: parsed.internalLinks?.length ? parsed.internalLinks : prev.internalLinks,
     }));
     setOpenExtras(nextExtras);
     setCategoryTouched(Boolean(parsed.categoryExplicit));
@@ -415,7 +416,9 @@ export const AdminPage = () => {
       'success',
       `Auto-filled cleanly: ${nextSections.length} section(s)${
         parsed.faqs?.length ? `, ${parsed.faqs.length} FAQs` : ''
-      }${parsed.slug ? ', slug' : ''}${parsed.coverAlt ? ', image ALT' : ''}!`
+      }${parsed.internalLinks?.length ? `, ${parsed.internalLinks.length} internal link(s)` : ''}${
+        parsed.slug ? ', slug' : ''
+      }${parsed.coverAlt ? ', image ALT' : ''}!`
     );
   };
 

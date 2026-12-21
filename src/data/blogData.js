@@ -168,12 +168,41 @@ export const compressImageFile = (file, maxWidth = 1280, quality = 0.85) =>
     reader.readAsDataURL(file);
   });
 
+export const normalizeInternalUrl = (rawUrl = '') => {
+  const url = String(rawUrl || '').trim();
+  if (!url) return '';
+  if (url.startsWith('/') && !url.startsWith('//')) return url;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    const currentHost =
+      typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+    if (
+      host === 'founder-portfolio-navy.vercel.app' ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      (currentHost && host === currentHost)
+    ) {
+      return `${parsed.pathname || '/'}${parsed.search || ''}${parsed.hash || ''}`;
+    }
+  } catch {
+    // not an absolute URL
+  }
+  return url;
+};
+
 export const stripTagsPreserveLinks = (input = '') => {
   let text = String(input || '');
   // Convert HTML links <a href="url">label</a> -> [label](url)
   text = text.replace(
     /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
-    (_m, href, label) => `[${label.replace(/<[^>]+>/g, '').trim()}](${href.trim()})`
+    (_m, href, label) =>
+      `[${label.replace(/<[^>]+>/g, '').trim()}](${normalizeInternalUrl(href)})`
+  );
+  // Normalize markdown links pointing to our own site domain into relative /paths
+  text = text.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi,
+    (_m, label, href) => `[${label}](${normalizeInternalUrl(href)})`
   );
   // Decode common HTML entities
   text = text
@@ -269,9 +298,19 @@ export const parseRawBlogContent = (rawInput = '') => {
   const faqs = [];
   const conclusionParas = [];
   const tagLines = [];
+  const internalLinks = [];
+
+  const addInternalLink = (label, rawUrl) => {
+    const url = normalizeInternalUrl(rawUrl);
+    const cleanLabel = String(label || '').trim();
+    if (!url || !cleanLabel) return;
+    if (!internalLinks.some((l) => l.url === url)) {
+      internalLinks.push({ label: cleanLabel, url });
+    }
+  };
 
   // mode: 'title' | 'excerpt' | 'intro' | 'category' | 'featured' | 'cover'
-  //       'takeaways' | 'toc' | 'skip' | 'section' | 'faq' | 'conclusion' | 'tags' | 'meta'
+  //       'takeaways' | 'toc' | 'skip' | 'section' | 'faq' | 'conclusion' | 'tags' | 'meta' | 'links'
   let mode = 'intro';
   let currentSection = null;
   let currentSub = null;
@@ -332,6 +371,16 @@ export const parseRawBlogContent = (rawInput = '') => {
     }
     if (lower === 'tags' || lower === 'blog tags' || lower === 'keywords') {
       return 'tags';
+    }
+    if (
+      lower.includes('internal link') ||
+      lower.includes('related reading') ||
+      lower.includes('related page') ||
+      lower.includes('related article') ||
+      lower.includes('recommended link') ||
+      lower === 'useful links'
+    ) {
+      return 'links';
     }
     if (
       lower.includes('custom url') ||
@@ -581,6 +630,29 @@ export const parseRawBlogContent = (rawInput = '') => {
       continue;
     }
 
+    // Handle Internal Links / Related Reading section
+    if (mode === 'links') {
+      const cleanedLine = stripTagsPreserveLinks(trimmed.replace(/^(?:[-*•]|\d+[.)])\s+/, ''));
+      const mdLink = cleanedLine.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+      if (mdLink) {
+        addInternalLink(mdLink[1], mdLink[2]);
+        continue;
+      }
+      const sepMatch = cleanedLine.match(/^(.+?)\s*(?::|—|–|->|\|)\s*((?:https?:\/\/|\/)[^\s]+)$/i);
+      if (sepMatch) {
+        addInternalLink(sepMatch[1], sepMatch[2]);
+        continue;
+      }
+      // Match known site page by name (e.g., "- Free Growth Plan")
+      const siteMatch = INTERNAL_SITE_PAGES.find(
+        (p) => p.label.toLowerCase() === cleanedLine.toLowerCase()
+      );
+      if (siteMatch) {
+        addInternalLink(siteMatch.label, siteMatch.url);
+      }
+      continue;
+    }
+
     // Handle Custom URL & CTA Box metadata
     if (mode === 'meta') {
       const kv = trimmed.match(/^(?:\*\*)?([^:*]+?)(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.+)$/);
@@ -715,6 +787,27 @@ export const parseRawBlogContent = (rawInput = '') => {
   const finalCategory =
     category || detectBlogCategory(`${title} ${introParas.join(' ')} ${finalTags}`);
 
+  // Also extract any inline internal markdown links [Label](/path) from all parsed text
+  const allTextChunks = [
+    introduction,
+    ...keyTakeaways,
+    ...sections.flatMap((s) => [
+      s.body || '',
+      s.callout || '',
+      s.quote || '',
+      ...(s.bulletPoints || []),
+      ...(s.subSections || []).map((sub) => sub.body || ''),
+    ]),
+    ...faqs.map((f) => f.a || ''),
+    ...conclusionParas,
+  ].join('\n');
+
+  const inlineMdLinkRegex = /\[([^\]]+)\]\((\/[^\s)]+)\)/g;
+  let linkMatch;
+  while ((linkMatch = inlineMdLinkRegex.exec(allTextChunks)) !== null) {
+    addInternalLink(linkMatch[1], linkMatch[2]);
+  }
+
   return {
     title,
     category: finalCategory,
@@ -733,6 +826,7 @@ export const parseRawBlogContent = (rawInput = '') => {
     faqs,
     conclusion: conclusionParas.join('\n\n').trim(),
     tags: finalTags,
+    internalLinks,
   };
 };
 
