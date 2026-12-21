@@ -7,6 +7,19 @@ export const BLOG_CATEGORIES = [
   'Growth Strategy',
 ];
 
+export const INTERNAL_SITE_PAGES = [
+  { label: 'AI & Automation Services', url: '/expertise' },
+  { label: 'Free Growth Plan', url: '/ai-map' },
+  { label: 'Book a Strategy Call', url: '/contact' },
+  { label: 'AI Lab & Demos', url: '/ai-lab' },
+  { label: 'Business AI Demos', url: '/business-ai' },
+  { label: 'Use Cases', url: '/use-cases' },
+  { label: 'Portfolio & Case Studies', url: '/portfolio' },
+  { label: 'About Avinash Gour', url: '/about' },
+  { label: 'Free SEO Checker', url: '/tools/seo-checker' },
+  { label: 'Who Hosts My Website?', url: '/tools/who-hosts-my-website' },
+];
+
 export const detectBlogCategory = (text = '') => {
   const q = String(text || '').toLowerCase();
   if (!q.trim()) return 'AI & Automation';

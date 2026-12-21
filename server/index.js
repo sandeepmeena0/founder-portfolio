@@ -206,6 +206,10 @@ const blogSchema = new mongoose.Schema(
       type: [{ q: String, a: String }],
       default: [],
     },
+    internalLinks: {
+      type: [{ label: String, url: String }],
+      default: [],
+    },
     conclusion: { type: String, default: '' },
     seoTitle: { type: String, default: '' },
     seoDescription: { type: String, default: '' },
@@ -738,6 +742,15 @@ const sanitizeBlogPayload = (body = {}) => {
         .filter((f) => f.q && f.a)
     : [];
 
+  const internalLinks = Array.isArray(body.internalLinks)
+    ? body.internalLinks
+        .map((l) => ({
+          label: String(l?.label || '').trim(),
+          url: String(l?.url || '').trim(),
+        }))
+        .filter((l) => l.label && l.url)
+    : [];
+
   const tags = Array.isArray(body.tags)
     ? body.tags.map((t) => String(t || '').trim()).filter(Boolean)
     : String(body.tags || '')
@@ -765,6 +778,7 @@ const sanitizeBlogPayload = (body = {}) => {
     keyTakeaways,
     sections,
     faqs,
+    internalLinks,
     conclusion: String(body.conclusion || '').trim(),
     seoTitle: String(body.seoTitle || '').trim(),
     seoDescription: String(body.seoDescription || '').trim(),

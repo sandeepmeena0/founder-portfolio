@@ -247,6 +247,10 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
     ? blog.faqs.filter((f) => (f?.q || '').trim() && (f?.a || '').trim())
     : [];
 
+  const internalLinks = Array.isArray(blog.internalLinks)
+    ? blog.internalLinks.filter((l) => (l?.label || '').trim() && (l?.url || '').trim())
+    : [];
+
   return (
     <article className={previewMode ? 'space-y-8' : 'pt-32 pb-24'}>
       <div className={previewMode ? 'space-y-8' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12'}>
@@ -868,6 +872,50 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                   {renderRichText(para)}
                 </p>
               ))}
+          </div>
+        )}
+
+        {/* Related Resources & Internal Links */}
+        {internalLinks.length > 0 && (
+          <div className="glass-card rounded-2xl p-6 border border-cyan-500/20 bg-cyan-500/[0.02] space-y-4">
+            <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+              Recommended Reading &amp; Related Pages
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {internalLinks.map((lnk, i) => {
+                const isInternal = String(lnk.url || '').startsWith('/');
+                const content = (
+                  <>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-white group-hover:text-cyan-300 transition-colors truncate">
+                        {lnk.label}
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-400 truncate">
+                        {lnk.url}
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-cyan-400 shrink-0 group-hover:translate-x-1 transition-transform" />
+                  </>
+                );
+                const cls =
+                  'flex items-center justify-between gap-3 rounded-xl bg-[#05070B]/70 border border-white/10 hover:border-cyan-400/40 px-4 py-3 transition-colors group';
+                return isInternal ? (
+                  <Link key={i} to={lnk.url} className={cls}>
+                    {content}
+                  </Link>
+                ) : (
+                  <a
+                    key={i}
+                    href={lnk.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cls}
+                  >
+                    {content}
+                  </a>
+                );
+              })}
+            </div>
           </div>
         )}
 

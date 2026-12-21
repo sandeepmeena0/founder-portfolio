@@ -14,6 +14,7 @@ import {
   History,
   Image as ImageIcon,
   KeyRound,
+  Link2,
   Lock,
   LogOut,
   Mail,
@@ -35,6 +36,7 @@ import {
 import {
   BLOG_CATEGORIES,
   COVER_PRESETS,
+  INTERNAL_SITE_PAGES,
   adminLogin,
   changeMyPassword,
   compressImageFile,
@@ -94,6 +96,7 @@ const createEmptyForm = () => ({
   keyTakeaways: [''],
   sections: [emptySection()],
   faqs: [],
+  internalLinks: [],
   conclusion: '',
   seoTitle: '',
   seoDescription: '',
@@ -155,6 +158,9 @@ const blogToForm = (blog) => ({
         })
       : [emptySection()],
   faqs: Array.isArray(blog.faqs) ? blog.faqs.map((f) => ({ q: f.q || '', a: f.a || '' })) : [],
+  internalLinks: Array.isArray(blog.internalLinks)
+    ? blog.internalLinks.map((l) => ({ label: l.label || '', url: l.url || '' }))
+    : [],
   conclusion: blog.conclusion || '',
   seoTitle: blog.seoTitle || '',
   seoDescription: blog.seoDescription || '',
@@ -241,6 +247,13 @@ const formToPayload = (form, statusOverride) => {
     }))
     .filter((f) => f.q && f.a);
 
+  const internalLinks = (form.internalLinks || [])
+    .map((l) => ({
+      label: stripTagsPreserveLinks(l.label || ''),
+      url: String(l.url || '').trim(),
+    }))
+    .filter((l) => l.label && l.url);
+
   const keyTakeaways = form.keyTakeaways.map((k) => stripTagsPreserveLinks(k)).filter(Boolean);
   const tags = String(form.tags || '')
     .split(',')
@@ -262,6 +275,7 @@ const formToPayload = (form, statusOverride) => {
     keyTakeaways,
     sections,
     faqs,
+    internalLinks,
     conclusion: cleanMultiline(form.conclusion || ''),
     seoTitle: (form.seoTitle || '').trim(),
     seoDescription: (form.seoDescription || '').trim(),
@@ -1886,6 +1900,174 @@ export const AdminPage = () => {
                   placeholder="Summarize key takeaways and guide the reader to the next step (Strategy Call / Consultation)..."
                   className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
+              </div>
+
+              {/* INTERNAL LINKS & RELATED READING */}
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-cyan-500/20 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+                      <Link2 className="w-4 h-4" />
+                      Internal Linking &amp; Related Pages
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Click any site page or blog below to attach it, or copy its `[Label](/url)` link to paste inside any paragraph.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        internalLinks: [...(prev.internalLinks || []), { label: '', url: '' }],
+                      }))
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-cyan-300 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Custom Link
+                  </button>
+                </div>
+
+                {/* Quick Site Page Chips */}
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                    Quick Add Site Pages
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {INTERNAL_SITE_PAGES.map((p) => {
+                      const added = (form.internalLinks || []).some((l) => l.url === p.url);
+                      return (
+                        <button
+                          key={p.url}
+                          type="button"
+                          onClick={() => {
+                            if (added) return;
+                            setForm((prev) => ({
+                              ...prev,
+                              internalLinks: [...(prev.internalLinks || []), { label: p.label, url: p.url }],
+                            }));
+                            showNotice('success', `Added internal link: ${p.label}`);
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-mono border transition-colors cursor-pointer ${
+                            added
+                              ? 'bg-cyan-500/20 border-cyan-400/40 text-cyan-300'
+                              : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-cyan-400/40 hover:text-white'
+                          }`}
+                        >
+                          {added ? '✓ ' : '+ '}
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Quick Other Published Blogs Chips */}
+                {blogs.filter((b) => b._id !== editingId && b.slug !== form.slug).length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                      Link to Your Other Blogs
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {blogs
+                        .filter((b) => b._id !== editingId && b.slug !== form.slug)
+                        .slice(0, 6)
+                        .map((b) => {
+                          const url = `/blog/${b.slug}`;
+                          const added = (form.internalLinks || []).some((l) => l.url === url);
+                          return (
+                            <button
+                              key={b._id}
+                              type="button"
+                              onClick={() => {
+                                if (added) return;
+                                setForm((prev) => ({
+                                  ...prev,
+                                  internalLinks: [...(prev.internalLinks || []), { label: b.title, url }],
+                                }));
+                                showNotice('success', `Linked blog: ${b.title}`);
+                              }}
+                              className={`px-2.5 py-1 rounded-full text-[11px] border max-w-[260px] truncate transition-colors cursor-pointer ${
+                                added
+                                  ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                                  : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-cyan-400/40 hover:text-white'
+                              }`}
+                            >
+                              {added ? '✓ ' : '+ '}
+                              {b.title}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Selected Internal Links List */}
+                {(form.internalLinks || []).length > 0 && (
+                  <div className="space-y-2 pt-2 border-t border-white/10">
+                    {(form.internalLinks || []).map((lnk, lIdx) => (
+                      <div key={lIdx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <input
+                          type="text"
+                          value={lnk.label}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              internalLinks: prev.internalLinks.map((item, i) =>
+                                i === lIdx ? { ...item, label: e.target.value } : item
+                              ),
+                            }))
+                          }
+                          placeholder="Link text (e.g., AI Services)"
+                          className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={lnk.url}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              internalLinks: prev.internalLinks.map((item, i) =>
+                                i === lIdx ? { ...item, url: e.target.value } : item
+                              ),
+                            }))
+                          }
+                          placeholder="/expertise or /blog/slug"
+                          className="flex-1 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs font-mono text-cyan-300 outline-none"
+                        />
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(`[${lnk.label}](${lnk.url})`);
+                                showNotice('success', `Copied inline link: [${lnk.label}](${lnk.url})`);
+                              } catch {
+                                // ignore
+                              }
+                            }}
+                            className="px-2.5 py-2 rounded-lg bg-white/[0.05] border border-white/10 hover:border-cyan-400/40 text-[11px] font-mono text-cyan-300 cursor-pointer shrink-0"
+                            title="Copy markdown link to paste in any paragraph"
+                          >
+                            Copy
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setForm((prev) => ({
+                                ...prev,
+                                internalLinks: prev.internalLinks.filter((_, i) => i !== lIdx),
+                              }))
+                            }
+                            className="p-2 rounded-lg bg-white/[0.04] hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Tags & Optional Settings */}
