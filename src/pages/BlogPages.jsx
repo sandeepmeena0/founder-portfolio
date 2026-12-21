@@ -252,8 +252,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
     : [];
 
   return (
-    <article className={previewMode ? 'space-y-8' : 'pt-32 pb-24'}>
-      <div className={previewMode ? 'space-y-8' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12'}>
+    <article className={previewMode ? 'space-y-8 min-w-0' : 'pt-28 sm:pt-32 pb-24 overflow-x-clip'}>
+      <div className={previewMode ? 'space-y-8 min-w-0' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12 min-w-0'}>
         {/* Top Navigation */}
         {!previewMode && (
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -296,7 +296,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
             )}
           </div>
 
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-[1.15]">
+          <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-bold text-white leading-[1.18] break-words">
             {blog.title || 'Your Blog Title Appears Here'}
           </h1>
 
@@ -367,7 +367,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
             sections.some((s) => (s.heading || '').trim()) ||
             faqs.length > 0 ||
             blog.conclusion) && (
-            <aside className="lg:col-span-4 lg:order-2 lg:sticky lg:top-24 lg:self-start">
+            <aside className="lg:col-span-4 lg:order-2 lg:sticky lg:top-24 lg:self-start min-w-0 w-full">
               <nav
                 aria-label="Table of Contents"
                 className="glass-card rounded-2xl border border-cyan-500/20 bg-white/[0.02] p-4 sm:p-5 space-y-3 shadow-xl"
@@ -539,8 +539,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
               sections.some((s) => (s.heading || '').trim()) ||
               faqs.length > 0 ||
               blog.conclusion
-                ? 'lg:col-span-8 lg:order-1 space-y-10'
-                : 'lg:col-span-12 space-y-10'
+                ? 'lg:col-span-8 lg:order-1 space-y-10 min-w-0 w-full'
+                : 'lg:col-span-12 space-y-10 min-w-0 w-full'
             }
           >
             {/* 2. Introduction (100-150 words) */}
@@ -598,11 +598,11 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 }`}
               >
                 {section.heading && (
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white flex items-center gap-3.5">
-                    <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-xs font-mono text-cyan-300 shrink-0">
+                  <h2 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-white flex items-start sm:items-center gap-3 min-w-0 break-words">
+                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-xs font-mono text-cyan-300 shrink-0">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <span>{section.heading}</span>
+                    <span className="min-w-0 break-words">{section.heading}</span>
                   </h2>
                 )}
 
@@ -656,21 +656,21 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 {/* Comparison / Timeline / Budget Table */}
                 {section.table &&
                   (section.table.headers?.length > 0 || section.table.rows?.length > 0) && (
-                    <div className="glass-card rounded-2xl border border-white/10 overflow-hidden my-2">
+                    <div className="glass-card rounded-2xl border border-white/10 overflow-hidden my-2 w-full max-w-full min-w-0">
                       {section.table.title && (
-                        <div className="px-5 py-3 border-b border-white/10 bg-white/[0.02] text-xs font-mono uppercase tracking-wider text-cyan-300">
+                        <div className="px-4 sm:px-5 py-3 border-b border-white/10 bg-white/[0.02] text-xs font-mono uppercase tracking-wider text-cyan-300">
                           {section.table.title}
                         </div>
                       )}
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-sm">
+                      <div className="overflow-x-auto max-w-full">
+                        <table className="w-full text-left border-collapse text-xs sm:text-sm">
                           {section.table.headers?.length > 0 && (
                             <thead>
                               <tr className="bg-cyan-500/10 border-b border-white/10">
                                 {section.table.headers.map((h, hIdx) => (
                                   <th
                                     key={hIdx}
-                                    className="px-4 py-3 font-display font-semibold text-cyan-300 text-xs uppercase tracking-wider whitespace-nowrap"
+                                    className="px-3 sm:px-4 py-2.5 sm:py-3 font-display font-semibold text-cyan-300 text-[11px] sm:text-xs uppercase tracking-wider sm:whitespace-nowrap"
                                   >
                                     {h}
                                   </th>
@@ -780,7 +780,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
 
                 {/* Code / Workflow Block */}
                 {section.code && (
-                  <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#050810]">
+                  <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#050810] w-full max-w-full min-w-0">
                     <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-cyan-300">
                         <Code2 className="w-3.5 h-3.5" />
@@ -1121,7 +1121,7 @@ export const BlogPage = () => {
         <div className="glass-card rounded-3xl p-6 sm:p-8 lg:p-10 border border-white/10 relative overflow-hidden">
           <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl" />
           <div className="grid lg:grid-cols-12 gap-8 items-center relative z-10">
-            <div className="lg:col-span-7 space-y-4">
+            <div className="lg:col-span-7 space-y-4 min-w-0">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="text-xs font-mono text-slate-400">
                   <Link to="/" className="hover:text-white">Home</Link> › Learn ›{' '}
@@ -1145,7 +1145,7 @@ export const BlogPage = () => {
               </p>
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-5 min-w-0">
               <div className="rounded-2xl bg-[#05070B]/70 border border-white/10 p-5 space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-white/[0.03] border border-white/5 p-3">
@@ -1277,7 +1277,7 @@ export const BlogPage = () => {
                     className="group-hover:scale-105 transition-transform duration-700"
                   />
                 </div>
-                <div className="lg:col-span-7 p-5 sm:p-7 flex flex-col justify-between space-y-4">
+                <div className="lg:col-span-7 p-5 sm:p-7 flex flex-col justify-between space-y-4 min-w-0">
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono">
                       <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
