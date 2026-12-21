@@ -228,28 +228,122 @@ const htmlToNormalizedMarkdown = (raw = '') => {
 };
 
 /**
- * Parses raw HTML or Markdown pasted from ChatGPT, Gemini, Claude, or Notion
- * into our clean, tag-free 8-part blog structure.
+ * Universal smart parser for raw HTML or Markdown pasted from ChatGPT, Gemini, Claude,
+ * or Notion — handles BOTH standard blog posts AND label-style structured outputs
+ * (e.g. "# Blog Title", "## Short Summary", "## SECTION 01" + "### Real Heading",
+ * "# Frequently Asked Questions", "# Conclusion Summary", "# Tags", "# Custom URL & CTA Box").
  */
 export const parseRawBlogContent = (rawInput = '') => {
   const normalized = htmlToNormalizedMarkdown(rawInput);
   const lines = normalized.split('\n');
 
   let title = '';
+  let excerpt = '';
+  let category = '';
+  let featured = null;
+  let coverImage = '';
+  let coverAlt = '';
+  let slug = '';
+  let readTime = '';
+  let ctaHeading = '';
+  let ctaText = '';
   let tags = '';
+
   const introParas = [];
+  const excerptLines = [];
   const keyTakeaways = [];
   const sections = [];
   const faqs = [];
   const conclusionParas = [];
+  const tagLines = [];
 
-  let mode = 'intro'; // 'intro' | 'takeaways' | 'section' | 'faq' | 'conclusion' | 'toc'
+  // mode: 'title' | 'excerpt' | 'intro' | 'category' | 'featured' | 'cover'
+  //       'takeaways' | 'toc' | 'skip' | 'section' | 'faq' | 'conclusion' | 'tags' | 'meta'
+  let mode = 'intro';
   let currentSection = null;
   let currentSub = null;
   let currentFaq = null;
   let inCodeBlock = false;
+  let inCallout = false;
   let codeLines = [];
   let tableLines = [];
+
+  const isSectionMarkerOnly = (text) =>
+    /^(?:section|part|chapter)\s*\d*$/i.test(text.trim());
+
+  const classifySpecialHeading = (rawHeading) => {
+    const lower = rawHeading.toLowerCase().trim();
+    if (/^(?:blog\s+)?title$/.test(lower) || lower === 'h1 title' || lower === 'headline') {
+      return 'title';
+    }
+    if (
+      lower.includes('short summary') ||
+      lower.includes('card excerpt') ||
+      lower === 'excerpt' ||
+      lower === 'meta description' ||
+      lower === 'summary'
+    ) {
+      return 'excerpt';
+    }
+    if (lower === 'introduction' || lower === 'intro' || lower.startsWith('introduction ')) {
+      return 'intro';
+    }
+    if (lower === 'category' || lower === 'categories' || lower === 'blog category') {
+      return 'category';
+    }
+    if (lower.includes('featured on blog') || lower === 'featured' || lower === 'featured post') {
+      return 'featured';
+    }
+    if (lower === 'cover image' || lower === 'featured image' || lower === 'banner image') {
+      return 'cover';
+    }
+    if (lower.includes('key takeaway') || lower === 'takeaways') {
+      return 'takeaways';
+    }
+    if (lower.includes('table of contents') || lower === 'contents' || lower === 'toc') {
+      return 'toc';
+    }
+    if (lower === 'article sections' || lower === 'blog sections' || lower === 'main content') {
+      return 'skip';
+    }
+    if (lower.includes('frequently asked') || lower === 'faq' || lower === 'faqs' || lower.includes('faq ')) {
+      return 'faq';
+    }
+    if (
+      lower.includes('conclusion') ||
+      lower.includes('final thoughts') ||
+      lower.includes('wrap up') ||
+      lower.includes('wrap-up')
+    ) {
+      return 'conclusion';
+    }
+    if (lower === 'tags' || lower === 'blog tags' || lower === 'keywords') {
+      return 'tags';
+    }
+    if (
+      lower.includes('custom url') ||
+      lower.includes('cta box') ||
+      lower.includes('seo & cta') ||
+      lower.includes('url & cta') ||
+      lower === 'cta'
+    ) {
+      return 'meta';
+    }
+    return null;
+  };
+
+  const makeEmptySection = (heading, isPlaceholder = false) => ({
+    heading,
+    isPlaceholder,
+    bodyLines: [],
+    subSections: [],
+    bullets: [],
+    quote: '',
+    callout: '',
+    code: '',
+    tableTitle: '',
+    tableText: '',
+  });
 
   const flushTable = () => {
     if (tableLines.length >= 2 && currentSection) {
@@ -286,22 +380,34 @@ export const parseRawBlogContent = (rawInput = '') => {
   const flushSection = () => {
     flushTable();
     flushSub();
+    inCallout = false;
     if (currentSection) {
-      sections.push({
-        heading: currentSection.heading,
-        body: currentSection.bodyLines.join('\n\n').trim(),
-        subSections: currentSection.subSections,
-        tableTitle: currentSection.tableTitle || '',
-        tableText: currentSection.tableText || '',
-        bulletText: currentSection.bullets.join('\n'),
-        quote: currentSection.quote || '',
-        image: '',
-        imageAlt: '',
-        imageCaption: '',
-        callout: currentSection.callout || '',
-        code: currentSection.code || '',
-        metricsText: '',
-      });
+      const hasContent =
+        (currentSection.heading && !currentSection.isPlaceholder) ||
+        currentSection.bodyLines.length > 0 ||
+        currentSection.subSections.length > 0 ||
+        currentSection.bullets.length > 0 ||
+        currentSection.quote ||
+        currentSection.callout ||
+        currentSection.code ||
+        currentSection.tableText;
+      if (hasContent) {
+        sections.push({
+          heading: currentSection.isPlaceholder ? '' : currentSection.heading,
+          body: currentSection.bodyLines.join('\n\n').trim(),
+          subSections: currentSection.subSections,
+          tableTitle: currentSection.tableTitle || '',
+          tableText: currentSection.tableText || '',
+          bulletText: currentSection.bullets.join('\n'),
+          quote: currentSection.quote || '',
+          image: '',
+          imageAlt: '',
+          imageCaption: '',
+          callout: currentSection.callout || '',
+          code: currentSection.code || '',
+          metricsText: '',
+        });
+      }
     }
     currentSection = null;
   };
@@ -311,6 +417,71 @@ export const parseRawBlogContent = (rawInput = '') => {
       faqs.push({ q: currentFaq.q, a: currentFaq.aLines.join(' ').trim() });
     }
     currentFaq = null;
+  };
+
+  const handleHeadingSwitch = (level, text) => {
+    const special = classifySpecialHeading(text);
+    if (special) {
+      flushFaq();
+      flushSection();
+      mode = special;
+      return true;
+    }
+
+    if (level === 1) {
+      flushFaq();
+      flushSection();
+      if (!title) {
+        title = text;
+        mode = 'intro';
+      } else {
+        mode = 'section';
+        currentSection = makeEmptySection(text, false);
+      }
+      return true;
+    }
+
+    if (level === 2) {
+      flushFaq();
+      flushSection();
+      if (isSectionMarkerOnly(text)) {
+        mode = 'section';
+        currentSection = makeEmptySection('', true);
+      } else {
+        mode = 'section';
+        currentSection = makeEmptySection(text, false);
+      }
+      return true;
+    }
+
+    // Level 3+ (###)
+    if (mode === 'faq') {
+      flushFaq();
+      currentFaq = { q: text.replace(/^\d+[.)]\s*/, '').trim(), aLines: [] };
+      return true;
+    }
+    if (mode === 'section' && currentSection) {
+      const lower = text.toLowerCase().trim();
+      if (/^(?:pro tip|tip|note|important tip)$/.test(lower)) {
+        flushSub();
+        inCallout = true;
+        return true;
+      }
+      inCallout = false;
+      // If parent was just "## SECTION 01", promote this H3 to the real H2 heading!
+      if (currentSection.isPlaceholder && !currentSection.heading) {
+        currentSection.heading = text;
+        currentSection.isPlaceholder = false;
+        return true;
+      }
+      flushSub();
+      currentSub = { heading: text, bodyLines: [] };
+      return true;
+    }
+    // Standalone H3 outside section
+    mode = 'section';
+    currentSection = makeEmptySection(text, false);
+    return true;
   };
 
   for (let i = 0; i < lines.length; i += 1) {
@@ -350,81 +521,86 @@ export const parseRawBlogContent = (rawInput = '') => {
       flushTable();
     }
 
-    // Tags line (e.g. "Tags: AI, n8n, SEO")
-    const tagLineMatch = trimmed.match(/^(?:\*\*)?(?:tags|keywords)(?:\*\*)?\s*:\s*(.+)$/i);
-    if (tagLineMatch) {
-      tags = stripTagsPreserveLinks(tagLineMatch[1]);
+    // Markdown headings (#, ##, ###)
+    const hMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
+    if (hMatch) {
+      const level = hMatch[1].length;
+      const headingText = stripTagsPreserveLinks(hMatch[2]);
+      handleHeadingSwitch(level, headingText);
       continue;
     }
 
-    // # H1 Title
-    if (/^#\s+/.test(trimmed)) {
-      const h1 = stripTagsPreserveLinks(trimmed.replace(/^#\s+/, ''));
-      if (!title) title = h1;
+    if (!trimmed || mode === 'toc' || mode === 'skip') continue;
+
+    // Handle Cover Image section metadata
+    if (mode === 'cover') {
+      const altMatch = trimmed.match(/^(?:\*\*)?(?:image\s+)?alt(?:\s+text)?(?:\*\*)?\s*:\s*(.+)$/i);
+      if (altMatch) {
+        coverAlt = stripTagsPreserveLinks(altMatch[1]);
+        continue;
+      }
+      const urlMatch = trimmed.match(/https?:\/\/[^\s)>"']+/i);
+      if (urlMatch && !trimmed.toLowerCase().includes('image prompt')) {
+        coverImage = urlMatch[0];
+        continue;
+      }
+      // Skip "Image Prompt:" lines cleanly
       continue;
     }
 
-    // ## H2 Heading
-    if (/^##\s+/.test(trimmed)) {
-      flushFaq();
-      flushSection();
-      const h2 = stripTagsPreserveLinks(trimmed.replace(/^##\s+/, ''));
-      const lower = h2.toLowerCase();
+    // Handle Featured toggle section
+    if (mode === 'featured') {
+      const val = stripTagsPreserveLinks(trimmed).toLowerCase();
+      if (/^(on|yes|true|enabled|1)$/.test(val)) featured = true;
+      else if (/^(off|no|false|disabled|0)$/.test(val)) featured = false;
+      continue;
+    }
 
-      if (lower.includes('table of contents') || lower === 'contents') {
-        mode = 'toc';
-      } else if (lower.includes('key takeaway')) {
-        mode = 'takeaways';
-      } else if (lower.includes('faq') || lower.includes('frequently asked')) {
-        mode = 'faq';
-      } else if (lower.includes('conclusion') || lower.includes('final thoughts')) {
-        mode = 'conclusion';
-      } else if (lower === 'introduction' || lower === 'intro') {
-        mode = 'intro';
-      } else {
-        mode = 'section';
-        currentSection = {
-          heading: h2,
-          bodyLines: [],
-          subSections: [],
-          bullets: [],
-          quote: '',
-          callout: '',
-          code: '',
-          tableTitle: '',
-          tableText: '',
-        };
+    // Handle Category section
+    if (mode === 'category') {
+      if (!category) category = stripTagsPreserveLinks(trimmed);
+      continue;
+    }
+
+    // Handle Tags section
+    if (mode === 'tags') {
+      tagLines.push(stripTagsPreserveLinks(trimmed));
+      continue;
+    }
+
+    // Handle Custom URL & CTA Box metadata
+    if (mode === 'meta') {
+      const kv = trimmed.match(/^(?:\*\*)?([^:*]+?)(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.+)$/);
+      if (kv) {
+        const key = kv[1].toLowerCase().trim();
+        const val = stripTagsPreserveLinks(kv[2]);
+        if (key.includes('slug') || key === 'url slug') slug = slugify(val);
+        else if (key.includes('read time')) readTime = val;
+        else if (key.includes('cta heading')) ctaHeading = val;
+        else if (key.includes('cta description') || key.includes('cta text')) ctaText = val;
       }
       continue;
     }
 
-    // ### H3 Subheading
-    if (/^###+\s+/.test(trimmed)) {
-      const h3 = stripTagsPreserveLinks(trimmed.replace(/^###+\s+/, ''));
-      if (mode === 'faq') {
-        flushFaq();
-        currentFaq = { q: h3, aLines: [] };
-      } else if (mode === 'section' && currentSection) {
-        flushSub();
-        currentSub = { heading: h3, bodyLines: [] };
-      } else {
-        mode = 'section';
-        currentSection = {
-          heading: h3,
-          bodyLines: [],
-          subSections: [],
-          bullets: [],
-          quote: '',
-          callout: '',
-          code: '',
-          tableTitle: '',
-          tableText: '',
-        };
-      }
+    // Inline key-value lines anywhere (Tags:, Keywords:, URL Slug:, Read Time:)
+    const inlineTag = trimmed.match(/^(?:\*\*)?(?:tags|keywords)(?:\*\*)?\s*:\s*(.+)$/i);
+    if (inlineTag) {
+      tags = stripTagsPreserveLinks(inlineTag[1]);
       continue;
     }
 
-    if (!trimmed || mode === 'toc') continue;
+    // Title mode (after "# Blog Title")
+    if (mode === 'title') {
+      title = stripTagsPreserveLinks(trimmed);
+      mode = 'intro';
+      continue;
+    }
+
+    // Excerpt mode (after "## Short Summary / Card Excerpt")
+    if (mode === 'excerpt') {
+      excerptLines.push(stripTagsPreserveLinks(trimmed));
+      continue;
+    }
 
     // Q: / A: lines inside FAQ or anywhere
     const qMatch = trimmed.match(/^(?:\*\*)?(?:Q\d*|Question)\s*[:.]\s*(.+)$/i);
@@ -460,6 +636,15 @@ export const parseRawBlogContent = (rawInput = '') => {
       continue;
     }
 
+    // Inside "### Pro Tip" block
+    if (inCallout && currentSection) {
+      const cleanTip = stripTagsPreserveLinks(trimmed);
+      currentSection.callout = currentSection.callout
+        ? `${currentSection.callout} ${cleanTip}`
+        : cleanTip;
+      continue;
+    }
+
     // Bullet / numbered list items
     const bulletMatch = trimmed.match(/^(?:[-*•]|\d+[.)])\s+(.+)$/);
     if (bulletMatch) {
@@ -474,12 +659,11 @@ export const parseRawBlogContent = (rawInput = '') => {
       continue;
     }
 
-    // Regular paragraph text
+    // Bold standalone mini-heading inside a section -> keep nicely inside body or promote
     const cleanPara = stripTagsPreserveLinks(trimmed);
     if (!cleanPara) continue;
 
-    if (!title && introParas.length === 0 && sections.length === 0) {
-      // If first line is a short plain title (no period at end), treat as title
+    if (!title && introParas.length === 0 && sections.length === 0 && mode === 'intro') {
       if (cleanPara.length <= 120 && !cleanPara.endsWith('.')) {
         title = cleanPara;
         continue;
@@ -504,26 +688,38 @@ export const parseRawBlogContent = (rawInput = '') => {
   flushSection();
 
   const introduction = introParas.join('\n\n').trim();
-  const firstSentenceOrLine = (introParas[0] || '').slice(0, 220).trim();
-  const excerpt =
-    firstSentenceOrLine.length > 180
-      ? `${firstSentenceOrLine.slice(0, 177).trim()}...`
-      : firstSentenceOrLine;
+  if (excerptLines.length > 0) {
+    excerpt = excerptLines.join(' ').trim();
+  } else {
+    const firstSentenceOrLine = (introParas[0] || '').slice(0, 220).trim();
+    excerpt =
+      firstSentenceOrLine.length > 180
+        ? `${firstSentenceOrLine.slice(0, 177).trim()}...`
+        : firstSentenceOrLine;
+  }
 
-  const detectedCategory = detectBlogCategory(
-    `${title} ${introParas.join(' ')} ${tags}`
-  );
+  const finalTags = tags || tagLines.join(', ').trim();
+  const finalCategory =
+    category || detectBlogCategory(`${title} ${introParas.join(' ')} ${finalTags}`);
 
   return {
     title,
-    category: detectedCategory,
+    category: finalCategory,
+    categoryExplicit: Boolean(category),
+    featured,
+    coverImage,
+    coverAlt,
+    slug,
+    readTime,
+    ctaHeading,
+    ctaText,
     excerpt,
     introduction,
     keyTakeaways: keyTakeaways.length > 0 ? keyTakeaways : [''],
     sections: sections.length > 0 ? sections : undefined,
     faqs,
     conclusion: conclusionParas.join('\n\n').trim(),
-    tags,
+    tags: finalTags,
   };
 };
 

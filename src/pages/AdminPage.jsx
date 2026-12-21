@@ -357,12 +357,31 @@ export const AdminPage = () => {
       if (sec.code) nextExtras[`${idx}-code`] = true;
     });
 
-    setSlugTouched(false);
+    if (
+      parsed.categoryExplicit &&
+      parsed.category &&
+      !BLOG_CATEGORIES.includes(parsed.category) &&
+      !customCategories.includes(parsed.category)
+    ) {
+      const nextCats = [...customCategories, parsed.category];
+      setCustomCategories(nextCats);
+      try {
+        localStorage.setItem('ag_custom_categories_v1', JSON.stringify(nextCats));
+      } catch {
+        // ignore
+      }
+    }
+
+    setSlugTouched(Boolean(parsed.slug));
     setForm((prev) => ({
       ...prev,
       title: parsed.title || prev.title,
       category: parsed.category || prev.category,
-      slug: parsed.title ? slugify(parsed.title) : prev.slug,
+      featured: parsed.featured !== null ? parsed.featured : prev.featured,
+      coverImage: parsed.coverImage || prev.coverImage,
+      coverAlt: parsed.coverAlt || prev.coverAlt,
+      slug: parsed.slug || (parsed.title ? slugify(parsed.title) : prev.slug),
+      readTime: parsed.readTime || prev.readTime,
       excerpt: parsed.excerpt || prev.excerpt,
       introduction: parsed.introduction || prev.introduction,
       keyTakeaways: parsed.keyTakeaways || prev.keyTakeaways,
@@ -370,17 +389,19 @@ export const AdminPage = () => {
       faqs: parsed.faqs?.length ? parsed.faqs : prev.faqs,
       conclusion: parsed.conclusion || prev.conclusion,
       tags: parsed.tags || prev.tags,
+      ctaHeading: parsed.ctaHeading || prev.ctaHeading,
+      ctaText: parsed.ctaText || prev.ctaText,
     }));
     setOpenExtras(nextExtras);
-    setCategoryTouched(false);
+    setCategoryTouched(Boolean(parsed.categoryExplicit));
     setCustomCategoryMode(false);
     setShowAiPaste(false);
     setRawAiText('');
     showNotice(
       'success',
-      `Tags removed & auto-filled ${nextSections.length} section(s)${
-        parsed.faqs?.length ? ` + ${parsed.faqs.length} FAQs` : ''
-      }!`
+      `Auto-filled cleanly: ${nextSections.length} section(s)${
+        parsed.faqs?.length ? `, ${parsed.faqs.length} FAQs` : ''
+      }${parsed.slug ? ', slug' : ''}${parsed.coverAlt ? ', image ALT' : ''}!`
     );
   };
 
