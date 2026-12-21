@@ -67,6 +67,18 @@ export const Navbar = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [mobileOpen]);
+
   const LANGS = [
     { code: 'en', label: 'EN' },
     { code: 'es', label: 'ES' },
@@ -283,7 +295,11 @@ export const Navbar = () => {
 
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="lg:hidden bg-[#0B0F17] border-b border-white/10 px-4 py-4 space-y-1 max-h-[82vh] overflow-y-auto shadow-2xl">
+        <div
+          data-lenis-prevent
+          style={{ WebkitOverflowScrolling: 'touch' }}
+          className="lg:hidden bg-[#0B0F17] border-b border-white/10 px-4 py-4 space-y-1 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain touch-pan-y shadow-2xl"
+        >
           {/* Language Selector inside Mobile Drawer */}
           <div className="flex items-center justify-between px-4 py-2 mb-2 rounded-xl bg-white/[0.04] border border-white/10">
             <span className="text-xs font-mono uppercase text-slate-400">Language</span>
