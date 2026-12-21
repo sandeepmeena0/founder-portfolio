@@ -1,26 +1,66 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Bot, Send, User, Sparkles } from 'lucide-react';
+import { Bot, User, Sparkles } from 'lucide-react';
 import { useLang } from '../context/LanguageContext';
 
-const QUICK_PROMPTS = [
-  'What does Avinash Gour specialize in?',
-  'How does your team use AI & Automation?',
-  'How do you connect Webflow with AI?',
-  'How can we work together?',
+const FAQ_ITEMS = [
+  {
+    q: 'What does Avinash Gour specialize in?',
+    a: 'Avinash Gour is the Founder of Infotive Solutions, specializing in AI Agents, End-to-End Business Automation (n8n, Make, APIs), and high-converting Webflow & custom web engineering.',
+  },
+  {
+    q: 'How does your team use AI and automation?',
+    a: 'We use AI and automation to simplify workflows, improve productivity, and reduce manual tasks.',
+  },
+  {
+    q: 'How do you connect Webflow with AI?',
+    a: 'We integrate Webflow with AI tools, APIs, and automated workflows to create smarter websites.',
+  },
+  {
+    q: 'What are AI agents, and how can businesses use them?',
+    a: 'AI agents perform intelligent tasks, handle queries, automate processes, and support business operations.',
+  },
+  {
+    q: 'Do you provide custom AI automation solutions?',
+    a: 'Yes, we develop customized automation solutions based on specific business needs and goals.',
+  },
+  {
+    q: 'How can AI automation help generate more leads?',
+    a: 'AI can capture leads, qualify prospects, automate follow-ups, and improve conversion opportunities.',
+  },
+  {
+    q: 'Can AI chatbots handle customer queries automatically?',
+    a: 'Yes, AI chatbots can provide instant responses, answer common questions, and support customers 24/7.',
+  },
+  {
+    q: 'What is n8n automation?',
+    a: 'n8n connects different applications and automates workflows with minimal manual intervention.',
+  },
+  {
+    q: 'Can you automate business sales processes?',
+    a: 'Yes, we can automate lead tracking, follow-ups, customer communication, and sales workflows.',
+  },
+  {
+    q: 'How can small businesses benefit from AI?',
+    a: 'AI helps small businesses save time, reduce operational costs, and improve overall efficiency.',
+  },
+  {
+    q: 'Do you build AI-powered websites?',
+    a: 'Yes, we combine modern website development with AI integrations to create intelligent digital experiences.',
+  },
+  {
+    q: 'Why should businesses choose Infotive Solutions?',
+    a: 'We focus on innovative technology, customized solutions, and practical strategies that support business growth.',
+  },
+  {
+    q: 'How can we work together?',
+    a: "Let's discuss your business goals and project requirements. Connect with us to explore the right solution.",
+  },
 ];
 
 function getBotReply(query) {
-  const q = query.toLowerCase();
-  if (q.includes('webflow')) {
-    return 'Avinash and the Infotive Solutions team build high-converting Webflow frontends wired directly to n8n/Make webhooks and custom LLM APIs—turning static sites into interactive AI qualification & booking engines.';
-  }
-  if (q.includes('team') || q.includes('Infotive') || q.includes('automation')) {
-    return 'At Infotive Solutions, Avinash leads a specialized AI & Automation engineering team. We design autonomous AI agents (RAG, voice, CRM bots), n8n/Make orchestrations, and custom Python microservices that save 100+ hours/month.';
-  }
-  if (q.includes('work') || q.includes('hire') || q.includes('call') || q.includes('together')) {
-    return 'We follow a 4-step system: Understand → Plan → Build → Launch. You can book a strategy call in the Contact section below, or pick your business problem in "Choose Your Challenge" to see a tailored architecture.';
-  }
-  return 'Avinash Gour is the Founder of Infotive Solutions, specializing in AI Agents, End-to-End Business Automation (n8n, Make, APIs), and Webflow Engineering. Ask me about his tech stack, case studies, or how we automate operations!';
+  const exact = FAQ_ITEMS.find((item) => item.q.toLowerCase() === query.toLowerCase());
+  if (exact) return exact.a;
+  return FAQ_ITEMS[0].a;
 }
 
 export const FounderChatbot = () => {
@@ -28,12 +68,12 @@ export const FounderChatbot = () => {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: "Hi! I'm Avinash's AI Twin. Ask me anything about his work in AI Agents, Automation, Webflow, or how Infotive Solutions can scale your business.",
+      text: "Hi! I'm Avinash's AI Twin. Select any question below to learn about our AI Agents, Automation, Webflow, or how Infotive Solutions can scale your business.",
     },
   ]);
-  const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
   const chatBoxRef = useRef(null);
+  const replyTimerRef = useRef(null);
 
   useEffect(() => {
     if (chatBoxRef.current) {
@@ -44,28 +84,22 @@ export const FounderChatbot = () => {
     }
   }, [messages, typing]);
 
-  const sendMessage = async (text) => {
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    };
+  }, []);
+
+  const sendMessage = (text) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || typing) return;
     setMessages((prev) => [...prev, { role: 'user', text: trimmed }]);
-    setInput('');
     setTyping(true);
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: trimmed }),
-      });
-      const data = await res.json();
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', text: data.reply || getBotReply(trimmed) },
-      ]);
-    } catch {
+    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    replyTimerRef.current = setTimeout(() => {
       setMessages((prev) => [...prev, { role: 'assistant', text: getBotReply(trimmed) }]);
-    } finally {
       setTyping(false);
-    }
+    }, 700);
   };
 
   return (
@@ -140,41 +174,24 @@ export const FounderChatbot = () => {
           </div>
 
           {/* Quick Prompts */}
-          <div className="flex flex-wrap gap-2 mt-4">
-            {QUICK_PROMPTS.map((prompt) => (
-              <button
-                key={prompt}
-                onClick={() => sendMessage(prompt)}
-                className="text-xs text-left break-words max-w-full px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-500/30 text-slate-300 hover:text-cyan-200 transition-all cursor-pointer"
-              >
-                {prompt}
-              </button>
-            ))}
+          <div className="mt-4 space-y-2">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              Select a question to ask
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {FAQ_ITEMS.map((item) => (
+                <button
+                  key={item.q}
+                  type="button"
+                  disabled={typing}
+                  onClick={() => sendMessage(item.q)}
+                  className="text-xs text-left break-words max-w-full px-3.5 py-2 rounded-full bg-white/[0.04] hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-500/30 text-slate-300 hover:text-cyan-200 transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {item.q}
+                </button>
+              ))}
+            </div>
           </div>
-
-          {/* Input */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendMessage(input);
-            }}
-            className="mt-4 flex items-center gap-2 min-w-0"
-          >
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={t.homeSections.chatPlaceholder}
-              className="flex-1 min-w-0 w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 sm:px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none transition-colors"
-            />
-            <button
-              type="submit"
-              className="shrink-0 px-4 sm:px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-sm inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap"
-            >
-              {t.homeSections.chatSend}
-              <Send className="w-4 h-4" />
-            </button>
-          </form>
         </div>
       </div>
     </section>
