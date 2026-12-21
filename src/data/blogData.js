@@ -1348,7 +1348,9 @@ export const saveBlogPost = async (blog, editingId = null) => {
       if (res.ok) {
         const data = await res.json();
         const saved = data.blog;
-        const current = readLocalStore();
+        const current = readLocalStore().map((b) =>
+          saved.featured && b._id !== saved._id ? { ...b, featured: false } : b
+        );
         const next = editingId
           ? current.map((b) => (b._id === editingId || b._id === saved._id ? saved : b))
           : [saved, ...current.filter((b) => b._id !== saved._id)];
@@ -1381,7 +1383,7 @@ export const saveBlogPost = async (blog, editingId = null) => {
         updated = { ...b, ...payload, updatedAt: now };
         return updated;
       }
-      return b;
+      return payload.featured ? { ...b, featured: false } : b;
     });
     if (!updated) {
       updated = { _id: editingId, ...payload, ...uploaderMeta, views: 0, createdAt: now, updatedAt: now };
@@ -1404,7 +1406,10 @@ export const saveBlogPost = async (blog, editingId = null) => {
     createdAt: now,
     updatedAt: now,
   };
-  writeLocalStore([created, ...current]);
+  const updatedList = payload.featured
+    ? current.map((b) => ({ ...b, featured: false }))
+    : current;
+  writeLocalStore([created, ...updatedList]);
   return { ok: true, blog: created, storageMode: 'local' };
 };
 

@@ -864,11 +864,19 @@ app.post('/api/blogs', requireAdmin, async (req, res) => {
       let uniqueSlug = payload.slug;
       const existing = await Blog.findOne({ slug: uniqueSlug }).lean();
       if (existing) uniqueSlug = `${uniqueSlug}-${Date.now().toString().slice(-4)}`;
+      if (payload.featured) {
+        await Blog.updateMany({ featured: true }, { $set: { featured: false } });
+      }
       const created = await Blog.create({ ...payload, ...uploaderMeta, slug: uniqueSlug });
       return res.status(201).json({ blog: created, storageMode: 'mongodb' });
     }
 
     const local = readLocalBlogs();
+    if (payload.featured) {
+      local.forEach((b) => {
+        b.featured = false;
+      });
+    }
     let uniqueSlug = payload.slug;
     if (local.some((b) => b.slug === uniqueSlug)) {
       uniqueSlug = `${uniqueSlug}-${Date.now().toString().slice(-4)}`;
@@ -907,12 +915,23 @@ app.put('/api/blogs/:id', requireAdmin, async (req, res) => {
         { new: true, runValidators: true }
       );
       if (!updated) return res.status(404).json({ error: 'Blog not found.' });
+      if (payload.featured) {
+        await Blog.updateMany(
+          { _id: { $ne: updated._id }, featured: true },
+          { $set: { featured: false } }
+        );
+      }
       return res.json({ blog: updated, storageMode: 'mongodb' });
     }
 
     const local = readLocalBlogs();
     const idx = local.findIndex((b) => b._id === id || b.slug === id);
     if (idx === -1) return res.status(404).json({ error: 'Blog not found.' });
+    if (payload.featured) {
+      local.forEach((b, i) => {
+        if (i !== idx) b.featured = false;
+      });
+    }
     local[idx] = { ...local[idx], ...payload, updatedAt: new Date().toISOString() };
     writeLocalBlogs(local);
     return res.json({ blog: local[idx], storageMode: 'local-json' });
