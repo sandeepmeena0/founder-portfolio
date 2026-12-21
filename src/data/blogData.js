@@ -178,10 +178,9 @@ export const normalizeInternalUrl = (rawUrl = '') => {
     const currentHost =
       typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
     if (
-      host === 'founder-portfolio-navy.vercel.app' ||
+      (currentHost && host === currentHost) ||
       host === 'localhost' ||
-      host === '127.0.0.1' ||
-      (currentHost && host === currentHost)
+      host === '127.0.0.1'
     ) {
       return `${parsed.pathname || '/'}${parsed.search || ''}${parsed.hash || ''}`;
     }
