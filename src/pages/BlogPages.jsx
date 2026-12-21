@@ -1126,13 +1126,13 @@ export const BlogPage = () => {
             </div>
             <span className="inline-flex items-center gap-2 text-[11px] font-mono px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-300">
               <BookOpen className="w-3.5 h-3.5" />
-              Notes on AI, Automation &amp; Growth
+              Founder Notes • AI, Automation &amp; Scale
             </span>
             <h1 className="font-display text-4xl sm:text-5xl font-bold text-white leading-tight">
-              Insights &amp; Playbooks
+              The Growth &amp; Automation Journal
             </h1>
             <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
-              Field-tested guides on AI agents, workflow automation, high-converting web engineering, digital marketing, and video funnels from Avinash Gour &amp; Infotive Solutions.
+              Practical blueprints, real system architectures, and proven growth playbooks—built from deploying 40+ AI, web, and marketing systems for modern brands.
             </p>
           </div>
 
