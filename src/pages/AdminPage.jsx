@@ -13,6 +13,7 @@ import {
   FileText,
   History,
   Image as ImageIcon,
+  KeyRound,
   Lock,
   LogOut,
   Plus,
@@ -20,10 +21,13 @@ import {
   Search,
   ChevronDown,
   ChevronUp,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Trash2,
   Upload,
+  UserPlus,
+  Users,
   Wand2,
   X,
 } from 'lucide-react';
@@ -31,10 +35,14 @@ import {
   BLOG_CATEGORIES,
   COVER_PRESETS,
   adminLogin,
+  changeMyPassword,
   compressImageFile,
+  createTeamUser,
   deleteBlogPost,
+  deleteTeamUser,
   estimateReadTime,
   fetchAllBlogsAdmin,
+  fetchTeamUsers,
   formatBlogDate,
   getStoredToken,
   optimizeImageUrl,
@@ -442,6 +450,84 @@ export const AdminPage = () => {
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'published' | 'draft'
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
+  // Team & Password state
+  const [teamUsers, setTeamUsers] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [newUserRole, setNewUserRole] = useState('editor');
+  const [creatingUser, setCreatingUser] = useState(false);
+
+  const [currPass, setCurrPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
+  const [changingPass, setChangingPass] = useState(false);
+
+  const isSuperAdmin = String(admin?.role || '').toLowerCase() === 'admin';
+
+  const loadUsers = async () => {
+    setLoadingUsers(true);
+    const res = await fetchTeamUsers();
+    if (res.ok) setTeamUsers(res.users || []);
+    setLoadingUsers(false);
+  };
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    setCreatingUser(true);
+    const res = await createTeamUser({
+      name: newUserName,
+      email: newUserEmail,
+      password: newUserPassword,
+      role: newUserRole,
+    });
+    setCreatingUser(false);
+    if (!res.ok) {
+      showNotice('error', res.error || 'Could not create user.');
+      return;
+    }
+    setNewUserName('');
+    setNewUserEmail('');
+    setNewUserPassword('');
+    setNewUserRole('editor');
+    showNotice('success', `User "${res.user.name}" created! They can now log in and upload blogs.`);
+    loadUsers();
+  };
+
+  const handleDeleteUser = async (id, name) => {
+    const res = await deleteTeamUser(id);
+    if (!res.ok) {
+      showNotice('error', res.error || 'Could not delete user.');
+      return;
+    }
+    setTeamUsers((prev) => prev.filter((u) => u._id !== id));
+    showNotice('success', `Removed user "${name}".`);
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (newPass.length < 6) {
+      showNotice('error', 'New password must be at least 6 characters.');
+      return;
+    }
+    if (newPass !== confirmPass) {
+      showNotice('error', 'New password and confirmation do not match.');
+      return;
+    }
+    setChangingPass(true);
+    const res = await changeMyPassword(currPass, newPass);
+    setChangingPass(false);
+    if (!res.ok) {
+      showNotice('error', res.error || 'Failed to change password.');
+      return;
+    }
+    setCurrPass('');
+    setNewPass('');
+    setConfirmPass('');
+    showNotice('success', 'Password updated successfully!');
+  };
+
   const showNotice = (type, text) => {
     setNotice({ type, text });
     setTimeout(() => setNotice(null), 4000);
@@ -519,6 +605,10 @@ export const AdminPage = () => {
 
     setSaving(true);
     const payload = formToPayload(form, statusOverride);
+    if (!isSuperAdmin) {
+      payload.author = 'Avinash Gour';
+      payload.authorRole = 'Founder & CEO, Infotive Solutions';
+    }
     const res = await saveBlogPost(payload, editingId);
     setSaving(false);
 
@@ -764,7 +854,7 @@ export const AdminPage = () => {
                 {storageLabel}
               </span>
               <span className="text-[11px] font-mono text-slate-400">
-                Signed in as {admin.email}
+                Signed in as <strong className="text-white">{admin.name || 'Avinash Gour'}</strong> ({isSuperAdmin ? 'Admin' : 'Editor'}) • {admin.email}
               </span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
@@ -876,6 +966,22 @@ export const AdminPage = () => {
           >
             <Eye className="w-4 h-4" />
             Live Template Preview
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('team');
+              if (isSuperAdmin) loadUsers();
+            }}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'team'
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
+            }`}
+          >
+            {isSuperAdmin ? <Users className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}
+            {isSuperAdmin ? 'Team & Password' : 'Change Password'}
           </button>
         </div>
 
@@ -1886,6 +1992,10 @@ export const AdminPage = () => {
                         {blog.title}
                       </h3>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-slate-400">
+                        <span className="text-cyan-300">
+                          Uploaded by: {blog.uploadedBy || 'Avinash Gour'}
+                          {blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? ' (Editor)' : ' (Admin)'}
+                        </span>
                         <span>/blog/{blog.slug}</span>
                         <span>Published: {blog.publishedAt}</span>
                         <span>Views: {blog.views || 0}</span>
@@ -1972,6 +2082,202 @@ export const AdminPage = () => {
             <div className="glass-card rounded-3xl p-6 sm:p-10 border border-white/10">
               <BlogDetailTemplate blog={previewBlog} previewMode />
             </div>
+          </div>
+        )}
+
+        {/* TAB 4: TEAM USERS & PASSWORD */}
+        {activeTab === 'team' && (
+          <div className="grid lg:grid-cols-12 gap-6 items-start">
+            {/* Change Password */}
+            <div className={`${isSuperAdmin ? 'lg:col-span-5' : 'lg:col-span-6 lg:col-start-4'} glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-5`}>
+              <div className="flex items-center gap-2.5">
+                <KeyRound className="w-5 h-5 text-cyan-400" />
+                <div>
+                  <h2 className="font-display text-lg font-bold text-white">Change Password</h2>
+                  <p className="text-xs text-slate-400">
+                    Update login password for {admin.email}
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleChangePassword} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs text-slate-300">Current Password</label>
+                  <input
+                    required
+                    type="password"
+                    value={currPass}
+                    onChange={(e) => setCurrPass(e.target.value)}
+                    placeholder="Enter current password"
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-slate-300">New Password (min 6 chars)</label>
+                  <input
+                    required
+                    type="password"
+                    value={newPass}
+                    onChange={(e) => setNewPass(e.target.value)}
+                    placeholder="Enter new password"
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-slate-300">Confirm New Password</label>
+                  <input
+                    required
+                    type="password"
+                    value={confirmPass}
+                    onChange={(e) => setConfirmPass(e.target.value)}
+                    placeholder="Re-enter new password"
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={changingPass}
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer"
+                >
+                  {changingPass ? 'Updating...' : 'Update Password'}
+                </button>
+              </form>
+            </div>
+
+            {/* Create & Manage Team Users (Admin Only) */}
+            {isSuperAdmin && (
+              <div className="lg:col-span-7 space-y-6">
+                <div className="glass-card rounded-3xl p-6 sm:p-7 border border-cyan-500/20 space-y-5">
+                  <div className="flex items-center gap-2.5">
+                    <UserPlus className="w-5 h-5 text-cyan-400" />
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-white">
+                        Create Blog Writer / User
+                      </h2>
+                      <p className="text-xs text-slate-400">
+                        Created users can log in &amp; upload blogs. Admin Panel tracks their name, while the public blog page always displays Avinash Gour.
+                      </p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleCreateUser} className="space-y-4">
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-slate-300">Full Name *</label>
+                        <input
+                          required
+                          type="text"
+                          value={newUserName}
+                          onChange={(e) => setNewUserName(e.target.value)}
+                          placeholder="e.g., Rahul Sharma"
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-slate-300">Email *</label>
+                        <input
+                          required
+                          type="email"
+                          value={newUserEmail}
+                          onChange={(e) => setNewUserEmail(e.target.value)}
+                          placeholder="writer@infotivesolutions.com"
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-slate-300">Password (min 6 chars) *</label>
+                        <input
+                          required
+                          type="password"
+                          value={newUserPassword}
+                          onChange={(e) => setNewUserPassword(e.target.value)}
+                          placeholder="Set user password"
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-slate-300">Role</label>
+                        <select
+                          value={newUserRole}
+                          onChange={(e) => setNewUserRole(e.target.value)}
+                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+                        >
+                          <option value="editor">Editor (Can upload &amp; edit blogs)</option>
+                          <option value="admin">Admin (Full access + team control)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={creatingUser}
+                      className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      {creatingUser ? 'Creating...' : 'Create User Account'}
+                    </button>
+                  </form>
+                </div>
+
+                {/* Existing Team Users List */}
+                <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400">
+                      <ShieldCheck className="w-4 h-4" />
+                      Team Accounts ({teamUsers.length})
+                    </div>
+                    <button
+                      type="button"
+                      onClick={loadUsers}
+                      className="text-xs font-mono text-slate-400 hover:text-cyan-300 cursor-pointer"
+                    >
+                      Refresh
+                    </button>
+                  </div>
+
+                  {loadingUsers ? (
+                    <p className="text-xs text-slate-400">Loading users...</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {teamUsers.map((u) => (
+                        <div
+                          key={u._id}
+                          className="rounded-2xl bg-[#05070B]/70 border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-semibold text-white">{u.name}</span>
+                              <span
+                                className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded-full border ${
+                                  u.role === 'admin'
+                                    ? 'bg-cyan-500/15 border-cyan-400/30 text-cyan-300'
+                                    : 'bg-white/[0.05] border-white/15 text-slate-300'
+                                }`}
+                              >
+                                {u.role}
+                              </span>
+                            </div>
+                            <div className="text-xs font-mono text-slate-400">{u.email}</div>
+                          </div>
+                          {!u.isPrimary && u.email !== admin.email && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteUser(u._id, u.name)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-xs text-rose-300 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> Remove
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

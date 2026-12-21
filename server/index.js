@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const BLOGS_FALLBACK_FILE = path.join(__dirname, 'blogs.json');
+const USERS_FALLBACK_FILE = path.join(__dirname, 'users.json');
 
 dotenv.config({ path: './server/.env' });
 
@@ -63,10 +64,50 @@ const extractBearer = (req) => {
 const requireAdmin = (req, res, next) => {
   const user = verifyToken(extractBearer(req));
   if (!user) {
-    return res.status(401).json({ error: 'Unauthorized. Please log in as admin.' });
+    return res.status(401).json({ error: 'Unauthorized. Please log in.' });
   }
   req.admin = user;
   next();
+};
+
+const requireSuperAdmin = (req, res, next) => {
+  if (String(req.admin?.role || '').toLowerCase() !== 'admin') {
+    return res.status(403).json({ error: 'Only Admin can manage users or team settings.' });
+  }
+  next();
+};
+
+const hashPassword = (password) => {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+};
+
+const verifyPasswordHash = (password, stored) => {
+  if (!stored || !stored.includes(':')) return false;
+  const [salt, hash] = stored.split(':');
+  const derived = crypto.scryptSync(String(password), salt, 64);
+  const hashBuf = Buffer.from(hash, 'hex');
+  return derived.length === hashBuf.length && crypto.timingSafeEqual(derived, hashBuf);
+};
+
+const readLocalUsers = () => {
+  try {
+    if (!fs.existsSync(USERS_FALLBACK_FILE)) return [];
+    const raw = fs.readFileSync(USERS_FALLBACK_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalUsers = (users) => {
+  try {
+    fs.writeFileSync(USERS_FALLBACK_FILE, JSON.stringify(users, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Failed to write fallback users.json:', err.message);
+  }
 };
 
 const makeSlug = (text) =>
@@ -154,6 +195,9 @@ const blogSchema = new mongoose.Schema(
     author: { type: String, default: 'Avinash Gour' },
     authorRole: { type: String, default: 'Founder & CEO, Infotive Solutions' },
     authorBio: { type: String, default: '' },
+    uploadedBy: { type: String, default: 'Avinash Gour' },
+    uploadedByEmail: { type: String, default: '' },
+    uploadedByRole: { type: String, default: 'admin' },
     readTime: { type: String, default: '5 min read' },
     tags: { type: [String], default: [] },
     keyTakeaways: { type: [String], default: [] },
@@ -176,6 +220,50 @@ const blogSchema = new mongoose.Schema(
 );
 
 const Blog = mongoose.models.Blog || mongoose.model('Blog', blogSchema);
+
+const adminUserSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true },
+    role: { type: String, enum: ['admin', 'editor'], default: 'editor' },
+    isPrimary: { type: Boolean, default: false },
+  },
+  { timestamps: true }
+);
+
+const AdminUser = mongoose.models.AdminUser || mongoose.model('AdminUser', adminUserSchema);
+
+const ensurePrimaryAdminLocal = () => {
+  const users = readLocalUsers();
+  if (!users.some((u) => u.email === ADMIN_EMAIL)) {
+    const now = new Date().toISOString();
+    users.unshift({
+      _id: 'primary-admin',
+      name: 'Avinash Gour',
+      email: ADMIN_EMAIL,
+      passwordHash: hashPassword(ADMIN_PASSWORD),
+      role: 'admin',
+      isPrimary: true,
+      createdAt: now,
+    });
+    writeLocalUsers(users);
+  }
+  return users;
+};
+
+const ensurePrimaryAdminMongo = async () => {
+  const existing = await AdminUser.findOne({ email: ADMIN_EMAIL });
+  if (!existing) {
+    await AdminUser.create({
+      name: 'Avinash Gour',
+      email: ADMIN_EMAIL,
+      passwordHash: hashPassword(ADMIN_PASSWORD),
+      role: 'admin',
+      isPrimary: true,
+    });
+  }
+};
 
 let dbConnected = false;
 mongoose
@@ -334,36 +422,188 @@ app.post('/api/contact', async (req, res) => {
   }
 });
 
-// ---------- ADMIN AUTH ROUTES ----------
-app.post('/api/admin/login', (req, res) => {
+// ---------- ADMIN AUTH & TEAM USER ROUTES ----------
+app.post('/api/admin/login', async (req, res) => {
   const { email, password } = req.body || {};
   const inputEmail = String(email || '').trim().toLowerCase();
   const inputPass = String(password || '');
 
-  if (!safeEqualStr(inputEmail, ADMIN_EMAIL) || !safeEqualStr(inputPass, ADMIN_PASSWORD)) {
-    return res.status(401).json({ error: 'Invalid email or password.' });
+  try {
+    let matchedUser = null;
+    if (dbConnected) {
+      await ensurePrimaryAdminMongo();
+      const dbUser = await AdminUser.findOne({ email: inputEmail });
+      if (dbUser && verifyPasswordHash(inputPass, dbUser.passwordHash)) {
+        matchedUser = {
+          id: String(dbUser._id),
+          email: dbUser.email,
+          name: dbUser.name,
+          role: dbUser.role,
+        };
+      }
+    } else {
+      const users = ensurePrimaryAdminLocal();
+      const localUser = users.find((u) => u.email === inputEmail);
+      if (localUser && verifyPasswordHash(inputPass, localUser.passwordHash)) {
+        matchedUser = {
+          id: String(localUser._id),
+          email: localUser.email,
+          name: localUser.name,
+          role: localUser.role,
+        };
+      }
+    }
+
+    if (!matchedUser) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    const token = signToken({
+      id: matchedUser.id,
+      email: matchedUser.email,
+      name: matchedUser.name,
+      role: matchedUser.role,
+      exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.json({
+      token,
+      admin: matchedUser,
+      storageMode: dbConnected ? 'mongodb' : 'local-json',
+    });
+  } catch (err) {
+    return res.status(500).json({ error: 'Login failed.' });
   }
-
-  const token = signToken({
-    email: ADMIN_EMAIL,
-    name: 'Avinash Gour',
-    role: 'Admin',
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000,
-  });
-
-  return res.json({
-    token,
-    admin: { email: ADMIN_EMAIL, name: 'Avinash Gour', role: 'Admin' },
-    storageMode: dbConnected ? 'mongodb' : 'local-json',
-  });
 });
 
 app.get('/api/admin/verify', requireAdmin, (req, res) => {
   return res.json({
     valid: true,
-    admin: { email: req.admin.email, name: req.admin.name, role: req.admin.role },
+    admin: {
+      id: req.admin.id,
+      email: req.admin.email,
+      name: req.admin.name,
+      role: req.admin.role || 'admin',
+    },
     storageMode: dbConnected ? 'mongodb' : 'local-json',
   });
+});
+
+app.post('/api/admin/change-password', requireAdmin, async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (!currentPassword || !newPassword || String(newPassword).length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+  }
+  try {
+    if (dbConnected) {
+      const user = await AdminUser.findOne({ email: req.admin.email });
+      if (!user || !verifyPasswordHash(currentPassword, user.passwordHash)) {
+        return res.status(401).json({ error: 'Current password is incorrect.' });
+      }
+      user.passwordHash = hashPassword(newPassword);
+      await user.save();
+      return res.json({ success: true });
+    }
+
+    const users = ensurePrimaryAdminLocal();
+    const idx = users.findIndex((u) => u.email === req.admin.email);
+    if (idx === -1 || !verifyPasswordHash(currentPassword, users[idx].passwordHash)) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+    users[idx].passwordHash = hashPassword(newPassword);
+    writeLocalUsers(users);
+    return res.json({ success: true });
+  } catch {
+    return res.status(500).json({ error: 'Failed to update password.' });
+  }
+});
+
+app.get('/api/admin/users', requireAdmin, requireSuperAdmin, async (_req, res) => {
+  try {
+    if (dbConnected) {
+      await ensurePrimaryAdminMongo();
+      const users = await AdminUser.find({}, '-passwordHash').sort({ createdAt: 1 }).lean();
+      return res.json({ users });
+    }
+    const users = ensurePrimaryAdminLocal().map(({ passwordHash, ...rest }) => rest);
+    return res.json({ users });
+  } catch {
+    return res.status(500).json({ error: 'Failed to load users.' });
+  }
+});
+
+app.post('/api/admin/users', requireAdmin, requireSuperAdmin, async (req, res) => {
+  const name = String(req.body?.name || '').trim();
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  const role = req.body?.role === 'admin' ? 'admin' : 'editor';
+
+  if (!name || !email || password.length < 6) {
+    return res.status(400).json({ error: 'Name, valid email, and password (min 6 chars) are required.' });
+  }
+
+  try {
+    if (dbConnected) {
+      const exists = await AdminUser.findOne({ email }).lean();
+      if (exists) return res.status(409).json({ error: 'A user with this email already exists.' });
+      const created = await AdminUser.create({
+        name,
+        email,
+        passwordHash: hashPassword(password),
+        role,
+        isPrimary: false,
+      });
+      return res.status(201).json({
+        user: { _id: created._id, name: created.name, email: created.email, role: created.role, createdAt: created.createdAt },
+      });
+    }
+
+    const users = ensurePrimaryAdminLocal();
+    if (users.some((u) => u.email === email)) {
+      return res.status(409).json({ error: 'A user with this email already exists.' });
+    }
+    const created = {
+      _id: crypto.randomUUID(),
+      name,
+      email,
+      passwordHash: hashPassword(password),
+      role,
+      isPrimary: false,
+      createdAt: new Date().toISOString(),
+    };
+    users.push(created);
+    writeLocalUsers(users);
+    const { passwordHash, ...safeUser } = created;
+    return res.status(201).json({ user: safeUser });
+  } catch {
+    return res.status(500).json({ error: 'Failed to create user.' });
+  }
+});
+
+app.delete('/api/admin/users/:id', requireAdmin, requireSuperAdmin, async (req, res) => {
+  const id = req.params.id;
+  try {
+    if (dbConnected) {
+      const target = await AdminUser.findById(id);
+      if (!target) return res.status(404).json({ error: 'User not found.' });
+      if (target.isPrimary || target.email === ADMIN_EMAIL) {
+        return res.status(400).json({ error: 'Primary Admin account cannot be deleted.' });
+      }
+      await AdminUser.findByIdAndDelete(id);
+      return res.json({ success: true, id });
+    }
+
+    const users = ensurePrimaryAdminLocal();
+    const target = users.find((u) => u._id === id);
+    if (!target) return res.status(404).json({ error: 'User not found.' });
+    if (target.isPrimary || target.email === ADMIN_EMAIL) {
+      return res.status(400).json({ error: 'Primary Admin account cannot be deleted.' });
+    }
+    writeLocalUsers(users.filter((u) => u._id !== id));
+    return res.json({ success: true, id });
+  } catch {
+    return res.status(500).json({ error: 'Failed to delete user.' });
+  }
 });
 
 // ---------- BLOG CMS ROUTES ----------
@@ -536,19 +776,25 @@ app.get('/api/blogs/:slug', async (req, res) => {
   }
 });
 
-// CREATE blog (Admin only)
+// CREATE blog (Admin or Editor)
 app.post('/api/blogs', requireAdmin, async (req, res) => {
   const payload = sanitizeBlogPayload(req.body);
   if (!payload.title || !payload.excerpt) {
     return res.status(400).json({ error: 'Title and Excerpt are required.' });
   }
 
+  const uploaderMeta = {
+    uploadedBy: req.admin.name || 'Avinash Gour',
+    uploadedByEmail: req.admin.email || '',
+    uploadedByRole: req.admin.role || 'admin',
+  };
+
   try {
     if (dbConnected) {
       let uniqueSlug = payload.slug;
       const existing = await Blog.findOne({ slug: uniqueSlug }).lean();
       if (existing) uniqueSlug = `${uniqueSlug}-${Date.now().toString().slice(-4)}`;
-      const created = await Blog.create({ ...payload, slug: uniqueSlug });
+      const created = await Blog.create({ ...payload, ...uploaderMeta, slug: uniqueSlug });
       return res.status(201).json({ blog: created, storageMode: 'mongodb' });
     }
 
@@ -561,6 +807,7 @@ app.post('/api/blogs', requireAdmin, async (req, res) => {
     const created = {
       _id: crypto.randomUUID(),
       ...payload,
+      ...uploaderMeta,
       slug: uniqueSlug,
       views: 0,
       createdAt: now,
@@ -574,7 +821,7 @@ app.post('/api/blogs', requireAdmin, async (req, res) => {
   }
 });
 
-// UPDATE blog (Admin only)
+// UPDATE blog (Admin or Editor)
 app.put('/api/blogs/:id', requireAdmin, async (req, res) => {
   const id = req.params.id;
   const payload = sanitizeBlogPayload(req.body);

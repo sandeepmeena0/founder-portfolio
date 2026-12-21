@@ -662,6 +662,64 @@ export const fetchBlogBySlug = async (slug) => {
   return { blog: list[idx], source: 'local' };
 };
 
+const LOCAL_USERS_KEY = 'ag_users_v1';
+const CURRENT_USER_KEY = 'ag_current_user_v1';
+
+const getLocalUsers = () => {
+  try {
+    const raw = localStorage.getItem(LOCAL_USERS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  const initial = [
+    {
+      _id: 'primary-admin',
+      name: 'Avinash Gour',
+      email: 'admin@infotivesolutions.com',
+      password: 'Admin@12345',
+      role: 'admin',
+      isPrimary: true,
+      createdAt: new Date().toISOString(),
+    },
+  ];
+  try {
+    localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(initial));
+  } catch {
+    // ignore
+  }
+  return initial;
+};
+
+const writeLocalUsers = (users) => {
+  try {
+    localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users));
+  } catch {
+    // ignore
+  }
+};
+
+const getStoredUserProfile = () => {
+  try {
+    const raw = localStorage.getItem(CURRENT_USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const setStoredUserProfile = (user) => {
+  try {
+    if (user) localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+    else localStorage.removeItem(CURRENT_USER_KEY);
+  } catch {
+    // ignore
+  }
+};
+
 export const adminLogin = async (email, password) => {
   try {
     const res = await fetch('/api/admin/login', {
@@ -672,6 +730,7 @@ export const adminLogin = async (email, password) => {
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.token) {
       setStoredToken(data.token);
+      setStoredUserProfile(data.admin);
       return { ok: true, admin: data.admin, storageMode: data.storageMode || 'server' };
     }
     if (res.status === 401) {
@@ -682,12 +741,21 @@ export const adminLogin = async (email, password) => {
   }
 
   const normalizedEmail = String(email || '').trim().toLowerCase();
-  if (normalizedEmail === 'admin@infotivesolutions.com' && password === 'Admin@12345') {
+  const users = getLocalUsers();
+  const matched = users.find((u) => u.email === normalizedEmail && u.password === password);
+  if (matched) {
+    const profile = {
+      id: matched._id,
+      email: matched.email,
+      name: matched.name,
+      role: matched.role,
+    };
     const localToken = `local-${Date.now()}`;
     setStoredToken(localToken);
+    setStoredUserProfile(profile);
     return {
       ok: true,
-      admin: { email: normalizedEmail, name: 'Avinash Gour', role: 'Admin' },
+      admin: profile,
       storageMode: 'local',
     };
   }
@@ -698,9 +766,15 @@ export const verifyAdminSession = async () => {
   const token = getStoredToken();
   if (!token) return { valid: false };
   if (token.startsWith('local-')) {
+    const profile = getStoredUserProfile() || {
+      id: 'primary-admin',
+      email: 'admin@infotivesolutions.com',
+      name: 'Avinash Gour',
+      role: 'admin',
+    };
     return {
       valid: true,
-      admin: { email: 'admin@infotivesolutions.com', name: 'Avinash Gour', role: 'Admin' },
+      admin: profile,
       storageMode: 'local',
     };
   }
@@ -710,16 +784,139 @@ export const verifyAdminSession = async () => {
     });
     if (res.ok) {
       const data = await res.json();
+      setStoredUserProfile(data.admin);
       return { valid: true, admin: data.admin, storageMode: data.storageMode || 'server' };
     }
     if (res.status === 401) {
       setStoredToken('');
+      setStoredUserProfile(null);
       return { valid: false };
     }
   } catch {
     return { valid: false };
   }
   return { valid: false };
+};
+
+export const changeMyPassword = async (currentPassword, newPassword) => {
+  const token = getStoredToken();
+  if (token && !token.startsWith('local-')) {
+    try {
+      const res = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return { ok: true };
+      return { ok: false, error: data.error || 'Failed to update password.' };
+    } catch {
+      // fall through
+    }
+  }
+
+  const profile = getStoredUserProfile();
+  const users = getLocalUsers();
+  const idx = users.findIndex((u) => u.email === profile?.email);
+  if (idx === -1 || users[idx].password !== currentPassword) {
+    return { ok: false, error: 'Current password is incorrect.' };
+  }
+  if (!newPassword || newPassword.length < 6) {
+    return { ok: false, error: 'New password must be at least 6 characters.' };
+  }
+  users[idx] = { ...users[idx], password: newPassword };
+  writeLocalUsers(users);
+  return { ok: true };
+};
+
+export const fetchTeamUsers = async () => {
+  const token = getStoredToken();
+  if (token && !token.startsWith('local-')) {
+    try {
+      const res = await fetch('/api/admin/users', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return { ok: true, users: data.users || [] };
+      }
+      const errData = await res.json().catch(() => ({}));
+      return { ok: false, error: errData.error || 'Could not load users.', users: [] };
+    } catch {
+      // fall through
+    }
+  }
+  const users = getLocalUsers().map(({ password, ...safe }) => safe);
+  return { ok: true, users };
+};
+
+export const createTeamUser = async ({ name, email, password, role = 'editor' }) => {
+  const token = getStoredToken();
+  if (token && !token.startsWith('local-')) {
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ name, email, password, role }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return { ok: true, user: data.user };
+      return { ok: false, error: data.error || 'Failed to create user.' };
+    } catch {
+      // fall through
+    }
+  }
+
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanName = String(name || '').trim();
+  if (!cleanName || !cleanEmail || String(password || '').length < 6) {
+    return { ok: false, error: 'Name, email, and password (min 6 chars) are required.' };
+  }
+  const users = getLocalUsers();
+  if (users.some((u) => u.email === cleanEmail)) {
+    return { ok: false, error: 'A user with this email already exists.' };
+  }
+  const created = {
+    _id: `user-${Date.now()}`,
+    name: cleanName,
+    email: cleanEmail,
+    password: String(password),
+    role: role === 'admin' ? 'admin' : 'editor',
+    isPrimary: false,
+    createdAt: new Date().toISOString(),
+  };
+  writeLocalUsers([...users, created]);
+  const { password: _pw, ...safeUser } = created;
+  return { ok: true, user: safeUser };
+};
+
+export const deleteTeamUser = async (id) => {
+  const token = getStoredToken();
+  if (token && !token.startsWith('local-')) {
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return { ok: true };
+      return { ok: false, error: data.error || 'Failed to delete user.' };
+    } catch {
+      // fall through
+    }
+  }
+  const users = getLocalUsers();
+  const target = users.find((u) => u._id === id);
+  if (!target) return { ok: false, error: 'User not found.' };
+  if (target.isPrimary) return { ok: false, error: 'Primary Admin account cannot be deleted.' };
+  writeLocalUsers(users.filter((u) => u._id !== id));
+  return { ok: true };
 };
 
 export const saveBlogPost = async (blog, editingId = null) => {
@@ -761,6 +958,16 @@ export const saveBlogPost = async (blog, editingId = null) => {
   }
 
   const current = readLocalStore();
+  const currentUser = getStoredUserProfile() || {
+    name: 'Avinash Gour',
+    email: 'admin@infotivesolutions.com',
+    role: 'admin',
+  };
+  const uploaderMeta = {
+    uploadedBy: currentUser.name || 'Avinash Gour',
+    uploadedByEmail: currentUser.email || '',
+    uploadedByRole: currentUser.role || 'admin',
+  };
   const now = new Date().toISOString();
   if (editingId) {
     let updated = null;
@@ -772,7 +979,7 @@ export const saveBlogPost = async (blog, editingId = null) => {
       return b;
     });
     if (!updated) {
-      updated = { _id: editingId, ...payload, views: 0, createdAt: now, updatedAt: now };
+      updated = { _id: editingId, ...payload, ...uploaderMeta, views: 0, createdAt: now, updatedAt: now };
       next.unshift(updated);
     }
     writeLocalStore(next);
@@ -786,6 +993,7 @@ export const saveBlogPost = async (blog, editingId = null) => {
   const created = {
     _id: `blog-${Date.now()}`,
     ...payload,
+    ...uploaderMeta,
     slug: uniqueSlug,
     views: 0,
     createdAt: now,
