@@ -351,7 +351,7 @@ const writeSiteContentStore = async (data) => {
   if (dbConnected) {
     await SiteContent.findOneAndUpdate(
       { key: 'main' },
-      { $set: { data } },
+      { $set: { key: 'main', data } },
       { upsert: true, new: true }
     );
     return;
@@ -1302,8 +1302,9 @@ app.put('/api/site-content', requireAdmin, async (req, res) => {
       'Updated website content/settings'
     );
     return res.json({ ok: true, data: merged });
-  } catch {
-    return res.status(500).json({ error: 'Failed to save site content.' });
+  } catch (err) {
+    console.error('PUT /api/site-content failed:', err?.message || err);
+    return res.status(500).json({ error: err?.message || 'Failed to save site content.' });
   }
 });
 

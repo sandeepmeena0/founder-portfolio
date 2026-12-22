@@ -279,7 +279,17 @@ export const SiteContentProvider = ({ children }) => {
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          return { ok: false, error: err.error || 'Failed to save to server.' };
+          if (res.status === 404) {
+            return {
+              ok: false,
+              error:
+                'Backend route /api/site-content (404) not active yet. Restart backend server (npm run dev:all) or git push to update Render.',
+            };
+          }
+          return {
+            ok: false,
+            error: err.error || `Failed to save to server (HTTP ${res.status}).`,
+          };
         }
       } catch {
         // local saved
