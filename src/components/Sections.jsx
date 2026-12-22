@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { submitLeadSubmission } from '../utils/tracker';
 import {
   Bot,
   Cpu,
@@ -200,7 +201,22 @@ export const AILabAndInsightsSection = () => (
 );
 
 export const ContactSection = () => {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await submitLeadSubmission({
+      formType: 'Home Call',
+      sourcePage: '/',
+      name,
+      email,
+      payload: { message },
+    });
+    setSubmitted(true);
+  };
 
   return (
     <section id="contact" className="py-20 border-t border-white/5">
@@ -230,22 +246,23 @@ export const ContactSection = () => {
             </div>
           ) : (
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSubmitted(true);
-              }}
+              onSubmit={handleSubmit}
               className="space-y-4"
             >
               <div className="grid sm:grid-cols-2 gap-4">
                 <input
                   required
                   type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                   placeholder="Your Name"
                   className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
                 <input
                   required
                   type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   placeholder="Work Email"
                   className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
@@ -253,6 +270,8 @@ export const ContactSection = () => {
               <textarea
                 required
                 rows={4}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
                 placeholder="Describe your workflow bottleneck, AI agent idea, or Webflow project..."
                 className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
               />

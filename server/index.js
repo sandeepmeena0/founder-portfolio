@@ -11,6 +11,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const BLOGS_FALLBACK_FILE = path.join(__dirname, 'blogs.json');
 const USERS_FALLBACK_FILE = path.join(__dirname, 'users.json');
+const VISITORS_FALLBACK_FILE = path.join(__dirname, 'visitors.json');
+const LEADS_FALLBACK_FILE = path.join(__dirname, 'leads.json');
 
 dotenv.config({ path: './server/.env' });
 
@@ -215,7 +217,8 @@ const blogSchema = new mongoose.Schema(
     seoDescription: { type: String, default: '' },
     ctaHeading: { type: String, default: '' },
     ctaText: { type: String, default: '' },
-    status: { type: String, enum: ['published', 'draft'], default: 'published' },
+    status: { type: String, enum: ['published', 'draft', 'scheduled'], default: 'published' },
+    scheduledFor: { type: Date, default: null },
     featured: { type: Boolean, default: false },
     publishedAt: { type: String, default: () => formatDisplayDate() },
     views: { type: Number, default: 0 },
@@ -224,6 +227,167 @@ const blogSchema = new mongoose.Schema(
 );
 
 const Blog = mongoose.models.Blog || mongoose.model('Blog', blogSchema);
+
+// MongoDB Visitor Analytics Schema
+const visitorEventSchema = new mongoose.Schema(
+  {
+    path: { type: String, required: true, index: true },
+    pageTitle: { type: String, default: '' },
+    referrer: { type: String, default: 'Direct' },
+    utmSource: { type: String, default: '' },
+    utmMedium: { type: String, default: '' },
+    utmCampaign: { type: String, default: '' },
+    country: { type: String, default: 'Unknown' },
+    region: { type: String, default: '' },
+    city: { type: String, default: '' },
+    deviceType: { type: String, default: 'Desktop' },
+    browser: { type: String, default: 'Other' },
+    os: { type: String, default: 'Other' },
+    language: { type: String, default: 'en' },
+    theme: { type: String, default: 'dark' },
+    sessionId: { type: String, default: '' },
+    durationMs: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+const VisitorEvent =
+  mongoose.models.VisitorEvent || mongoose.model('VisitorEvent', visitorEventSchema);
+
+// MongoDB Unified Lead & Form Submissions Schema
+const leadSubmissionSchema = new mongoose.Schema(
+  {
+    formType: { type: String, required: true, index: true },
+    sourcePage: { type: String, default: '/' },
+    name: { type: String, default: '' },
+    email: { type: String, default: '' },
+    phone: { type: String, default: '' },
+    company: { type: String, default: '' },
+    targetUrl: { type: String, default: '' },
+    payload: { type: mongoose.Schema.Types.Mixed, default: {} },
+    country: { type: String, default: 'Unknown' },
+    city: { type: String, default: '' },
+    deviceType: { type: String, default: 'Desktop' },
+    browser: { type: String, default: 'Other' },
+    referrer: { type: String, default: 'Direct' },
+    status: {
+      type: String,
+      enum: ['new', 'contacted', 'qualified', 'converted', 'archived'],
+      default: 'new',
+    },
+    adminNotes: { type: String, default: '' },
+  },
+  { timestamps: true }
+);
+
+const LeadSubmission =
+  mongoose.models.LeadSubmission || mongoose.model('LeadSubmission', leadSubmissionSchema);
+
+const readLocalJson = (filePath) => {
+  try {
+    if (!fs.existsSync(filePath)) return [];
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalJson = (filePath, rows) => {
+  try {
+    fs.writeFileSync(filePath, JSON.stringify(rows, null, 2), 'utf8');
+  } catch (err) {
+    console.error(`Failed to write ${path.basename(filePath)}:`, err.message);
+  }
+};
+
+const extractVisitorMeta = (req, body = {}) => {
+  const ua = String(req.headers['user-agent'] || body.userAgent || '');
+  const isTablet = /ipad|tablet|playbook|silk/i.test(ua);
+  const isMobile = !isTablet && /mobi|android|iphone|ipod|blackberry|opera mini/i.test(ua);
+  const deviceType = isTablet ? 'Tablet' : isMobile ? 'Mobile' : 'Desktop';
+
+  let browser = 'Other';
+  if (/edg\//i.test(ua)) browser = 'Edge';
+  else if (/opr\//i.test(ua) || /opera/i.test(ua)) browser = 'Opera';
+  else if (/chrome|crios/i.test(ua)) browser = 'Chrome';
+  else if (/safari/i.test(ua)) browser = 'Safari';
+  else if (/firefox|fxios/i.test(ua)) browser = 'Firefox';
+
+  let os = 'Other';
+  if (/windows/i.test(ua)) os = 'Windows';
+  else if (/android/i.test(ua)) os = 'Android';
+  else if (/iphone|ipad|ipod/i.test(ua)) os = 'iOS';
+  else if (/mac os x|macintosh/i.test(ua)) os = 'macOS';
+  else if (/linux/i.test(ua)) os = 'Linux';
+
+  const rawCountry =
+    req.headers['x-vercel-ip-country'] ||
+    req.headers['cf-ipcountry'] ||
+    req.headers['x-country-code'] ||
+    body.country ||
+    '';
+  const rawRegion = req.headers['x-vercel-ip-country-region'] || body.region || '';
+  const rawCity = req.headers['x-vercel-ip-city'] || body.city || '';
+  const decodeHeader = (val) => {
+    try {
+      return decodeURIComponent(String(val || '').trim());
+    } catch {
+      return String(val || '').trim();
+    }
+  };
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '');
+  const isLocal = ip.includes('127.0.0.1') || ip.includes('::1');
+
+  const country = decodeHeader(rawCountry) || (isLocal ? 'Localhost' : 'Unknown');
+  const city = decodeHeader(rawCity);
+  const region = decodeHeader(rawRegion);
+
+  let referrer = String(body.referrer || req.headers.referer || 'Direct').trim();
+  if (!referrer || referrer === 'Direct') {
+    referrer = 'Direct';
+  } else {
+    try {
+      const refUrl = new URL(referrer);
+      referrer = refUrl.hostname.replace(/^www\./i, '') || 'Direct';
+    } catch {
+      // keep raw
+    }
+  }
+
+  return { deviceType, browser, os, country, region, city, referrer };
+};
+
+const publishDueScheduledBlogs = async () => {
+  const now = new Date();
+  if (dbConnected) {
+    try {
+      await Blog.updateMany(
+        { status: 'scheduled', scheduledFor: { $lte: now } },
+        { $set: { status: 'published', publishedAt: formatDisplayDate(now) } }
+      );
+    } catch {
+      // ignore
+    }
+    return;
+  }
+  const local = readLocalBlogs();
+  let changed = false;
+  for (const b of local) {
+    if (b.status === 'scheduled' && b.scheduledFor && new Date(b.scheduledFor) <= now) {
+      b.status = 'published';
+      b.publishedAt = formatDisplayDate(now);
+      b.updatedAt = now.toISOString();
+      changed = true;
+    }
+  }
+  if (changed) writeLocalBlogs(local);
+};
+
+setInterval(() => {
+  publishDueScheduledBlogs().catch(() => {});
+}, 60 * 1000);
 
 const adminUserSchema = new mongoose.Schema(
   {
@@ -411,18 +575,361 @@ app.post('/api/chat', async (req, res) => {
 });
 
 app.post('/api/contact', async (req, res) => {
-  const { name, email, message } = req.body;
+  const { name, email, message, formType, sourcePage } = req.body || {};
   if (!name || !email || !message) {
     return res.status(400).json({ error: 'All fields are required.' });
   }
+  const meta = extractVisitorMeta(req, req.body);
+  const leadDoc = {
+    formType: String(formType || 'Contact Call'),
+    sourcePage: String(sourcePage || '/contact'),
+    name: String(name).trim(),
+    email: String(email).trim(),
+    payload: { message: String(message).trim() },
+    country: meta.country,
+    city: meta.city,
+    deviceType: meta.deviceType,
+    browser: meta.browser,
+    referrer: meta.referrer,
+    status: 'new',
+  };
   try {
     if (dbConnected) {
       const saved = await Contact.create({ name, email, message });
+      await LeadSubmission.create(leadDoc);
       return res.status(201).json({ success: true, data: saved });
     }
-    return res.status(201).json({ success: true, data: { name, email, message, mode: 'demo' } });
+    const localLeads = readLocalJson(LEADS_FALLBACK_FILE);
+    localLeads.unshift({
+      _id: crypto.randomUUID(),
+      ...leadDoc,
+      createdAt: new Date().toISOString(),
+    });
+    writeLocalJson(LEADS_FALLBACK_FILE, localLeads.slice(0, 1000));
+    return res.status(201).json({ success: true, data: { name, email, message, mode: 'local-json' } });
   } catch (err) {
     return res.status(500).json({ error: 'Failed to save inquiry.' });
+  }
+});
+
+// ---------- VISITOR TRACKING & ANALYTICS ROUTES ----------
+app.post('/api/track', async (req, res) => {
+  const body = req.body || {};
+  const eventId = body.eventId ? String(body.eventId) : '';
+  const durationMs = Math.max(0, Math.min(3600000, Number(body.durationMs) || 0));
+
+  try {
+    // Update duration on page leave/switch
+    if (eventId && durationMs > 0) {
+      if (dbConnected && mongoose.isValidObjectId(eventId)) {
+        await VisitorEvent.findByIdAndUpdate(eventId, { $set: { durationMs } });
+      } else {
+        const local = readLocalJson(VISITORS_FALLBACK_FILE);
+        const idx = local.findIndex((v) => v._id === eventId);
+        if (idx !== -1) {
+          local[idx].durationMs = durationMs;
+          writeLocalJson(VISITORS_FALLBACK_FILE, local);
+        }
+      }
+      return res.json({ ok: true });
+    }
+
+    const pagePath = String(body.path || '/').slice(0, 200);
+    if (pagePath.startsWith('/admin')) return res.json({ ok: true, skipped: true });
+
+    const meta = extractVisitorMeta(req, body);
+    const event = {
+      path: pagePath,
+      pageTitle: String(body.pageTitle || '').slice(0, 160),
+      referrer: meta.referrer,
+      utmSource: String(body.utmSource || '').slice(0, 80),
+      utmMedium: String(body.utmMedium || '').slice(0, 80),
+      utmCampaign: String(body.utmCampaign || '').slice(0, 80),
+      country: meta.country,
+      region: meta.region,
+      city: meta.city,
+      deviceType: meta.deviceType,
+      browser: meta.browser,
+      os: meta.os,
+      language: String(body.language || 'en').slice(0, 10),
+      theme: String(body.theme || 'dark').slice(0, 10),
+      sessionId: String(body.sessionId || '').slice(0, 80),
+      durationMs: 0,
+    };
+
+    if (dbConnected) {
+      const created = await VisitorEvent.create(event);
+      return res.status(201).json({ ok: true, eventId: created._id });
+    }
+
+    const local = readLocalJson(VISITORS_FALLBACK_FILE);
+    const id = crypto.randomUUID();
+    local.unshift({ _id: id, ...event, createdAt: new Date().toISOString() });
+    writeLocalJson(VISITORS_FALLBACK_FILE, local.slice(0, 2000));
+    return res.status(201).json({ ok: true, eventId: id });
+  } catch {
+    return res.status(200).json({ ok: false });
+  }
+});
+
+app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
+  const range = String(req.query.range || '30d');
+  const pageFilter = String(req.query.page || '').trim();
+  const days = range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+  try {
+    let events = [];
+    let leads = [];
+    if (dbConnected) {
+      const dateQuery = range === 'all' ? {} : { createdAt: { $gte: since } };
+      events = await VisitorEvent.find(dateQuery).sort({ createdAt: -1 }).limit(5000).lean();
+      leads = await LeadSubmission.find(dateQuery).sort({ createdAt: -1 }).limit(1000).lean();
+    } else {
+      events = readLocalJson(VISITORS_FALLBACK_FILE).filter(
+        (e) => range === 'all' || new Date(e.createdAt || 0) >= since
+      );
+      leads = readLocalJson(LEADS_FALLBACK_FILE).filter(
+        (l) => range === 'all' || new Date(l.createdAt || 0) >= since
+      );
+    }
+
+    const totalViews = events.length;
+    const uniqueSessions = new Set(events.map((e) => e.sessionId || e._id)).size;
+    const timedEvents = events.filter((e) => Number(e.durationMs) > 0);
+    const avgTimeSec = timedEvents.length
+      ? Math.round(
+          timedEvents.reduce((acc, e) => acc + Math.min(600000, Number(e.durationMs)), 0) /
+            timedEvents.length /
+            1000
+        )
+      : 0;
+    const totalLeads = leads.length;
+    const conversionRate =
+      uniqueSessions > 0 ? Number(((totalLeads / uniqueSessions) * 100).toFixed(1)) : 0;
+
+    // Daily trend
+    const dailyMap = new Map();
+    const trendDays = Math.min(days, 30);
+    for (let d = trendDays - 1; d >= 0; d -= 1) {
+      const dt = new Date(Date.now() - d * 24 * 60 * 60 * 1000);
+      const key = dt.toISOString().slice(0, 10);
+      dailyMap.set(key, { date: key, views: 0, sessions: new Set(), leads: 0 });
+    }
+    for (const ev of events) {
+      const key = new Date(ev.createdAt || Date.now()).toISOString().slice(0, 10);
+      if (dailyMap.has(key)) {
+        const entry = dailyMap.get(key);
+        entry.views += 1;
+        entry.sessions.add(ev.sessionId || ev._id);
+      }
+    }
+    for (const ld of leads) {
+      const key = new Date(ld.createdAt || Date.now()).toISOString().slice(0, 10);
+      if (dailyMap.has(key)) {
+        dailyMap.get(key).leads += 1;
+      }
+    }
+    const dailyTrend = Array.from(dailyMap.values()).map((d) => ({
+      date: d.date,
+      views: d.views,
+      uniqueVisitors: d.sessions.size,
+      leads: d.leads,
+    }));
+
+    // Page-by-page breakdown
+    const pageMap = new Map();
+    for (const ev of events) {
+      const p = ev.path || '/';
+      if (!pageMap.has(p)) {
+        pageMap.set(p, {
+          path: p,
+          views: 0,
+          sessions: new Set(),
+          durationSum: 0,
+          durationCount: 0,
+          mobileCount: 0,
+          countries: {},
+          sources: {},
+        });
+      }
+      const row = pageMap.get(p);
+      row.views += 1;
+      row.sessions.add(ev.sessionId || ev._id);
+      if (Number(ev.durationMs) > 0) {
+        row.durationSum += Math.min(600000, Number(ev.durationMs));
+        row.durationCount += 1;
+      }
+      if (ev.deviceType === 'Mobile') row.mobileCount += 1;
+      const c = ev.country || 'Unknown';
+      row.countries[c] = (row.countries[c] || 0) + 1;
+      const s = ev.utmSource || ev.referrer || 'Direct';
+      row.sources[s] = (row.sources[s] || 0) + 1;
+    }
+
+    const topKey = (obj) =>
+      Object.entries(obj).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Unknown';
+
+    const pageBreakdown = Array.from(pageMap.values())
+      .map((r) => ({
+        path: r.path,
+        views: r.views,
+        uniqueVisitors: r.sessions.size,
+        avgTimeSec: r.durationCount ? Math.round(r.durationSum / r.durationCount / 1000) : 0,
+        mobilePct: r.views ? Math.round((r.mobileCount / r.views) * 100) : 0,
+        topCountry: topKey(r.countries),
+        topSource: topKey(r.sources),
+      }))
+      .sort((a, b) => b.views - a.views);
+
+    // Country breakdown
+    const countryMap = new Map();
+    const deviceCounts = { Desktop: 0, Mobile: 0, Tablet: 0 };
+    const sourceMap = new Map();
+
+    for (const ev of events) {
+      const c = ev.country || 'Unknown';
+      if (!countryMap.has(c)) countryMap.set(c, { country: c, views: 0, sessions: new Set() });
+      countryMap.get(c).views += 1;
+      countryMap.get(c).sessions.add(ev.sessionId || ev._id);
+
+      const dev = ev.deviceType || 'Desktop';
+      deviceCounts[dev] = (deviceCounts[dev] || 0) + 1;
+
+      const src = ev.utmSource || ev.referrer || 'Direct';
+      sourceMap.set(src, (sourceMap.get(src) || 0) + 1);
+    }
+
+    const countryBreakdown = Array.from(countryMap.values())
+      .map((c) => ({ country: c.country, views: c.views, uniqueVisitors: c.sessions.size }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 12);
+
+    const deviceBreakdown = Object.entries(deviceCounts).map(([device, count]) => ({
+      device,
+      count,
+    }));
+
+    const sourceBreakdown = Array.from(sourceMap.entries())
+      .map(([source, count]) => ({ source, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+
+    const recentVisitors = (
+      pageFilter ? events.filter((e) => e.path === pageFilter) : events
+    ).slice(0, 60);
+
+    return res.json({
+      kpis: {
+        totalViews,
+        uniqueVisitors: uniqueSessions,
+        avgTimeSec,
+        totalLeads,
+        conversionRate,
+        topPage: pageBreakdown[0]?.path || '/',
+        topCountry: countryBreakdown[0]?.country || 'Unknown',
+      },
+      dailyTrend,
+      pageBreakdown,
+      countryBreakdown,
+      deviceBreakdown,
+      sourceBreakdown,
+      recentVisitors,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to load analytics.' });
+  }
+});
+
+// ---------- UNIFIED LEADS & ALL-FORMS ROUTES ----------
+app.post('/api/leads', async (req, res) => {
+  const body = req.body || {};
+  const meta = extractVisitorMeta(req, body);
+  const doc = {
+    formType: String(body.formType || 'General Form').slice(0, 80),
+    sourcePage: String(body.sourcePage || '/').slice(0, 180),
+    name: String(body.name || '').trim().slice(0, 120),
+    email: String(body.email || '').trim().slice(0, 140),
+    phone: String(body.phone || '').trim().slice(0, 40),
+    company: String(body.company || '').trim().slice(0, 120),
+    targetUrl: String(body.targetUrl || '').trim().slice(0, 260),
+    payload: body.payload && typeof body.payload === 'object' ? body.payload : {},
+    country: meta.country,
+    city: meta.city,
+    deviceType: meta.deviceType,
+    browser: meta.browser,
+    referrer: meta.referrer,
+    status: 'new',
+    adminNotes: '',
+  };
+
+  try {
+    if (dbConnected) {
+      const saved = await LeadSubmission.create(doc);
+      return res.status(201).json({ ok: true, lead: saved });
+    }
+    const local = readLocalJson(LEADS_FALLBACK_FILE);
+    const created = { _id: crypto.randomUUID(), ...doc, createdAt: new Date().toISOString() };
+    local.unshift(created);
+    writeLocalJson(LEADS_FALLBACK_FILE, local.slice(0, 1000));
+    return res.status(201).json({ ok: true, lead: created });
+  } catch {
+    return res.status(500).json({ error: 'Failed to record form submission.' });
+  }
+});
+
+app.get('/api/admin/leads', requireAdmin, async (_req, res) => {
+  try {
+    if (dbConnected) {
+      const leads = await LeadSubmission.find().sort({ createdAt: -1 }).limit(500).lean();
+      return res.json({ leads });
+    }
+    const leads = readLocalJson(LEADS_FALLBACK_FILE);
+    return res.json({ leads });
+  } catch {
+    return res.status(500).json({ error: 'Failed to load leads.' });
+  }
+});
+
+app.patch('/api/admin/leads/:id', requireAdmin, async (req, res) => {
+  const { status, adminNotes } = req.body || {};
+  const allowed = ['new', 'contacted', 'qualified', 'converted', 'archived'];
+  const updates = {};
+  if (status && allowed.includes(status)) updates.status = status;
+  if (typeof adminNotes === 'string') updates.adminNotes = adminNotes;
+
+  try {
+    if (dbConnected) {
+      const updated = await LeadSubmission.findByIdAndUpdate(
+        req.params.id,
+        { $set: updates },
+        { new: true }
+      );
+      if (!updated) return res.status(404).json({ error: 'Lead not found.' });
+      return res.json({ ok: true, lead: updated });
+    }
+    const local = readLocalJson(LEADS_FALLBACK_FILE);
+    const idx = local.findIndex((l) => l._id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Lead not found.' });
+    local[idx] = { ...local[idx], ...updates, updatedAt: new Date().toISOString() };
+    writeLocalJson(LEADS_FALLBACK_FILE, local);
+    return res.json({ ok: true, lead: local[idx] });
+  } catch {
+    return res.status(500).json({ error: 'Failed to update lead.' });
+  }
+});
+
+app.delete('/api/admin/leads/:id', requireAdmin, async (req, res) => {
+  try {
+    if (dbConnected) {
+      await LeadSubmission.findByIdAndDelete(req.params.id);
+      return res.json({ ok: true });
+    }
+    const local = readLocalJson(LEADS_FALLBACK_FILE).filter((l) => l._id !== req.params.id);
+    writeLocalJson(LEADS_FALLBACK_FILE, local);
+    return res.json({ ok: true });
+  } catch {
+    return res.status(500).json({ error: 'Failed to delete lead.' });
   }
 });
 
@@ -784,7 +1291,14 @@ const sanitizeBlogPayload = (body = {}) => {
     seoDescription: String(body.seoDescription || '').trim(),
     ctaHeading: String(body.ctaHeading || '').trim(),
     ctaText: String(body.ctaText || '').trim(),
-    status: body.status === 'draft' ? 'draft' : 'published',
+    status:
+      body.status === 'draft'
+        ? 'draft'
+        : body.status === 'scheduled'
+        ? 'scheduled'
+        : 'published',
+    scheduledFor:
+      body.status === 'scheduled' && body.scheduledFor ? new Date(body.scheduledFor) : null,
     featured: Boolean(body.featured),
     publishedAt: String(body.publishedAt || formatDisplayDate()).trim(),
   };
@@ -798,6 +1312,7 @@ app.get('/api/blogs', async (req, res) => {
   }
 
   try {
+    await publishDueScheduledBlogs();
     if (dbConnected) {
       const filter = wantsAll ? {} : { status: 'published' };
       const blogs = await Blog.find(filter).sort({ createdAt: -1 }).lean();
@@ -817,12 +1332,13 @@ app.get('/api/blogs/:slug', async (req, res) => {
   const key = req.params.slug;
   const isAdmin = Boolean(verifyToken(extractBearer(req)));
   try {
+    await publishDueScheduledBlogs();
     if (dbConnected) {
       let blog = await Blog.findOne({ slug: key });
       if (!blog && mongoose.isValidObjectId(key)) {
         blog = await Blog.findById(key);
       }
-      if (!blog || (blog.status === 'draft' && !isAdmin)) {
+      if (!blog || (blog.status !== 'published' && !isAdmin)) {
         return res.status(404).json({ error: 'Blog not found.' });
       }
       if (!isAdmin && blog.status === 'published') {

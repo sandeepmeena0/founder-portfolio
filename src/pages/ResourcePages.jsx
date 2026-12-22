@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { submitLeadSubmission } from '../utils/tracker';
 import {
   ArrowRight,
   Bot,
@@ -734,6 +735,12 @@ export const SeoCheckerPage = () => {
     e.preventDefault();
     if (!url.trim() || scan.status === 'scanning') return;
     scan.start(url);
+    submitLeadSubmission({
+      formType: 'SEO Checker',
+      sourcePage: '/tools/seo-checker',
+      targetUrl: url.trim(),
+      payload: { checkedUrl: url.trim() },
+    });
   };
 
   const faqs = [
@@ -860,6 +867,12 @@ export const WhoHostsPage = () => {
     e.preventDefault();
     if (!domain.trim() || scan.status === 'scanning') return;
     scan.start(domain);
+    submitLeadSubmission({
+      formType: 'Who Hosts',
+      sourcePage: '/tools/who-hosts-my-website',
+      targetUrl: domain.trim(),
+      payload: { domain: domain.trim() },
+    });
   };
 
   const faqs = [
@@ -956,6 +969,12 @@ export const AccessibilityCheckerPage = () => {
     e.preventDefault();
     if (!url.trim() || scan.status === 'scanning') return;
     scan.start(url);
+    submitLeadSubmission({
+      formType: 'Accessibility Checker',
+      sourcePage: '/tools/accessibility-checker',
+      targetUrl: url.trim(),
+      payload: { checkedUrl: url.trim() },
+    });
   };
 
   const faqs = [

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { submitLeadSubmission } from '../utils/tracker';
 import {
   ArrowRight,
   CheckCircle2,
@@ -97,12 +98,25 @@ export const FreeAIMapPage = () => {
 
   const handleGenerate = (e) => {
     e.preventDefault();
-    setGenerated({
+    const payload = {
       name: name.trim() || 'Founder',
       email: email.trim(),
       businessType: businessType.trim() || 'Growing Business',
       details: details.trim(),
       leak: activeLeak,
+    };
+    setGenerated(payload);
+    submitLeadSubmission({
+      formType: 'Free Growth Plan',
+      sourcePage: '/ai-map',
+      name: payload.name,
+      email: payload.email,
+      company: payload.businessType,
+      payload: {
+        selectedFocus: activeLeak.title,
+        recommendedBuild: activeLeak.workflow,
+        details: payload.details,
+      },
     });
   };
 

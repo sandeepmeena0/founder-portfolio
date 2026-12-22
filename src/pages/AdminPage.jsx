@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
+  BarChart3,
+  CalendarClock,
   CheckCircle2,
   Database,
   Edit3,
@@ -13,6 +15,7 @@ import {
   FileText,
   History,
   Image as ImageIcon,
+  Inbox,
   KeyRound,
   Link2,
   Lock,
@@ -33,6 +36,8 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
+import { AdminAnalyticsTab } from '../components/AdminAnalyticsTab';
+import { AdminLeadsTab } from '../components/AdminLeadsTab';
 import {
   BLOG_CATEGORIES,
   COVER_PRESETS,
@@ -92,6 +97,7 @@ const createEmptyForm = () => ({
   tags: '',
   featured: false,
   status: 'published',
+  scheduledFor: '',
   publishedAt: formatBlogDate(),
   keyTakeaways: [''],
   sections: [emptySection()],
@@ -118,7 +124,15 @@ const blogToForm = (blog) => ({
   readTime: blog.readTime || '',
   tags: Array.isArray(blog.tags) ? blog.tags.join(', ') : blog.tags || '',
   featured: Boolean(blog.featured),
-  status: blog.status === 'draft' ? 'draft' : 'published',
+  status:
+    blog.status === 'draft'
+      ? 'draft'
+      : blog.status === 'scheduled'
+      ? 'scheduled'
+      : 'published',
+  scheduledFor: blog.scheduledFor
+    ? new Date(blog.scheduledFor).toISOString().slice(0, 16)
+    : '',
   publishedAt: blog.publishedAt || formatBlogDate(),
   keyTakeaways:
     Array.isArray(blog.keyTakeaways) && blog.keyTakeaways.length > 0
@@ -283,6 +297,10 @@ const formToPayload = (form, statusOverride) => {
     ctaText: form.ctaText.trim(),
     featured: Boolean(form.featured),
     status: statusOverride || form.status || 'published',
+    scheduledFor:
+      (statusOverride || form.status) === 'scheduled' && form.scheduledFor
+        ? new Date(form.scheduledFor).toISOString()
+        : null,
     publishedAt: form.publishedAt.trim() || formatBlogDate(),
   };
 
@@ -709,6 +727,11 @@ export const AdminPage = () => {
       return;
     }
 
+    if (statusOverride === 'scheduled' && !form.scheduledFor) {
+      showNotice('error', 'Please pick a future date & time to schedule this blog.');
+      return;
+    }
+
     setSaving(true);
     const payload = formToPayload(form, statusOverride);
     if (!isSuperAdmin) {
@@ -738,6 +761,8 @@ export const AdminPage = () => {
         ? `Blog updated (${payload.status}).`
         : payload.status === 'published'
         ? 'Blog published! It is now live on the Blog page.'
+        : payload.status === 'scheduled'
+        ? `Blog scheduled for ${new Date(payload.scheduledFor).toLocaleString('en-IN')}!`
         : 'Draft saved to your Blog History.'
     );
     setEditingId(null);
@@ -831,9 +856,10 @@ export const AdminPage = () => {
 
   const stats = useMemo(() => {
     const published = blogs.filter((b) => b.status === 'published').length;
+    const scheduled = blogs.filter((b) => b.status === 'scheduled').length;
     const drafts = blogs.filter((b) => b.status === 'draft').length;
     const views = blogs.reduce((sum, b) => sum + (Number(b.views) || 0), 0);
-    return { total: blogs.length, published, drafts, views };
+    return { total: blogs.length, published, scheduled, drafts, views };
   }, [blogs]);
 
   const filteredHistory = useMemo(() => {
@@ -1015,10 +1041,11 @@ export const AdminPage = () => {
         )}
 
         {/* Stats Row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
           {[
             { label: 'Total Blogs', value: stats.total, color: 'text-white' },
             { label: 'Published', value: stats.published, color: 'text-emerald-400' },
+            { label: 'Scheduled', value: stats.scheduled, color: 'text-purple-400' },
             { label: 'Drafts', value: stats.drafts, color: 'text-amber-400' },
             { label: 'Total Views', value: stats.views, color: 'text-cyan-400' },
           ].map((s) => (
@@ -1035,6 +1062,32 @@ export const AdminPage = () => {
 
         {/* Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap border-b border-white/10 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab('analytics')}
+            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'analytics'
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
+            }`}
+          >
+            <BarChart3 className="w-4 h-4" />
+            Analytics &amp; Page Visits
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('leads')}
+            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'leads'
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
+            }`}
+          >
+            <Inbox className="w-4 h-4" />
+            Leads &amp; Forms
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('editor')}
@@ -1090,6 +1143,12 @@ export const AdminPage = () => {
             {isSuperAdmin ? 'Team & Password' : 'Change Password'}
           </button>
         </div>
+
+        {/* TAB 0A: ANALYTICS & PAGE VISITING */}
+        {activeTab === 'analytics' && <AdminAnalyticsTab />}
+
+        {/* TAB 0B: LEADS & ALL-FORMS SUBMISSIONS */}
+        {activeTab === 'leads' && <AdminLeadsTab />}
 
         {/* TAB 1: PAGE-FORMAT BLOG EDITOR */}
         {activeTab === 'editor' && (
@@ -2215,6 +2274,31 @@ export const AdminPage = () => {
                   >
                     Save as Draft
                   </button>
+
+                  {/* Schedule Publish */}
+                  <div className="rounded-xl bg-[#05070B]/70 border border-purple-500/25 p-3 space-y-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-mono text-purple-300">
+                      <CalendarClock className="w-3.5 h-3.5" />
+                      Schedule Publish (Auto-Live)
+                    </div>
+                    <input
+                      type="datetime-local"
+                      value={form.scheduledFor || ''}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, scheduledFor: e.target.value }))
+                      }
+                      className="w-full bg-[#070B14] border border-white/15 focus:border-purple-400 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleSave('scheduled')}
+                      className="w-full py-2 rounded-lg bg-purple-500/20 border border-purple-400/40 hover:bg-purple-500/30 text-xs font-semibold text-purple-200 cursor-pointer"
+                    >
+                      Schedule Blog
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => setActiveTab('preview')}
@@ -2250,7 +2334,7 @@ export const AdminPage = () => {
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {['all', 'published', 'draft'].map((st) => (
+                {['all', 'published', 'scheduled', 'draft'].map((st) => (
                   <button
                     key={st}
                     type="button"
@@ -2304,10 +2388,16 @@ export const AdminPage = () => {
                           className={`px-2.5 py-0.5 rounded-full border ${
                             blog.status === 'published'
                               ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                              : blog.status === 'scheduled'
+                              ? 'bg-purple-500/15 border-purple-500/30 text-purple-300'
                               : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
                           }`}
                         >
-                          {blog.status === 'published' ? 'Published' : 'Draft'}
+                          {blog.status === 'published'
+                            ? 'Published'
+                            : blog.status === 'scheduled'
+                            ? `Scheduled${blog.scheduledFor ? ` (${new Date(blog.scheduledFor).toLocaleString('en-IN')})` : ''}`
+                            : 'Draft'}
                         </span>
                         <span className="text-cyan-400">{blog.category}</span>
                         {blog.featured && (

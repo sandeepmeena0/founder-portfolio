@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { submitLeadSubmission } from '../utils/tracker';
 import {
   Bot,
   Cpu,
@@ -1017,15 +1018,13 @@ export const ContactPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    try {
-      await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message }),
-      });
-    } catch {
-      // fallback
-    }
+    await submitLeadSubmission({
+      formType: 'Contact Call',
+      sourcePage: '/contact',
+      name,
+      email,
+      payload: { message },
+    });
     setSubmitted(true);
   };
 

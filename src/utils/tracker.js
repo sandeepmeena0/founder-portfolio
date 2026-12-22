@@ -1,0 +1,380 @@
+import { getStoredToken } from '../data/blogData';
+
+const SESSION_KEY = 'ag_visitor_session_id';
+const LOCAL_VISITORS_KEY = 'ag_local_visitors_v1';
+const LOCAL_LEADS_KEY = 'ag_local_leads_v1';
+
+const getSessionId = () => {
+  try {
+    let id = sessionStorage.getItem(SESSION_KEY);
+    if (!id) {
+      id = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      sessionStorage.setItem(SESSION_KEY, id);
+    }
+    return id;
+  } catch {
+    return `sess-${Date.now()}`;
+  }
+};
+
+const getClientMeta = () => {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const isTablet = /ipad|tablet|playbook|silk/i.test(ua);
+  const isMobile = !isTablet && /mobi|android|iphone|ipod|blackberry|opera mini/i.test(ua);
+  const deviceType = isTablet ? 'Tablet' : isMobile ? 'Mobile' : 'Desktop';
+
+  let browser = 'Other';
+  if (/edg\//i.test(ua)) browser = 'Edge';
+  else if (/chrome|crios/i.test(ua)) browser = 'Chrome';
+  else if (/safari/i.test(ua)) browser = 'Safari';
+  else if (/firefox|fxios/i.test(ua)) browser = 'Firefox';
+
+  let referrer = 'Direct';
+  if (typeof document !== 'undefined' && document.referrer) {
+    try {
+      const ref = new URL(document.referrer);
+      if (ref.hostname !== window.location.hostname) {
+        referrer = ref.hostname.replace(/^www\./i, '');
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  let utmSource = '';
+  let utmMedium = '';
+  let utmCampaign = '';
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    utmSource = params.get('utm_source') || '';
+    utmMedium = params.get('utm_medium') || '';
+    utmCampaign = params.get('utm_campaign') || '';
+  }
+
+  return { deviceType, browser, referrer, utmSource, utmMedium, utmCampaign };
+};
+
+const readLocalList = (key) => {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = JSON.parse(raw || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalList = (key, list) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(list));
+  } catch {
+    // ignore
+  }
+};
+
+export const trackPageView = async ({ path, pageTitle = '', language = 'en', theme = 'dark' }) => {
+  if (!path || path.startsWith('/admin')) return null;
+  const sessionId = getSessionId();
+  const meta = getClientMeta();
+  const body = {
+    path,
+    pageTitle,
+    language,
+    theme,
+    sessionId,
+    referrer: meta.referrer,
+    utmSource: meta.utmSource,
+    utmMedium: meta.utmMedium,
+    utmCampaign: meta.utmCampaign,
+  };
+
+  // Save local mirror for instant offline fallback
+  const localId = `lv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const localList = readLocalList(LOCAL_VISITORS_KEY);
+  localList.unshift({
+    _id: localId,
+    ...body,
+    country: 'Local',
+    city: '',
+    deviceType: meta.deviceType,
+    browser: meta.browser,
+    durationMs: 0,
+    createdAt: new Date().toISOString(),
+  });
+  writeLocalList(LOCAL_VISITORS_KEY, localList.slice(0, 500));
+
+  try {
+    const res = await fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return { serverId: data.eventId || null, localId };
+    }
+  } catch {
+    // ignore network errors
+  }
+  return { serverId: null, localId };
+};
+
+export const trackPageDuration = (ids, durationMs) => {
+  if (!ids || durationMs < 500) return;
+  const capped = Math.min(3600000, Math.round(durationMs));
+
+  if (ids.localId) {
+    const list = readLocalList(LOCAL_VISITORS_KEY);
+    const idx = list.findIndex((x) => x._id === ids.localId);
+    if (idx !== -1) {
+      list[idx].durationMs = capped;
+      writeLocalList(LOCAL_VISITORS_KEY, list);
+    }
+  }
+
+  if (ids.serverId) {
+    const payload = JSON.stringify({ eventId: ids.serverId, durationMs: capped });
+    if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
+      const blob = new Blob([payload], { type: 'application/json' });
+      navigator.sendBeacon('/api/track', blob);
+    } else {
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+    }
+  }
+};
+
+export const submitLeadSubmission = async ({
+  formType,
+  sourcePage = '/',
+  name = '',
+  email = '',
+  phone = '',
+  company = '',
+  targetUrl = '',
+  payload = {},
+}) => {
+  const meta = getClientMeta();
+  const body = {
+    formType,
+    sourcePage,
+    name,
+    email,
+    phone,
+    company,
+    targetUrl,
+    payload,
+    referrer: meta.referrer,
+  };
+
+  const localLead = {
+    _id: `ll-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    ...body,
+    country: 'Local',
+    city: '',
+    deviceType: meta.deviceType,
+    browser: meta.browser,
+    status: 'new',
+    adminNotes: '',
+    createdAt: new Date().toISOString(),
+  };
+
+  const current = readLocalList(LOCAL_LEADS_KEY);
+  writeLocalList(LOCAL_LEADS_KEY, [localLead, ...current].slice(0, 500));
+
+  try {
+    const res = await fetch('/api/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return { ok: true, lead: data.lead || localLead };
+    }
+  } catch {
+    // ignore
+  }
+  return { ok: true, lead: localLead };
+};
+
+export const fetchAdminAnalytics = async (range = '30d', page = '') => {
+  const token = getStoredToken();
+  if (token && !token.startsWith('local-')) {
+    try {
+      const qs = new URLSearchParams({ range, ...(page ? { page } : {}) });
+      const res = await fetch(`/api/admin/analytics?${qs.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) return await res.json();
+    } catch {
+      // fall through to local
+    }
+  }
+
+  // Local fallback aggregation
+  const days = range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const events = readLocalList(LOCAL_VISITORS_KEY).filter(
+    (e) => range === 'all' || new Date(e.createdAt || 0) >= since
+  );
+  const leads = readLocalList(LOCAL_LEADS_KEY).filter(
+    (l) => range === 'all' || new Date(l.createdAt || 0) >= since
+  );
+
+  const totalViews = events.length;
+  const uniqueVisitors = new Set(events.map((e) => e.sessionId || e._id)).size;
+  const timed = events.filter((e) => Number(e.durationMs) > 0);
+  const avgTimeSec = timed.length
+    ? Math.round(timed.reduce((a, b) => a + Number(b.durationMs), 0) / timed.length / 1000)
+    : 0;
+  const totalLeads = leads.length;
+  const conversionRate = uniqueVisitors
+    ? Number(((totalLeads / uniqueVisitors) * 100).toFixed(1))
+    : 0;
+
+  const dailyMap = new Map();
+  const trendDays = Math.min(days, 30);
+  for (let d = trendDays - 1; d >= 0; d -= 1) {
+    const key = new Date(Date.now() - d * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    dailyMap.set(key, { date: key, views: 0, sessions: new Set(), leads: 0 });
+  }
+  events.forEach((ev) => {
+    const key = new Date(ev.createdAt || Date.now()).toISOString().slice(0, 10);
+    if (dailyMap.has(key)) {
+      dailyMap.get(key).views += 1;
+      dailyMap.get(key).sessions.add(ev.sessionId || ev._id);
+    }
+  });
+  leads.forEach((ld) => {
+    const key = new Date(ld.createdAt || Date.now()).toISOString().slice(0, 10);
+    if (dailyMap.has(key)) dailyMap.get(key).leads += 1;
+  });
+
+  const pageMap = new Map();
+  events.forEach((ev) => {
+    const p = ev.path || '/';
+    if (!pageMap.has(p)) {
+      pageMap.set(p, {
+        path: p,
+        views: 0,
+        sessions: new Set(),
+        durationSum: 0,
+        durationCount: 0,
+        mobileCount: 0,
+      });
+    }
+    const r = pageMap.get(p);
+    r.views += 1;
+    r.sessions.add(ev.sessionId || ev._id);
+    if (ev.durationMs > 0) {
+      r.durationSum += ev.durationMs;
+      r.durationCount += 1;
+    }
+    if (ev.deviceType === 'Mobile') r.mobileCount += 1;
+  });
+
+  const pageBreakdown = Array.from(pageMap.values())
+    .map((r) => ({
+      path: r.path,
+      views: r.views,
+      uniqueVisitors: r.sessions.size,
+      avgTimeSec: r.durationCount ? Math.round(r.durationSum / r.durationCount / 1000) : 0,
+      mobilePct: r.views ? Math.round((r.mobileCount / r.views) * 100) : 0,
+      topCountry: 'Local',
+      topSource: 'Direct',
+    }))
+    .sort((a, b) => b.views - a.views);
+
+  const deviceCounts = { Desktop: 0, Mobile: 0, Tablet: 0 };
+  events.forEach((e) => {
+    deviceCounts[e.deviceType || 'Desktop'] = (deviceCounts[e.deviceType || 'Desktop'] || 0) + 1;
+  });
+
+  return {
+    kpis: {
+      totalViews,
+      uniqueVisitors,
+      avgTimeSec,
+      totalLeads,
+      conversionRate,
+      topPage: pageBreakdown[0]?.path || '/',
+      topCountry: 'Local',
+    },
+    dailyTrend: Array.from(dailyMap.values()).map((d) => ({
+      date: d.date,
+      views: d.views,
+      uniqueVisitors: d.sessions.size,
+      leads: d.leads,
+    })),
+    pageBreakdown,
+    countryBreakdown: totalViews ? [{ country: 'Local', views: totalViews, uniqueVisitors }] : [],
+    deviceBreakdown: Object.entries(deviceCounts).map(([device, count]) => ({ device, count })),
+    sourceBreakdown: totalViews ? [{ source: 'Direct', count: totalViews }] : [],
+    recentVisitors: (page ? events.filter((e) => e.path === page) : events).slice(0, 60),
+  };
+};
+
+export const fetchAdminLeads = async () => {
+  const token = getStoredToken();
+  if (token && !token.startsWith('local-')) {
+    try {
+      const res = await fetch('/api/admin/leads', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return data.leads || [];
+      }
+    } catch {
+      // fall through
+    }
+  }
+  return readLocalList(LOCAL_LEADS_KEY);
+};
+
+export const updateAdminLead = async (id, updates) => {
+  const token = getStoredToken();
+  if (token && !token.startsWith('local-')) {
+    try {
+      const res = await fetch(`/api/admin/leads/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(updates),
+      });
+      if (res.ok) return await res.json();
+    } catch {
+      // fall through
+    }
+  }
+  const list = readLocalList(LOCAL_LEADS_KEY).map((l) =>
+    l._id === id ? { ...l, ...updates, updatedAt: new Date().toISOString() } : l
+  );
+  writeLocalList(LOCAL_LEADS_KEY, list);
+  return { ok: true };
+};
+
+export const deleteAdminLead = async (id) => {
+  const token = getStoredToken();
+  if (token && !token.startsWith('local-')) {
+    try {
+      const res = await fetch(`/api/admin/leads/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) return { ok: true };
+    } catch {
+      // fall through
+    }
+  }
+  const list = readLocalList(LOCAL_LEADS_KEY).filter((l) => l._id !== id);
+  writeLocalList(LOCAL_LEADS_KEY, list);
+  return { ok: true };
+};

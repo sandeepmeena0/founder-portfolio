@@ -889,13 +889,29 @@ const readLocalStore = () => {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     // One-time strip of legacy hardcoded seed-* dummy blogs
+    let list = parsed;
     if (!localStorage.getItem(SEED_CLEANED_KEY)) {
-      const onlyReal = parsed.filter((b) => !String(b?._id || '').startsWith('seed-'));
-      localStorage.setItem(LOCAL_BLOGS_KEY, JSON.stringify(onlyReal));
+      list = parsed.filter((b) => !String(b?._id || '').startsWith('seed-'));
       localStorage.setItem(SEED_CLEANED_KEY, '1');
-      return onlyReal;
     }
-    return parsed;
+    const now = new Date();
+    let changed = false;
+    list = list.map((b) => {
+      if (b?.status === 'scheduled' && b?.scheduledFor && new Date(b.scheduledFor) <= now) {
+        changed = true;
+        return {
+          ...b,
+          status: 'published',
+          publishedAt: formatBlogDate(now),
+          updatedAt: now.toISOString(),
+        };
+      }
+      return b;
+    });
+    if (changed || !localStorage.getItem(SEED_CLEANED_KEY)) {
+      localStorage.setItem(LOCAL_BLOGS_KEY, JSON.stringify(list));
+    }
+    return list;
   } catch {
     return [];
   }

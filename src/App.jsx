@@ -4,6 +4,7 @@ import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { LanguageProvider, AutoPageTranslator, useLang } from './context/LanguageContext';
+import { trackPageView, trackPageDuration } from './utils/tracker';
 import {
   HomePage,
   AboutPage,
@@ -77,11 +78,67 @@ function ScrollToTop({ lenisRef }) {
   return null;
 }
 
+function PageTracker() {
+  const { pathname } = useLocation();
+  const { lang } = useLang();
+  const activeVisitRef = useRef({ ids: null, startedAt: Date.now() });
+
+  useEffect(() => {
+    let cancelled = false;
+    const prev = activeVisitRef.current;
+    if (prev.ids) {
+      trackPageDuration(prev.ids, Date.now() - prev.startedAt);
+    }
+
+    const theme =
+      typeof document !== 'undefined' && document.documentElement.classList.contains('light')
+        ? 'light'
+        : 'dark';
+    const startedAt = Date.now();
+    activeVisitRef.current = { ids: null, startedAt };
+
+    trackPageView({
+      path: pathname || '/',
+      pageTitle: typeof document !== 'undefined' ? document.title : '',
+      language: lang || 'en',
+      theme,
+    }).then((ids) => {
+      if (!cancelled && ids) {
+        activeVisitRef.current = { ids, startedAt };
+      }
+    });
+
+    const handleBeforeUnload = () => {
+      if (activeVisitRef.current.ids) {
+        trackPageDuration(
+          activeVisitRef.current.ids,
+          Date.now() - activeVisitRef.current.startedAt
+        );
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      if (activeVisitRef.current.ids) {
+        trackPageDuration(
+          activeVisitRef.current.ids,
+          Date.now() - activeVisitRef.current.startedAt
+        );
+        activeVisitRef.current.ids = null;
+      }
+    };
+  }, [pathname, lang]);
+
+  return null;
+}
+
 function AnimatedRoutes() {
   const { pathname, search } = useLocation();
   const { lang } = useLang();
   return (
     <div key={`${pathname}-${lang}`} className="animate-page-enter">
+      <PageTracker />
       <AutoPageTranslator routeKey={`${pathname}${search}`} />
       <Routes>
         <Route path="/" element={<HomePage />} />
