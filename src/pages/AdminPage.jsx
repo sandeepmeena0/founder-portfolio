@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowDown,
   ArrowLeft,
+  ArrowRight,
   ArrowUp,
   CalendarClock,
   CheckCircle2,
@@ -350,7 +351,7 @@ export const AdminPage = () => {
   const [form, setForm] = useState(createEmptyForm);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null); // { type: 'success' | 'error', text: string }
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [editorStep, setEditorStep] = useState('basics'); // 'basics' | 'sections' | 'faq' | 'seo'
   const [openExtras, setOpenExtras] = useState({});
   const [uploadingCover, setUploadingCover] = useState(false);
   const [showAiPaste, setShowAiPaste] = useState(false);
@@ -804,6 +805,7 @@ export const AdminPage = () => {
     setEditingId(null);
     setSlugTouched(false);
     setForm(createEmptyForm());
+    setEditorStep('basics');
     setActiveTab('history');
   };
 
@@ -811,6 +813,7 @@ export const AdminPage = () => {
     setEditingId(blog._id);
     setSlugTouched(true);
     setForm(blogToForm(blog));
+    setEditorStep('basics');
     setActiveTab('editor');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -819,6 +822,7 @@ export const AdminPage = () => {
     setEditingId(null);
     setSlugTouched(false);
     setForm(createEmptyForm());
+    setEditorStep('basics');
   };
 
   const handleDelete = async (id) => {
@@ -1349,110 +1353,199 @@ export const AdminPage = () => {
           <AdminActivityTab blogs={blogs} showNotice={showNotice} />
         )}
 
-        {/* BLOG EDITOR (Opened from Blogs → + Add Blog / Edit) */}
+        {/* BLOG STUDIO EDITOR (Opened from Blogs → + Add Blog / Edit) */}
         {activeTab === 'editor' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('history')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                Back to All Blogs
-              </button>
-            </div>
-          <div className="grid lg:grid-cols-12 gap-6 items-start min-w-0">
-            {/* Left: Structured Blog Upload Form */}
-            <div className="lg:col-span-8 space-y-6 min-w-0">
-              {editingId && (
-                <div className="rounded-2xl bg-cyan-500/10 border border-cyan-400/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200">
-                  <span>Editing existing blog — saving will update the live page.</span>
+            {/* Unified Slim Top Studio Bar */}
+            <div className="glass-card rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 border border-white/10 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('history')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  All Blogs
+                </button>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono ${
+                    editingId
+                      ? 'bg-cyan-500/15 border border-cyan-400/35 text-cyan-300'
+                      : 'bg-amber-500/15 border border-amber-400/30 text-amber-300'
+                  }`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${editingId ? 'bg-cyan-400' : 'bg-amber-400'}`} />
+                  {editingId ? 'Editing Live Post' : 'New Draft'}
+                </span>
+                {editingId && (
                   <button
                     type="button"
                     onClick={resetEditor}
-                    className="underline hover:text-white cursor-pointer"
+                    className="text-[11px] font-mono text-slate-400 hover:text-cyan-300 underline cursor-pointer"
                   >
-                    + Switch to New Blog
+                    + Switch to New
                   </button>
-                </div>
-              )}
-
-              {/* Header Strip */}
-              <div className="glass-card rounded-2xl p-4 sm:p-5 border border-cyan-500/20 bg-cyan-500/[0.03] space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <div className="text-xs font-mono uppercase tracking-wider text-cyan-400">
-                      {editingId ? 'Edit Blog Post' : 'Create New Blog Post'}
-                    </div>
-                    <p className="text-xs text-slate-400">
-                      Fill in your content below or paste directly from ChatGPT, Gemini, Claude, or HTML.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowAiPaste((v) => !v)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-300 cursor-pointer"
-                    >
-                      <Wand2 className="w-3.5 h-3.5" />
-                      Smart Paste (AI / HTML)
-                    </button>
-                    {!editingId && (
-                      <button
-                        type="button"
-                        onClick={loadSampleExample}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-slate-200 cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                        Fill Example
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {showAiPaste && (
-                  <div className="rounded-2xl bg-[#05070B]/80 border border-cyan-400/30 p-4 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-mono text-cyan-300">
-                        Paste raw content from ChatGPT / Gemini / Claude / HTML (all tags will be cleaned automatically)
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowAiPaste(false)}
-                        className="text-slate-400 hover:text-white cursor-pointer"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <textarea
-                      rows={8}
-                      value={rawAiText}
-                      onChange={(e) => setRawAiText(e.target.value)}
-                      placeholder="Paste your Markdown (# Title, ## Heading, **bold**, | tables |) or HTML (<h1>, <p>, <ul>, <li>, <a href='...'>) blog here..."
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-xs font-mono text-slate-200 placeholder:text-slate-500 outline-none"
-                    />
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setRawAiText('')}
-                        className="px-3.5 py-2 rounded-full bg-white/[0.04] border border-white/10 text-xs text-slate-300 hover:text-white cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSmartPaste}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
-                      >
-                        <Wand2 className="w-3.5 h-3.5" />
-                        Clean Tags &amp; Auto-Fill Blog
-                      </button>
-                    </div>
-                  </div>
                 )}
+                <span className="hidden md:inline-flex items-center text-[11px] font-mono text-slate-400 pl-1">
+                  {form.readTime || previewBlog.readTime} • {form.sections.length} {form.sections.length === 1 ? 'section' : 'sections'}
+                </span>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAiPaste((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                    showAiPaste
+                      ? 'bg-cyan-500 text-white border-cyan-400'
+                      : 'bg-cyan-500/15 border-cyan-400/40 hover:bg-cyan-500/25 text-cyan-300'
+                  }`}
+                >
+                  <Wand2 className="w-3.5 h-3.5" />
+                  Smart Paste (AI)
+                </button>
+                {!editingId && (
+                  <button
+                    type="button"
+                    onClick={loadSampleExample}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                    Fill Example
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('preview')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="hidden sm:inline">Preview</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSave('published')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer shadow-md shadow-cyan-500/20"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {saving ? 'Saving...' : editingId ? 'Update' : 'Publish'}
+                </button>
+              </div>
+            </div>
+
+            {showAiPaste && (
+              <div className="glass-card rounded-2xl bg-[#05070B]/90 border border-cyan-400/35 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono text-cyan-300">
+                    Paste raw content from ChatGPT / Gemini / Claude / HTML (auto-fills all 4 tabs cleanly)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowAiPaste(false)}
+                    className="text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <textarea
+                  rows={7}
+                  value={rawAiText}
+                  onChange={(e) => setRawAiText(e.target.value)}
+                  placeholder="Paste your Markdown (# Title, ## Heading, **bold**, | tables |) or HTML (<h1>, <p>, <ul>, <li>, <a href='...'>) blog here..."
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-xs font-mono text-slate-200 placeholder:text-slate-500 outline-none"
+                />
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRawAiText('')}
+                    className="px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-slate-300 hover:text-white cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSmartPaste}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    <Wand2 className="w-3.5 h-3.5" />
+                    Clean Tags &amp; Auto-Fill Blog
+                  </button>
+                </div>
+              </div>
+            )}
+
+          <div className="grid lg:grid-cols-12 gap-5 items-start min-w-0">
+            {/* Left: 4-Step Distraction-Free Blog Studio */}
+            <div className="lg:col-span-8 space-y-4 min-w-0">
+              {/* 4-Tab Studio Switcher */}
+              <div className="glass-card rounded-2xl p-1.5 border border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                {[
+                  {
+                    id: 'basics',
+                    num: '1',
+                    label: 'Basics & Cover',
+                    badge: form.title.trim() && form.excerpt.trim() ? 'Ready' : 'Required',
+                    ready: Boolean(form.title.trim() && form.excerpt.trim()),
+                  },
+                  {
+                    id: 'sections',
+                    num: '2',
+                    label: 'Sections',
+                    badge: `${form.sections.filter((s) => s.heading?.trim() || s.body?.trim()).length}/${form.sections.length}`,
+                    ready: form.sections.some((s) => s.heading?.trim() || s.body?.trim()),
+                  },
+                  {
+                    id: 'faq',
+                    num: '3',
+                    label: 'FAQs & Summary',
+                    badge: `${form.faqs.filter((f) => f.q?.trim() || f.a?.trim()).length} FAQs`,
+                    ready: Boolean(form.conclusion?.trim() || form.faqs.some((f) => f.q?.trim())),
+                  },
+                  {
+                    id: 'seo',
+                    num: '4',
+                    label: 'Links & SEO',
+                    badge: `${(form.internalLinks || []).length} links`,
+                    ready: Boolean((form.internalLinks || []).length > 0 || form.tags?.trim()),
+                  },
+                ].map((step) => {
+                  const active = editorStep === step.id;
+                  return (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => setEditorStep(step.id)}
+                      className={`px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer border ${
+                        active
+                          ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/15 border-cyan-400/50 text-white shadow-sm'
+                          : 'bg-transparent border-transparent hover:bg-white/[0.04] text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className={`text-[10px] font-mono ${active ? 'text-cyan-300' : 'text-slate-500'}`}>
+                          STEP {step.num}
+                        </span>
+                        <span
+                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
+                            step.ready
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : active
+                              ? 'bg-cyan-500/15 text-cyan-300'
+                              : 'bg-white/[0.05] text-slate-400'
+                          }`}
+                        >
+                          {step.badge}
+                        </span>
+                      </div>
+                      <div className="text-xs font-semibold mt-0.5 truncate">{step.label}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+            {editorStep === 'basics' && (
+              <div className="space-y-4">
             {/* ARTICLE HEADER (Matches /blog/:slug exact layout) */}
             <div className="glass-card rounded-3xl p-5 sm:p-8 border border-white/10 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5 text-xs font-mono">
@@ -1725,6 +1818,24 @@ export const AdminPage = () => {
               />
             </div>
 
+            <div className="flex items-center justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditorStep('sections');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
+              >
+                Next: Content &amp; Sections
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+              </div>
+            )}
+
+            {editorStep === 'sections' && (
+              <div className="space-y-5">
             {/* KEY TAKEAWAYS BOX (Exact cyan template box) */}
             <div className="glass-card rounded-2xl p-4 sm:p-7 border border-cyan-500/25 bg-cyan-500/[0.03] space-y-3">
               <div className="flex items-center justify-between">
@@ -2085,6 +2196,35 @@ export const AdminPage = () => {
                 })}
               </div>
 
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorStep('basics');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/25 text-xs font-medium text-slate-300 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back: Basics &amp; Cover
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorStep('faq');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
+                >
+                  Next: FAQs &amp; Summary
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              </div>
+            )}
+
+            {editorStep === 'faq' && (
+              <div className="space-y-5">
               {/* FAQ ACCORDION BUILDER */}
               <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
                 <div className="flex items-center justify-between">
@@ -2174,6 +2314,35 @@ export const AdminPage = () => {
                 />
               </div>
 
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorStep('sections');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/25 text-xs font-medium text-slate-300 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back: Sections
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorStep('seo');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
+                >
+                  Next: Links &amp; SEO
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              </div>
+            )}
+
+            {editorStep === 'seo' && (
+              <div className="space-y-5">
               {/* INTERNAL LINKS & RELATED READING */}
               <div className="glass-card rounded-3xl p-4 sm:p-7 border border-cyan-500/20 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2342,104 +2511,114 @@ export const AdminPage = () => {
                 )}
               </div>
 
-              {/* Tags & Optional Settings */}
-              <div className="glass-card rounded-3xl border border-white/10 overflow-hidden">
+              {/* Tags, Custom URL & CTA Box */}
+              <div className="glass-card rounded-3xl p-5 sm:p-7 border border-white/10 space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <SlidersHorizontal className="w-4 h-4 text-cyan-400" />
+                  <div>
+                    <div className="text-sm font-display font-bold text-white">
+                      Tags, Custom URL &amp; CTA Box
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Configure URL slug, tags, read time override &amp; article bottom call-to-action.
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">URL Slug</label>
+                    <input
+                      type="text"
+                      value={form.slug}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }));
+                      }}
+                      placeholder="auto-generated-from-title"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs font-mono text-cyan-300 placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Tags (comma-separated)</label>
+                    <input
+                      type="text"
+                      value={form.tags}
+                      onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
+                      placeholder="AI Agents, n8n, Growth"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Read Time</label>
+                    <input
+                      type="text"
+                      value={form.readTime}
+                      onChange={(e) => setForm((prev) => ({ ...prev, readTime: e.target.value }))}
+                      placeholder="Auto calculated"
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <input
+                    type="text"
+                    value={form.ctaHeading}
+                    onChange={(e) => setForm((prev) => ({ ...prev, ctaHeading: e.target.value }))}
+                    placeholder="Custom CTA Heading (optional)"
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={form.ctaText}
+                    onChange={(e) => setForm((prev) => ({ ...prev, ctaText: e.target.value }))}
+                    placeholder="Custom CTA Subtext (optional)"
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowAdvanced((v) => !v)}
-                  className="w-full p-5 sm:px-7 flex items-center justify-between text-left cursor-pointer hover:bg-white/[0.02] transition-colors"
+                  onClick={() => {
+                    setEditorStep('faq');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/25 text-xs font-medium text-slate-300 cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <SlidersHorizontal className="w-4 h-4 text-cyan-400" />
-                    <div>
-                      <div className="text-sm font-display font-bold text-white">
-                        Tags, Custom URL &amp; CTA Box (Optional)
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        Tags, URL slug, read time &amp; bottom CTA — auto-filled by default, edit only if needed.
-                      </div>
-                    </div>
-                  </div>
-                  {showAdvanced ? (
-                    <ChevronUp className="w-4 h-4 text-slate-400" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400" />
-                  )}
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back: FAQs &amp; Summary
                 </button>
-
-                {showAdvanced && (
-                  <div className="px-6 sm:px-7 pb-7 pt-3 border-t border-white/10 space-y-4">
-                    <div className="grid sm:grid-cols-3 gap-4">
-                      <div className="space-y-1.5">
-                        <label className="text-xs text-slate-300">URL Slug</label>
-                        <input
-                          type="text"
-                          value={form.slug}
-                          onChange={(e) => {
-                            setSlugTouched(true);
-                            setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }));
-                          }}
-                          placeholder="auto-generated-from-title"
-                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs font-mono text-cyan-300 placeholder:text-slate-500 outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-xs text-slate-300">Tags (comma-separated)</label>
-                        <input
-                          type="text"
-                          value={form.tags}
-                          onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
-                          placeholder="AI Agents, n8n, Growth"
-                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-xs text-slate-300">Read Time</label>
-                        <input
-                          type="text"
-                          value={form.readTime}
-                          onChange={(e) => setForm((prev) => ({ ...prev, readTime: e.target.value }))}
-                          placeholder="Auto calculated"
-                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      <input
-                        type="text"
-                        value={form.ctaHeading}
-                        onChange={(e) => setForm((prev) => ({ ...prev, ctaHeading: e.target.value }))}
-                        placeholder="Custom CTA Heading (optional)"
-                        className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                      />
-                      <input
-                        type="text"
-                        value={form.ctaText}
-                        onChange={(e) => setForm((prev) => ({ ...prev, ctaText: e.target.value }))}
-                        placeholder="Custom CTA Subtext (optional)"
-                        className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                      />
-                    </div>
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('preview')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  Full Page Preview
+                </button>
               </div>
+              </div>
+            )}
             </div>
 
-            {/* Right: Sticky Card Preview + Full Page Preview + Publish */}
-            <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24 min-w-0">
-              <div className="glass-card rounded-3xl p-4 sm:p-6 border border-cyan-500/25 space-y-5">
+            {/* Right: Compact Sticky Card Preview + Readiness + Publish */}
+            <aside className="lg:col-span-4 lg:sticky lg:top-20 min-w-0">
+              <div className="glass-card rounded-3xl p-4 sm:p-5 border border-cyan-500/25 space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+                  <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-400">
                     Card Preview
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400">
+                  <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     Live Sync
                   </span>
                 </div>
 
                 <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#070B14]">
-                  <div className="aspect-[16/10] w-full overflow-hidden">
+                  <div className="aspect-[16/9] w-full overflow-hidden">
                     <BlogCover
                       src={form.coverImage}
                       alt={form.title}
@@ -2447,83 +2626,109 @@ export const AdminPage = () => {
                       priority
                     />
                   </div>
-                  <div className="p-4 space-y-2">
+                  <div className="p-3.5 space-y-1.5">
                     <div className="flex items-center justify-between text-[10px] font-mono">
-                      <span className="text-cyan-400">{form.category}</span>
-                      <span className="text-slate-400">
+                      <span className="text-cyan-400 truncate max-w-[65%]">{form.category}</span>
+                      <span className="text-slate-400 shrink-0">
                         {form.readTime || previewBlog.readTime}
                       </span>
                     </div>
-                    <h3 className="font-display text-base font-bold text-white leading-snug line-clamp-2">
+                    <h3 className="font-display text-sm font-bold text-white leading-snug line-clamp-2">
                       {form.title || 'Your blog headline will appear here'}
                     </h3>
-                    <p className="text-xs text-slate-400 line-clamp-2">
+                    <p className="text-[11px] text-slate-400 line-clamp-2">
                       {form.excerpt || 'Your short summary fills right here on the blog card.'}
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-2.5 pt-1">
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => handleSave('published')}
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-sm font-semibold hover:opacity-95 disabled:opacity-60 cursor-pointer"
-                  >
-                    {saving
-                      ? 'Saving...'
-                      : editingId
-                      ? 'Update & Publish'
-                      : 'Publish Blog Live'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => handleSave('draft')}
-                    className="w-full py-2.5 rounded-xl bg-white/[0.05] border border-white/15 hover:border-amber-400/50 text-sm font-medium text-slate-200 cursor-pointer"
-                  >
-                    Save as Draft
-                  </button>
-
-                  {/* Schedule Publish */}
-                  <div className="rounded-xl bg-[#05070B]/70 border border-purple-500/25 p-3 space-y-2">
-                    <div className="flex items-center gap-1.5 text-[11px] font-mono text-purple-300">
-                      <CalendarClock className="w-3.5 h-3.5" />
-                      Schedule Publish (Auto-Live)
+                {/* Publish Readiness Checklist */}
+                <div className="grid grid-cols-4 gap-1.5 text-[10px] font-mono">
+                  {[
+                    { label: 'Title', ok: Boolean(form.title.trim()) },
+                    { label: 'Summary', ok: Boolean(form.excerpt.trim()) },
+                    { label: 'Cover', ok: Boolean(form.coverImage.trim()) },
+                    { label: 'Body', ok: form.sections.some((s) => s.heading?.trim() || s.body?.trim()) },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className={`px-2 py-1 rounded-lg border text-center truncate ${
+                        item.ok
+                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                          : 'bg-white/[0.03] border-white/10 text-slate-400'
+                      }`}
+                    >
+                      {item.ok ? '✓ ' : '• '}
+                      {item.label}
                     </div>
-                    <input
-                      type="datetime-local"
-                      value={form.scheduledFor || ''}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, scheduledFor: e.target.value }))
-                      }
-                      className="w-full bg-[#070B14] border border-white/15 focus:border-purple-400 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
-                    />
+                  ))}
+                </div>
+
+                <div className="space-y-2 pt-0.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2">
                     <button
                       type="button"
                       disabled={saving}
-                      onClick={() => handleSave('scheduled')}
-                      className="w-full py-2 rounded-lg bg-purple-500/20 border border-purple-400/40 hover:bg-purple-500/30 text-xs font-semibold text-purple-200 cursor-pointer"
+                      onClick={() => handleSave('published')}
+                      className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs sm:text-sm font-semibold hover:opacity-95 disabled:opacity-60 cursor-pointer"
                     >
-                      Schedule Blog
+                      {saving
+                        ? 'Saving...'
+                        : editingId
+                        ? 'Update Live'
+                        : 'Publish Live'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => handleSave('draft')}
+                      className="w-full py-2.5 px-3 rounded-xl bg-white/[0.05] border border-white/15 hover:border-amber-400/50 text-xs sm:text-sm font-medium text-slate-200 cursor-pointer"
+                    >
+                      Save Draft
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('preview')}
-                    className="w-full py-2.5 rounded-xl bg-transparent border border-cyan-500/30 text-xs font-mono text-cyan-300 hover:bg-cyan-500/10 cursor-pointer"
-                  >
-                    Full Page Preview →
-                  </button>
-                </div>
+                  {/* Compact Schedule Publish */}
+                  <div className="rounded-xl bg-[#05070B]/70 border border-purple-500/25 p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-purple-300">
+                      <span className="inline-flex items-center gap-1">
+                        <CalendarClock className="w-3 h-3" />
+                        Schedule Auto-Live
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="datetime-local"
+                        value={form.scheduledFor || ''}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, scheduledFor: e.target.value }))
+                        }
+                        className="flex-1 min-w-0 bg-[#070B14] border border-white/15 focus:border-purple-400 rounded-lg px-2 py-1.5 text-[11px] text-white outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleSave('scheduled')}
+                        className="px-2.5 py-1.5 rounded-lg bg-purple-500/20 border border-purple-400/40 hover:bg-purple-500/30 text-[11px] font-semibold text-purple-200 cursor-pointer shrink-0"
+                      >
+                        Set
+                      </button>
+                    </div>
+                  </div>
 
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Live URL:{' '}
-                  <span className="font-mono text-cyan-300 break-all">
-                    /blog/{previewBlog.slug}
-                  </span>
-                </p>
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('preview')}
+                      className="text-[11px] font-mono text-cyan-300 hover:underline cursor-pointer"
+                    >
+                      Full Page Preview →
+                    </button>
+                    <span className="text-[10px] font-mono text-slate-400 truncate max-w-[155px]" title={`/blog/${previewBlog.slug}`}>
+                      /blog/{previewBlog.slug}
+                    </span>
+                  </div>
+                </div>
               </div>
             </aside>
           </div>
