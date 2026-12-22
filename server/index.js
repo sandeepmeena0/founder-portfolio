@@ -884,9 +884,20 @@ app.post('/api/track', async (req, res) => {
 app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
   const range = String(req.query.range || '30d');
   const pageFilter = String(req.query.page || '').trim();
+  const since =
+    range === '30m'
+      ? new Date(Date.now() - 30 * 60 * 1000)
+      : range === '24h'
+      ? new Date(Date.now() - 24 * 60 * 60 * 1000)
+      : range === '7d'
+      ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+      : range === '90d'
+      ? new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
+      : range === 'all'
+      ? new Date(0)
+      : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const days =
-    range === '24h' ? 1 : range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    range === '30m' ? 1 : range === '24h' ? 1 : range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
 
   try {
     let events = [];
@@ -923,6 +934,10 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
         .filter((e) => new Date(e.createdAt || 0) >= fiveMinsAgo)
         .map((e) => e.sessionId || e._id)
     ).size;
+    const thirtyMinsAgo = new Date(Date.now() - 30 * 60 * 1000);
+    const eventsLast30m = events.filter((e) => new Date(e.createdAt || 0) >= thirtyMinsAgo);
+    const viewsLast30Min = eventsLast30m.length;
+    const visitorsLast30Min = new Set(eventsLast30m.map((e) => e.sessionId || e._id)).size;
 
     // Daily trend
     const dailyMap = new Map();
@@ -1079,6 +1094,8 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
         totalLeads,
         conversionRate,
         onlineNow,
+        viewsLast30Min,
+        visitorsLast30Min,
         topPage: pageBreakdown[0]?.path || '/',
         topCountry: countryBreakdown[0]?.country || 'Unknown',
       },

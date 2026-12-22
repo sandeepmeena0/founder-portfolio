@@ -342,6 +342,9 @@ export const AdminAnalyticsTab = () => {
   const [range, setRange] = useState('30d');
   const [selectedPage, setSelectedPage] = useState('');
   const [visitMode, setVisitMode] = useState('all'); // 'all' | 'exact' | 'returning'
+  const [deviceFilter, setDeviceFilter] = useState('all');
+  const [locationFilter, setLocationFilter] = useState('all');
+  const [visitorSearch, setVisitorSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
 
@@ -383,10 +386,32 @@ export const AdminAnalyticsTab = () => {
 
   return (
     <div className="space-y-6">
+      {/* Live Right Now & Last 30 Minutes Strip */}
+      <div className="glass-card rounded-2xl px-4 py-3 border border-emerald-500/25 bg-emerald-500/[0.04] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+          <span className="inline-flex items-center gap-2 font-semibold text-emerald-300">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            {kpis.onlineNow || 0} active right now
+          </span>
+          <span className="text-slate-300 font-mono">
+            <strong className="text-white">{kpis.visitorsLast30Min || 0}</strong> visitors •{' '}
+            <strong className="text-cyan-300">{kpis.viewsLast30Min || 0}</strong> views in the last 30 minutes
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setRange('30m')}
+          className="text-xs font-mono text-cyan-300 hover:text-white underline cursor-pointer shrink-0"
+        >
+          View last 30m activity →
+        </button>
+      </div>
+
       {/* Toolbar */}
       <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-white/10 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {[
+            { id: '30m', label: '30 mins' },
             { id: '24h', label: '24 hours' },
             { id: '7d', label: '7 days' },
             { id: '30d', label: '30 days' },
@@ -763,9 +788,38 @@ export const AdminAnalyticsTab = () => {
               ))}
             </div>
           </div>
-          <span className="text-xs font-mono text-slate-400">
-            {(data?.recentVisitors || []).length} events
-          </span>
+
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select
+              value={locationFilter}
+              onChange={(e) => setLocationFilter(e.target.value)}
+              className="px-3 py-1.5 rounded-xl bg-[#05070B] border border-white/10 text-xs text-slate-200 outline-none cursor-pointer"
+            >
+              <option value="all">All locations</option>
+              {(data?.countryBreakdown || []).map((c) => (
+                <option key={c.country} value={c.country}>
+                  {c.country} ({c.views})
+                </option>
+              ))}
+            </select>
+            <select
+              value={deviceFilter}
+              onChange={(e) => setDeviceFilter(e.target.value)}
+              className="px-3 py-1.5 rounded-xl bg-[#05070B] border border-white/10 text-xs text-slate-200 outline-none cursor-pointer"
+            >
+              <option value="all">All devices</option>
+              <option value="Desktop">Desktop</option>
+              <option value="Mobile">Mobile</option>
+              <option value="Tablet">Tablet</option>
+            </select>
+            <input
+              type="text"
+              value={visitorSearch}
+              onChange={(e) => setVisitorSearch(e.target.value)}
+              placeholder="Search IP, city, ISP or page..."
+              className="flex-1 min-w-0 sm:w-48 bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-slate-500 outline-none"
+            />
+          </div>
         </div>
 
         {(data?.recentVisitors || []).length === 0 ? (
@@ -774,7 +828,27 @@ export const AdminAnalyticsTab = () => {
           <>
             {/* Mobile Card View */}
             <div className="md:hidden space-y-2.5">
-              {data.recentVisitors.map((ev) => (
+              {(data?.recentVisitors || [])
+                .filter((ev) => {
+                  if (locationFilter !== 'all' && (ev.country || 'Unknown') !== locationFilter) return false;
+                  if (deviceFilter !== 'all' && (ev.deviceType || 'Desktop') !== deviceFilter) return false;
+                  if (visitorSearch.trim()) {
+                    const q = visitorSearch.toLowerCase();
+                    const hay = [ev.ip, ev.city, ev.region, ev.country, ev.isp, ev.path]
+                      .join(' ')
+                      .toLowerCase();
+                    if (!hay.includes(q)) return false;
+                  }
+                  if (visitMode === 'exact') return Boolean(ev.city && ev.country !== 'Localhost');
+                  if (visitMode === 'returning') {
+                    const matches = (data?.recentVisitors || []).filter(
+                      (x) => (ev.ip && x.ip === ev.ip) || (ev.sessionId && x.sessionId === ev.sessionId)
+                    );
+                    return matches.length > 1;
+                  }
+                  return true;
+                })
+                .map((ev) => (
                 <div
                   key={ev._id}
                   className="rounded-2xl bg-[#05070B]/60 border border-white/10 p-3.5 space-y-1.5 text-xs"
@@ -820,6 +894,15 @@ export const AdminAnalyticsTab = () => {
               <tbody className="divide-y divide-white/5 text-xs">
                 {(data?.recentVisitors || [])
                   .filter((ev) => {
+                    if (locationFilter !== 'all' && (ev.country || 'Unknown') !== locationFilter) return false;
+                    if (deviceFilter !== 'all' && (ev.deviceType || 'Desktop') !== deviceFilter) return false;
+                    if (visitorSearch.trim()) {
+                      const q = visitorSearch.toLowerCase();
+                      const hay = [ev.ip, ev.city, ev.region, ev.country, ev.isp, ev.path]
+                        .join(' ')
+                        .toLowerCase();
+                      if (!hay.includes(q)) return false;
+                    }
                     if (visitMode === 'exact') return Boolean(ev.city && ev.country !== 'Localhost');
                     if (visitMode === 'returning') {
                       const matches = (data?.recentVisitors || []).filter(

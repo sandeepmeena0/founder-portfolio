@@ -217,9 +217,20 @@ export const fetchAdminAnalytics = async (range = '30d', page = '') => {
   }
 
   // Local fallback aggregation
+  const since =
+    range === '30m'
+      ? new Date(Date.now() - 30 * 60 * 1000)
+      : range === '24h'
+      ? new Date(Date.now() - 24 * 60 * 60 * 1000)
+      : range === '7d'
+      ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+      : range === '90d'
+      ? new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
+      : range === 'all'
+      ? new Date(0)
+      : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const days =
-    range === '24h' ? 1 : range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    range === '30m' ? 1 : range === '24h' ? 1 : range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
   const events = readLocalList(LOCAL_VISITORS_KEY).filter(
     (e) => range === 'all' || new Date(e.createdAt || 0) >= since
   );
@@ -296,6 +307,13 @@ export const fetchAdminAnalytics = async (range = '30d', page = '') => {
     deviceCounts[e.deviceType || 'Desktop'] = (deviceCounts[e.deviceType || 'Desktop'] || 0) + 1;
   });
 
+  const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
+  const onlineNow = new Set(
+    events.filter((e) => new Date(e.createdAt || 0) >= fiveMinsAgo).map((e) => e.sessionId || e._id)
+  ).size;
+  const thirtyMinsAgo = new Date(Date.now() - 30 * 60 * 1000);
+  const eventsLast30m = events.filter((e) => new Date(e.createdAt || 0) >= thirtyMinsAgo);
+
   return {
     kpis: {
       totalViews,
@@ -303,6 +321,9 @@ export const fetchAdminAnalytics = async (range = '30d', page = '') => {
       avgTimeSec,
       totalLeads,
       conversionRate,
+      onlineNow,
+      viewsLast30Min: eventsLast30m.length,
+      visitorsLast30Min: new Set(eventsLast30m.map((e) => e.sessionId || e._id)).size,
       topPage: pageBreakdown[0]?.path || '/',
       topCountry: 'Local',
     },
