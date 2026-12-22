@@ -710,15 +710,37 @@ const ensurePrimaryAdminMongo = async () => {
 };
 
 let dbConnected = false;
-mongoose
-  .connect(MONGO_URI, { serverSelectionTimeoutMS: 3000 })
-  .then(() => {
-    dbConnected = true;
-    console.log('MongoDB connected:', MONGO_URI);
-  })
-  .catch(() => {
-    console.log('MongoDB not running locally — using in-memory fallback for demo.');
-  });
+mongoose.set('bufferCommands', false);
+
+const syncDbState = () => {
+  dbConnected = mongoose.connection.readyState === 1;
+};
+
+mongoose.connection.on('connected', syncDbState);
+mongoose.connection.on('reconnected', syncDbState);
+mongoose.connection.on('disconnected', syncDbState);
+mongoose.connection.on('error', syncDbState);
+
+const connectMongo = async () => {
+  try {
+    await mongoose.connect(MONGO_URI, {
+      serverSelectionTimeoutMS: 4000,
+      socketTimeoutMS: 15000,
+    });
+    syncDbState();
+    console.log('MongoDB connected');
+  } catch {
+    syncDbState();
+    console.log('MongoDB not running locally — using local JSON fallback & retrying automatically.');
+  }
+};
+
+connectMongo();
+setInterval(() => {
+  if (mongoose.connection.readyState === 0) {
+    connectMongo().catch(() => {});
+  }
+}, 20000);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', stack: 'MERN', dbConnected });

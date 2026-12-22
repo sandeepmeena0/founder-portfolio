@@ -96,12 +96,29 @@ export const trackPageView = async ({ path, pageTitle = '', language = 'en', the
     });
     if (res.ok) {
       const data = await res.json();
-      return { serverId: data.eventId || null, localId: null };
+      if (data?.eventId) {
+        return { serverId: data.eventId, localId: null };
+      }
     }
   } catch {
-    // ignore network errors
+    // fallback to local visitor storage below
   }
-  return { serverId: null, localId: null };
+
+  const localId = `lv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const localEvent = {
+    _id: localId,
+    ...body,
+    country: 'Local Browser',
+    city: '',
+    region: '',
+    deviceType: meta.deviceType,
+    browser: meta.browser,
+    durationMs: 0,
+    createdAt: new Date().toISOString(),
+  };
+  const existing = readLocalList(LOCAL_VISITORS_KEY);
+  writeLocalList(LOCAL_VISITORS_KEY, [localEvent, ...existing].slice(0, 1000));
+  return { serverId: null, localId };
 };
 
 export const trackPageDuration = (ids, durationMs) => {
@@ -195,29 +212,8 @@ export const fetchAdminAnalytics = async (range = '30d', page = '') => {
       });
       if (res.ok) return await res.json();
     } catch {
-      // return empty real structure instead of fake data
+      // fall through to local browser analytics fallback
     }
-    return {
-      kpis: {
-        totalViews: 0,
-        uniqueVisitors: 0,
-        avgTimeSec: 0,
-        totalLeads: 0,
-        conversionRate: 0,
-        onlineNow: 0,
-        viewsLast30Min: 0,
-        visitorsLast30Min: 0,
-        topPage: '/',
-        topCountry: '—',
-      },
-      dailyTrend: [],
-      pageBreakdown: [],
-      countryBreakdown: [],
-      deviceBreakdown: [],
-      sourceBreakdown: [],
-      mapPoints: [],
-      recentVisitors: [],
-    };
   }
 
   // Local fallback aggregation
@@ -338,9 +334,10 @@ export const fetchAdminAnalytics = async (range = '30d', page = '') => {
       leads: d.leads,
     })),
     pageBreakdown,
-    countryBreakdown: totalViews ? [{ country: 'Local', views: totalViews, uniqueVisitors }] : [],
+    countryBreakdown: totalViews ? [{ country: 'Local Browser', views: totalViews, uniqueVisitors }] : [],
     deviceBreakdown: Object.entries(deviceCounts).map(([device, count]) => ({ device, count })),
     sourceBreakdown: totalViews ? [{ source: 'Direct', count: totalViews }] : [],
+    mapPoints: [],
     recentVisitors: (page ? events.filter((e) => e.path === page) : events).slice(0, 60),
   };
 };
