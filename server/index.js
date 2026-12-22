@@ -242,6 +242,10 @@ const visitorEventSchema = new mongoose.Schema(
     country: { type: String, default: 'Unknown' },
     region: { type: String, default: '' },
     city: { type: String, default: '' },
+    ip: { type: String, default: '' },
+    isp: { type: String, default: '' },
+    lat: { type: Number, default: null },
+    lon: { type: Number, default: null },
     deviceType: { type: String, default: 'Desktop' },
     browser: { type: String, default: 'Other' },
     os: { type: String, default: 'Other' },
@@ -268,7 +272,10 @@ const leadSubmissionSchema = new mongoose.Schema(
     targetUrl: { type: String, default: '' },
     payload: { type: mongoose.Schema.Types.Mixed, default: {} },
     country: { type: String, default: 'Unknown' },
+    region: { type: String, default: '' },
     city: { type: String, default: '' },
+    ip: { type: String, default: '' },
+    isp: { type: String, default: '' },
     deviceType: { type: String, default: 'Desktop' },
     browser: { type: String, default: 'Other' },
     referrer: { type: String, default: 'Direct' },
@@ -405,7 +412,82 @@ const writeLocalJson = (filePath, rows) => {
   }
 };
 
-const extractVisitorMeta = (req, body = {}) => {
+const ipGeoCache = new Map();
+const regionDisplay =
+  typeof Intl !== 'undefined' && Intl.DisplayNames
+    ? new Intl.DisplayNames(['en'], { type: 'region' })
+    : null;
+
+const codeToCountryName = (code = '') => {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!clean) return '';
+  if (clean.length === 2 && regionDisplay) {
+    try {
+      return regionDisplay.of(clean) || clean;
+    } catch {
+      return clean;
+    }
+  }
+  return code;
+};
+
+const extractClientIp = (req) => {
+  const xff = String(req.headers['x-forwarded-for'] || '');
+  const first = xff.split(',')[0]?.trim();
+  const raw =
+    first ||
+    String(req.headers['cf-connecting-ip'] || '') ||
+    String(req.headers['x-real-ip'] || '') ||
+    String(req.socket?.remoteAddress || '');
+  return raw.replace(/^::ffff:/i, '').trim();
+};
+
+const isPrivateIp = (ip = '') =>
+  !ip ||
+  ip === '127.0.0.1' ||
+  ip === '::1' ||
+  ip.startsWith('10.') ||
+  ip.startsWith('192.168.') ||
+  /^172\.(1[6-9]|2\d|3[01])\./.test(ip);
+
+const resolveIpGeo = async (ip) => {
+  if (isPrivateIp(ip)) return null;
+  if (ipGeoCache.has(ip)) return ipGeoCache.get(ip);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1600);
+  try {
+    const r = await fetch(
+      `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,regionName,city,lat,lon,isp`,
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+    if (r.ok) {
+      const d = await r.json();
+      if (d?.status === 'success') {
+        const result = {
+          country: d.country || '',
+          region: d.regionName || '',
+          city: d.city || '',
+          lat: typeof d.lat === 'number' ? d.lat : null,
+          lon: typeof d.lon === 'number' ? d.lon : null,
+          isp: d.isp || '',
+        };
+        ipGeoCache.set(ip, result);
+        if (ipGeoCache.size > 1000) {
+          const oldest = ipGeoCache.keys().next().value;
+          ipGeoCache.delete(oldest);
+        }
+        return result;
+      }
+    }
+  } catch {
+    clearTimeout(timer);
+  }
+  return null;
+};
+
+const extractVisitorMeta = async (req, body = {}) => {
   const ua = String(req.headers['user-agent'] || body.userAgent || '');
   const isTablet = /ipad|tablet|playbook|silk/i.test(ua);
   const isMobile = !isTablet && /mobi|android|iphone|ipod|blackberry|opera mini/i.test(ua);
@@ -440,12 +522,29 @@ const extractVisitorMeta = (req, body = {}) => {
       return String(val || '').trim();
     }
   };
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '');
-  const isLocal = ip.includes('127.0.0.1') || ip.includes('::1');
+  const ip = extractClientIp(req);
+  const isLocal = isPrivateIp(ip);
 
-  const country = decodeHeader(rawCountry) || (isLocal ? 'Localhost' : 'Unknown');
-  const city = decodeHeader(rawCity);
-  const region = decodeHeader(rawRegion);
+  let country = codeToCountryName(decodeHeader(rawCountry));
+  let city = decodeHeader(rawCity);
+  let region = decodeHeader(rawRegion);
+  let lat = req.headers['x-vercel-ip-latitude'] ? Number(req.headers['x-vercel-ip-latitude']) : null;
+  let lon = req.headers['x-vercel-ip-longitude'] ? Number(req.headers['x-vercel-ip-longitude']) : null;
+  let isp = '';
+
+  if (!isLocal && (!country || !city || lat === null || lon === null)) {
+    const geo = await resolveIpGeo(ip);
+    if (geo) {
+      if (!country && geo.country) country = geo.country;
+      if (!region && geo.region) region = geo.region;
+      if (!city && geo.city) city = geo.city;
+      if (lat === null && geo.lat !== null) lat = geo.lat;
+      if (lon === null && geo.lon !== null) lon = geo.lon;
+      if (geo.isp) isp = geo.isp;
+    }
+  }
+
+  if (!country) country = isLocal ? 'Localhost' : 'Unknown';
 
   let referrer = String(body.referrer || req.headers.referer || 'Direct').trim();
   if (!referrer || referrer === 'Direct') {
@@ -459,7 +558,7 @@ const extractVisitorMeta = (req, body = {}) => {
     }
   }
 
-  return { deviceType, browser, os, country, region, city, referrer };
+  return { deviceType, browser, os, country, region, city, ip, isp, lat, lon, referrer };
 };
 
 const publishDueScheduledBlogs = async () => {
@@ -682,7 +781,7 @@ app.post('/api/contact', async (req, res) => {
   if (!name || !email || !message) {
     return res.status(400).json({ error: 'All fields are required.' });
   }
-  const meta = extractVisitorMeta(req, req.body);
+  const meta = await extractVisitorMeta(req, req.body);
   const leadDoc = {
     formType: String(formType || 'Contact Call'),
     sourcePage: String(sourcePage || '/contact'),
@@ -690,7 +789,10 @@ app.post('/api/contact', async (req, res) => {
     email: String(email).trim(),
     payload: { message: String(message).trim() },
     country: meta.country,
+    region: meta.region,
     city: meta.city,
+    ip: meta.ip,
+    isp: meta.isp,
     deviceType: meta.deviceType,
     browser: meta.browser,
     referrer: meta.referrer,
@@ -740,7 +842,7 @@ app.post('/api/track', async (req, res) => {
     const pagePath = String(body.path || '/').slice(0, 200);
     if (pagePath.startsWith('/admin')) return res.json({ ok: true, skipped: true });
 
-    const meta = extractVisitorMeta(req, body);
+    const meta = await extractVisitorMeta(req, body);
     const event = {
       path: pagePath,
       pageTitle: String(body.pageTitle || '').slice(0, 160),
@@ -751,6 +853,10 @@ app.post('/api/track', async (req, res) => {
       country: meta.country,
       region: meta.region,
       city: meta.city,
+      ip: meta.ip,
+      isp: meta.isp,
+      lat: meta.lat,
+      lon: meta.lon,
       deviceType: meta.deviceType,
       browser: meta.browser,
       os: meta.os,
@@ -928,6 +1034,42 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       pageFilter ? events.filter((e) => e.path === pageFilter) : events
     ).slice(0, 60);
 
+    const mapPointMap = new Map();
+    for (const ev of events) {
+      if (typeof ev.lat === 'number' && typeof ev.lon === 'number') {
+        const key = `${ev.city || ''}|${ev.region || ''}|${ev.country || ''}`;
+        if (!mapPointMap.has(key)) {
+          mapPointMap.set(key, {
+            key,
+            city: ev.city || '',
+            region: ev.region || '',
+            country: ev.country || 'Unknown',
+            lat: ev.lat,
+            lon: ev.lon,
+            isp: ev.isp || '',
+            views: 0,
+            sessions: new Set(),
+          });
+        }
+        const mp = mapPointMap.get(key);
+        mp.views += 1;
+        mp.sessions.add(ev.sessionId || ev._id);
+      }
+    }
+    const mapPoints = Array.from(mapPointMap.values())
+      .map((m) => ({
+        key: m.key,
+        city: m.city,
+        region: m.region,
+        country: m.country,
+        lat: m.lat,
+        lon: m.lon,
+        isp: m.isp,
+        views: m.views,
+        uniqueVisitors: m.sessions.size,
+      }))
+      .sort((a, b) => b.views - a.views);
+
     return res.json({
       kpis: {
         totalViews,
@@ -944,6 +1086,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       countryBreakdown,
       deviceBreakdown,
       sourceBreakdown,
+      mapPoints,
       recentVisitors,
     });
   } catch (err) {
@@ -954,7 +1097,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
 // ---------- UNIFIED LEADS & ALL-FORMS ROUTES ----------
 app.post('/api/leads', async (req, res) => {
   const body = req.body || {};
-  const meta = extractVisitorMeta(req, body);
+  const meta = await extractVisitorMeta(req, body);
   const doc = {
     formType: String(body.formType || 'General Form').slice(0, 80),
     sourcePage: String(body.sourcePage || '/').slice(0, 180),
@@ -965,7 +1108,10 @@ app.post('/api/leads', async (req, res) => {
     targetUrl: String(body.targetUrl || '').trim().slice(0, 260),
     payload: body.payload && typeof body.payload === 'object' ? body.payload : {},
     country: meta.country,
+    region: meta.region,
     city: meta.city,
+    ip: meta.ip,
+    isp: meta.isp,
     deviceType: meta.deviceType,
     browser: meta.browser,
     referrer: meta.referrer,

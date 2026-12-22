@@ -134,6 +134,121 @@ const TrafficTrendChart = ({ data = [] }) => {
   );
 };
 
+const WorldVisitorMap = ({ points = [] }) => {
+  const [hovered, setHovered] = useState(null);
+  const project = (lat, lon) => ({
+    x: ((Number(lon) + 180) / 360) * 800,
+    y: ((90 - Number(lat)) / 180) * 400,
+  });
+
+  // Simplified clean world continent silhouettes (equirectangular 800x400)
+  const CONTINENT_PATHS = [
+    // North America
+    'M75,65 L145,45 L215,50 L255,75 L235,115 L205,135 L185,175 L165,195 L145,180 L125,145 L95,120 Z',
+    // South America
+    'M205,205 L255,215 L285,255 L265,315 L235,365 L215,355 L205,295 L195,245 Z',
+    // Europe
+    'M365,65 L435,55 L465,85 L445,115 L405,125 L365,110 Z',
+    // Africa
+    'M365,135 L435,130 L475,170 L465,245 L430,305 L395,295 L385,235 L355,195 Z',
+    // Asia
+    'M455,55 L585,45 L685,65 L710,115 L665,165 L605,195 L545,185 L495,155 L460,120 Z',
+    // Australia
+    'M615,245 L695,245 L715,285 L685,320 L625,310 Z',
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="relative rounded-2xl bg-[#04070D] border border-white/10 overflow-hidden p-2 sm:p-4">
+        <svg viewBox="0 0 800 400" className="w-full h-56 sm:h-72 select-none">
+          {/* Subtle lat/lon grid */}
+          {[80, 160, 240, 320].map((y) => (
+            <line key={`h-${y}`} x1="0" y1={y} x2="800" y2={y} stroke="rgba(148,163,184,0.08)" strokeDasharray="3 3" />
+          ))}
+          {[160, 320, 480, 640].map((x) => (
+            <line key={`v-${x}`} x1={x} y1="0" x2={x} y2="400" stroke="rgba(148,163,184,0.08)" strokeDasharray="3 3" />
+          ))}
+
+          {/* Continents */}
+          {CONTINENT_PATHS.map((d, idx) => (
+            <path
+              key={idx}
+              d={d}
+              fill="rgba(30, 41, 59, 0.72)"
+              stroke="rgba(56, 189, 248, 0.2)"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+            />
+          ))}
+
+          {/* Visitor Location Pins */}
+          {points.map((pt) => {
+            const { x, y } = project(pt.lat, pt.lon);
+            const r = Math.min(11, 4.5 + Math.sqrt(pt.views || 1) * 1.4);
+            const isActive = hovered?.key === pt.key;
+            return (
+              <g
+                key={pt.key}
+                transform={`translate(${x.toFixed(1)}, ${y.toFixed(1)})`}
+                onMouseEnter={() => setHovered(pt)}
+                onMouseLeave={() => setHovered(null)}
+                onClick={() => setHovered(isActive ? null : pt)}
+                className="cursor-pointer"
+              >
+                <circle r={r * 1.9} fill="rgba(34, 211, 238, 0.2)" className="animate-ping" />
+                <circle
+                  r={r}
+                  fill={isActive ? '#34d399' : '#22d3ee'}
+                  stroke="#04070D"
+                  strokeWidth="1.5"
+                />
+                <title>
+                  {[pt.city, pt.region, pt.country].filter(Boolean).join(', ')} • {pt.views} views
+                </title>
+              </g>
+            );
+          })}
+        </svg>
+
+        {hovered && (
+          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-xs rounded-xl bg-[#070B14]/95 border border-cyan-400/40 px-3.5 py-2.5 text-xs shadow-xl backdrop-blur-md">
+            <div className="font-semibold text-white">
+              {[hovered.city, hovered.region, hovered.country].filter(Boolean).join(', ') || 'Unknown'}
+            </div>
+            <div className="text-[11px] font-mono text-cyan-300 mt-0.5">
+              {hovered.views} views • {hovered.uniqueVisitors} unique visitors
+            </div>
+            {hovered.isp && (
+              <div className="text-[10px] font-mono text-slate-400 mt-0.5 truncate">
+                Network: {hovered.isp}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {points.length === 0 ? (
+        <p className="text-[11px] font-mono text-slate-400 text-center">
+          Public visitor IPs automatically plot exact city/country pins on this world map once live traffic arrives.
+        </p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {points.slice(0, 8).map((pt) => (
+            <button
+              key={pt.key}
+              type="button"
+              onClick={() => setHovered(pt)}
+              className="px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-[11px] font-mono text-cyan-200 hover:bg-cyan-500/20 cursor-pointer"
+            >
+              {[pt.city, pt.country].filter(Boolean).join(', ')} ({pt.views})
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const AdminAnalyticsTab = () => {
   const [range, setRange] = useState('30d');
   const [selectedPage, setSelectedPage] = useState('');
@@ -253,16 +368,31 @@ export const AdminAnalyticsTab = () => {
         })}
       </div>
 
-      {/* Traffic Trend Graph */}
-      <div className="glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="font-display text-lg font-bold text-white">Daily Traffic &amp; Visitor Graph</h2>
-            <p className="text-xs text-slate-400">Page views and unique sessions over the selected window</p>
+      {/* World Map + Traffic Trend Graph */}
+      <div className="grid lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-6 glass-card rounded-3xl p-4 sm:p-6 border border-cyan-500/20 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-bold text-white">Live World Visitor Map</h2>
+              <p className="text-xs text-slate-400">Hover or tap any glowing pin to see exact city, region &amp; ISP</p>
+            </div>
+            <span className="text-[11px] font-mono text-cyan-400">
+              {(data?.mapPoints || []).length} locations
+            </span>
           </div>
-          <span className="text-[11px] font-mono text-cyan-400">Top Page: {kpis.topPage}</span>
+          <WorldVisitorMap points={data?.mapPoints || []} />
         </div>
-        <TrafficTrendChart data={data?.dailyTrend || []} />
+
+        <div className="lg:col-span-6 glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-lg font-bold text-white">Daily Traffic &amp; Visitor Graph</h2>
+              <p className="text-xs text-slate-400">Page views and unique sessions over the selected window</p>
+            </div>
+            <span className="text-[11px] font-mono text-cyan-400">Top: {kpis.topPage}</span>
+          </div>
+          <TrafficTrendChart data={data?.dailyTrend || []} />
+        </div>
       </div>
 
       {/* Page-by-Page Visiting Breakdown */}
@@ -409,11 +539,12 @@ export const AdminAnalyticsTab = () => {
           <p className="text-xs text-slate-400 py-4 text-center">No visitor records yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[640px]">
+            <table className="w-full text-left border-collapse min-w-[740px]">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
                   <th className="py-2 pr-3">Page</th>
-                  <th className="py-2 px-3">Location</th>
+                  <th className="py-2 px-3">Exact Location</th>
+                  <th className="py-2 px-3">IP &amp; Network</th>
                   <th className="py-2 px-3">Device / Browser</th>
                   <th className="py-2 px-3">Source</th>
                   <th className="py-2 px-3">Duration</th>
@@ -425,7 +556,11 @@ export const AdminAnalyticsTab = () => {
                   <tr key={ev._id} className="hover:bg-white/[0.02]">
                     <td className="py-2.5 pr-3 font-mono text-cyan-300">{ev.path}</td>
                     <td className="py-2.5 px-3 text-slate-200">
-                      {[ev.city, ev.country].filter(Boolean).join(', ') || 'Unknown'}
+                      {[ev.city, ev.region, ev.country].filter(Boolean).join(', ') || 'Unknown'}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-slate-300">
+                      <div>{ev.ip || 'Local'}</div>
+                      {ev.isp && <div className="text-[10px] text-slate-500 truncate max-w-[160px]">{ev.isp}</div>}
                     </td>
                     <td className="py-2.5 px-3 text-slate-300">
                       {ev.deviceType || 'Desktop'} • {ev.browser || 'Browser'}

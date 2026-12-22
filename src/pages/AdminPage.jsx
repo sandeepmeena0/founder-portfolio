@@ -1013,9 +1013,9 @@ export const AdminPage = () => {
       ],
     },
     {
-      title: 'Website & Blog CMS',
+      title: 'Content & Pages',
       items: [
-        { id: 'cms', label: 'Page & Content CMS', icon: SlidersHorizontal },
+        { id: 'cms', label: 'Site Page Manager', icon: SlidersHorizontal },
         { id: 'editor', label: editingId ? 'Edit Blog Post' : 'Write New Blog', icon: FilePlus2 },
         { id: 'history', label: `All Blogs (${blogs.length})`, icon: History },
         { id: 'preview', label: 'Live Blog Preview', icon: Eye },
