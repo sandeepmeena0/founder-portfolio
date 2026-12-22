@@ -70,47 +70,112 @@ export const DEFAULT_SEO_PAGES = {
     title: 'Avinash Gour — Founder, AI Automation Architect & Infotive Solutions',
     description:
       'Architecting autonomous AI agents, n8n/Make workflows, high-converting Webflow & MERN websites, and performance growth systems.',
-    ogImage: '',
+    keywords:
+      'Avinash Gour, Infotive Solutions, AI Automation Architect, AI Agents, n8n Automation, Webflow Development, MERN Stack',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
   },
   '/about': {
     title: 'About Avinash Gour — Infotive Solutions & Code of School',
     description:
       'Meet Avinash Gour and the engineering, automation, marketing, and creative team behind Infotive Solutions.',
-    ogImage: '',
+    keywords: 'Avinash Gour, Infotive Solutions founder, Code of School, AI engineering team',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
   },
   '/expertise': {
     title: 'Core Expertise — AI Automation, Web Dev, Marketing & Video',
     description:
-      'Explore AI agents, Webflow/MERN web engineering, performance ads, and studio video production.',
-    ogImage: '',
+      'Explore AI agents, Webflow/MERN web engineering, performance ads, SEO, and studio video production.',
+    keywords: 'AI automation services, Webflow agency, MERN development, digital marketing SEO, video production',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
   },
   '/portfolio': {
     title: 'Portfolio & Case Studies — Infotive Solutions',
     description:
       'Real AI, automation, Webflow, MERN, and growth case studies deployed across 11 countries.',
-    ogImage: '',
+    keywords: 'AI automation case studies, Webflow portfolio, n8n project examples, Infotive Solutions work',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
   },
   '/ai-lab': {
     title: 'AI Lab & Live Prototypes — Avinash Gour',
     description: 'Interactive R&D prototypes for Voice-to-CRM, RAG advisors, and AI workflows.',
-    ogImage: '',
+    keywords: 'AI Lab, RAG chatbot demo, Voice to CRM agent, AI workflow prototypes',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
+  },
+  '/use-cases': {
+    title: 'AI & Web Use Cases by Business Type — Infotive Solutions',
+    description:
+      'See real workflows for n8n CRM automation, Webflow + AI sites, MERN portals, performance ads, and brand films.',
+    keywords: 'AI automation use cases, n8n CRM workflow, Webflow AI integration, digital marketing funnels',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
+  },
+  '/business-ai': {
+    title: 'Business AI Workflow Demos — Infotive Solutions',
+    description:
+      'Interactive walkthroughs showing how customer requests move from AI chat into your CRM with human approval.',
+    keywords: 'business AI demos, AI intake workflow, CRM handoff automation',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
   },
   '/blog': {
     title: 'Blog & Playbooks — Avinash Gour & Infotive Solutions',
     description:
-      'Field-tested blueprints on AI agents, workflow automation, web engineering, and digital growth.',
-    ogImage: '',
+      'Field-tested blueprints on AI agents, workflow automation, web engineering, SEO, and digital growth.',
+    keywords: 'AI agents blog, n8n automation guide, Webflow engineering, digital growth playbooks',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
   },
   '/ai-map': {
     title: 'Free Growth Plan — Find Your Biggest Automation Opportunity',
     description:
       'Generate a tailored AI automation & digital growth roadmap for your business in 2 minutes.',
-    ogImage: '',
+    keywords: 'free AI growth plan, business automation roadmap, workflow audit',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
+  },
+  '/tools/seo-checker': {
+    title: 'Free Website SEO Checker — Infotive Solutions',
+    description:
+      'Audit meta tags, heading hierarchy, canonical URLs, Open Graph, and SEO readiness for your website.',
+    keywords: 'free SEO checker, website SEO audit, meta tag checker, Infotive Solutions',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
+  },
+  '/tools/accessibility-checker': {
+    title: 'Free Website Accessibility Checker — Infotive Solutions',
+    description:
+      'Check WCAG compliance, keyboard navigation, contrast, and ARIA accessibility issues across your pages.',
+    keywords: 'accessibility checker, WCAG audit tool, web accessibility scan',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
+  },
+  '/tools/who-hosts-my-website': {
+    title: 'Who Hosts My Website Lookup Tool — Infotive Solutions',
+    description:
+      'Check hosting infrastructure, CDN provider, DNS records, and stack details for any website domain.',
+    keywords: 'who hosts my website, website hosting lookup, CDN and DNS checker',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
+  },
+  '/insights': {
+    title: 'Insights & Strategy Notes — Avinash Gour',
+    description:
+      'Practical perspectives on AI agents, system architecture, and compounding operational growth.',
+    keywords: 'Avinash Gour insights, AI architecture notes, automation strategy',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
   },
   '/contact': {
     title: 'Book a Strategy Call — Avinash Gour & Infotive Solutions',
     description: 'Tell us what you want to automate, build, or scale. Response within 24 hours.',
-    ogImage: '',
+    keywords: 'book strategy call Avinash Gour, contact Infotive Solutions, hire AI automation agency',
+    ogImage: '/avinash-gour.jpg',
+    robots: 'index, follow',
   },
 };
 

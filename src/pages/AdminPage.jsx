@@ -2511,21 +2511,130 @@ export const AdminPage = () => {
                 )}
               </div>
 
-              {/* Tags, Custom URL & CTA Box */}
-              <div className="glass-card rounded-3xl p-5 sm:p-7 border border-white/10 space-y-4">
-                <div className="flex items-center gap-2.5">
-                  <SlidersHorizontal className="w-4 h-4 text-cyan-400" />
-                  <div>
-                    <div className="text-sm font-display font-bold text-white">
-                      Tags, Custom URL &amp; CTA Box
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      Configure URL slug, tags, read time override &amp; article bottom call-to-action.
-                    </div>
-                  </div>
-                </div>
+              {/* Tags, Custom URL, SEO Meta & Live Google SERP Analyzer */}
+              <div className="glass-card rounded-3xl p-5 sm:p-7 border border-cyan-500/20 space-y-5">
+                {(() => {
+                  const effTitle = (form.seoTitle || form.title || '').trim();
+                  const effDesc = (form.seoDescription || form.excerpt || '').trim();
+                  const tagCount = String(form.tags || '')
+                    .split(',')
+                    .map((t) => t.trim())
+                    .filter(Boolean).length;
+                  const sectionCount = form.sections.filter((s) => (s.heading || '').trim()).length;
+                  const faqCount = form.faqs.filter((f) => (f.q || '').trim() && (f.a || '').trim()).length;
+                  const linkCount = (form.internalLinks || []).filter((l) => (l.label || '').trim() && (l.url || '').trim()).length;
+                  const checks = [
+                    { label: 'SEO Title (30–65 chars)', ok: effTitle.length >= 30 && effTitle.length <= 70 },
+                    { label: 'Meta Desc (110–165 chars)', ok: effDesc.length >= 100 && effDesc.length <= 170 },
+                    { label: 'Clean URL Slug', ok: Boolean((form.slug || '').trim() && !form.slug.startsWith('blog-')) },
+                    { label: 'Cover Image + ALT Text', ok: Boolean(form.coverImage?.trim() && form.coverAlt?.trim()) },
+                    { label: '3+ Keywords / Tags', ok: tagCount >= 3 },
+                    { label: '3+ H2 Article Sections', ok: sectionCount >= 3 },
+                    { label: 'FAQ Schema Items', ok: faqCount >= 2 },
+                    { label: '2+ Internal Links', ok: linkCount >= 2 },
+                  ];
+                  const passed = checks.filter((c) => c.ok).length;
+                  const seoScore = Math.round((passed / checks.length) * 100);
 
-                <div className="grid sm:grid-cols-3 gap-4">
+                  return (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <SlidersHorizontal className="w-4 h-4 text-cyan-400" />
+                          <div>
+                            <div className="text-sm font-display font-bold text-white">
+                              Search Engine Optimization (SEO), URL &amp; CTA
+                            </div>
+                            <div className="text-[11px] text-slate-400">
+                              Auto-generates BlogPosting + FAQPage JSON-LD schema &amp; adds to /sitemap.xml
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-mono font-semibold border ${
+                            seoScore >= 80
+                              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                              : seoScore >= 50
+                              ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                              : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                          }`}
+                        >
+                          SEO Score: {seoScore}% ({passed}/{checks.length})
+                        </span>
+                      </div>
+
+                      {/* SEO Meta Title & Description */}
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <label className="text-slate-300">SEO Meta Title (Optional Override)</label>
+                            <span className={`font-mono text-[10px] ${effTitle.length > 65 ? 'text-amber-300' : 'text-cyan-400'}`}>
+                              {effTitle.length}/60 chars
+                            </span>
+                          </div>
+                          <input
+                            type="text"
+                            value={form.seoTitle || ''}
+                            onChange={(e) => setForm((prev) => ({ ...prev, seoTitle: e.target.value }))}
+                            placeholder={form.title || 'Defaults to your Blog Title...'}
+                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <label className="text-slate-300">SEO Meta Description (Optional Override)</label>
+                            <span className={`font-mono text-[10px] ${effDesc.length > 165 ? 'text-amber-300' : 'text-cyan-400'}`}>
+                              {effDesc.length}/160 chars
+                            </span>
+                          </div>
+                          <input
+                            type="text"
+                            value={form.seoDescription || ''}
+                            onChange={(e) => setForm((prev) => ({ ...prev, seoDescription: e.target.value }))}
+                            placeholder={form.excerpt ? `${form.excerpt.slice(0, 60)}...` : 'Defaults to your Short Summary...'}
+                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Google SERP Preview + 8-Point SEO Audit */}
+                      <div className="grid md:grid-cols-12 gap-4 items-start">
+                        <div className="md:col-span-6 rounded-2xl bg-[#05070B]/80 border border-white/10 p-4 space-y-1.5">
+                          <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-400">
+                            Google Search Result Preview
+                          </div>
+                          <div className="text-[11px] font-mono text-emerald-400 truncate">
+                            https://infotivesolutions.com/blog/{previewBlog.slug}
+                          </div>
+                          <div className="text-sm font-semibold text-blue-400 leading-snug line-clamp-1">
+                            {effTitle || 'Your SEO Blog Headline'}
+                          </div>
+                          <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                            {effDesc || 'Write a concise summary or custom meta description to boost click-through rate on Google.'}
+                          </p>
+                        </div>
+
+                        <div className="md:col-span-6 grid grid-cols-2 gap-1.5 text-[11px]">
+                          {checks.map((c) => (
+                            <div
+                              key={c.label}
+                              className={`px-2.5 py-1.5 rounded-xl border truncate ${
+                                c.ok
+                                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+                                  : 'bg-white/[0.03] border-white/10 text-slate-400'
+                              }`}
+                            >
+                              {c.ok ? '✓ ' : '○ '}
+                              {c.label}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
+
+                <div className="grid sm:grid-cols-3 gap-4 pt-1 border-t border-white/10">
                   <div className="space-y-1.5">
                     <label className="text-xs text-slate-300">URL Slug</label>
                     <input
@@ -2540,7 +2649,7 @@ export const AdminPage = () => {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300">Tags (comma-separated)</label>
+                    <label className="text-xs text-slate-300">Tags / Keywords (comma-separated)</label>
                     <input
                       type="text"
                       value={form.tags}

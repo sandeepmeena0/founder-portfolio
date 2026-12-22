@@ -7,6 +7,11 @@ import { LanguageProvider, AutoPageTranslator, useLang } from './context/Languag
 import { SiteContentProvider, useSiteContent } from './context/SiteContentContext';
 import { trackPageView, trackPageDuration } from './utils/tracker';
 import {
+  applyPageSeo,
+  buildBaseIdentityNodes,
+  buildBreadcrumbNode,
+} from './components/SeoHead';
+import {
   HomePage,
   AboutPage,
   ExpertisePage,
@@ -208,41 +213,147 @@ function CustomPageView() {
 
 function SeoManager() {
   const { pathname } = useLocation();
-  const { siteContent } = useSiteContent();
+  const { siteContent, isPageHidden } = useSiteContent();
 
   useEffect(() => {
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://infotivesolutions.com';
+
     if (pathname.startsWith('/admin')) {
-      document.title = 'Infotive Admin Panel';
+      applyPageSeo({
+        title: 'Infotive Admin Panel',
+        description: 'Infotive Solutions internal administration portal.',
+        path: pathname,
+        noindex: true,
+        jsonLd: null,
+      });
       return;
     }
+
+    if (isPageHidden(pathname)) {
+      applyPageSeo({
+        title: 'Page Unavailable — Avinash Gour | Infotive Solutions',
+        description: 'This page is currently unavailable.',
+        path: pathname,
+        noindex: true,
+        jsonLd: null,
+      });
+      return;
+    }
+
+    // Individual blog posts & case study/demo detail routes manage their own detailed Schema.org SEO
+    if (
+      pathname.startsWith('/blog/') ||
+      pathname.startsWith('/use-cases/') ||
+      pathname.startsWith('/business-ai/')
+    ) {
+      return;
+    }
+
     const seoMap = siteContent.seo || {};
-    const entry = seoMap[pathname] || seoMap['/'];
-    if (!entry) return;
 
-    if (entry.title) document.title = entry.title;
-
-    const setMeta = (selector, attrName, attrVal, content) => {
-      if (!content) return;
-      let el = document.querySelector(selector);
-      if (!el) {
-        el = document.createElement('meta');
-        el.setAttribute(attrName, attrVal);
-        document.head.appendChild(el);
+    if (pathname.startsWith('/p/')) {
+      const customSlug = pathname.slice(3);
+      const customPage = (siteContent.customPages || []).find(
+        (p) => p.slug === customSlug && p.visible !== false
+      );
+      if (customPage) {
+        applyPageSeo({
+          title: `${customPage.title} — Avinash Gour | Infotive Solutions`,
+          description: customPage.subtitle || String(customPage.body || '').slice(0, 155),
+          path: pathname,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@graph': [
+              ...buildBaseIdentityNodes(origin),
+              buildBreadcrumbNode(origin, [
+                { name: 'Home', path: '/' },
+                { name: customPage.title, path: pathname },
+              ]),
+            ],
+          },
+        });
       }
-      el.setAttribute('content', content);
-    };
+      return;
+    }
 
-    if (entry.description) {
-      setMeta('meta[name="description"]', 'name', 'description', entry.description);
-      setMeta('meta[property="og:description"]', 'property', 'og:description', entry.description);
+    const entry = seoMap[pathname];
+    if (!entry) {
+      applyPageSeo({
+        title: '404 — Page Not Found | Avinash Gour & Infotive Solutions',
+        description: 'The requested page could not be found.',
+        path: pathname,
+        noindex: true,
+        jsonLd: null,
+      });
+      return;
     }
-    if (entry.title) {
-      setMeta('meta[property="og:title"]', 'property', 'og:title', entry.title);
+
+    const crumbs = [{ name: 'Home', path: '/' }];
+    if (pathname !== '/') {
+      const label = pathname
+        .replace(/^\/+/, '')
+        .split('/')
+        .pop()
+        .replace(/-/g, ' ')
+        .replace(/\b\w/g, (m) => m.toUpperCase());
+      crumbs.push({ name: label, path: pathname });
     }
-    if (entry.ogImage) {
-      setMeta('meta[property="og:image"]', 'property', 'og:image', entry.ogImage);
+
+    const extraNodes = [];
+    if (pathname === '/expertise') {
+      extraNodes.push({
+        '@type': 'Service',
+        serviceType: 'AI Automation, Webflow & MERN Web Engineering, Digital Marketing, Video Production',
+        provider: { '@id': `${origin}/#organization` },
+        areaServed: 'Worldwide',
+      });
+    } else if (pathname === '/portfolio') {
+      const studies = Array.isArray(siteContent.caseStudies) ? siteContent.caseStudies : [];
+      extraNodes.push({
+        '@type': 'CollectionPage',
+        name: entry.title,
+        description: entry.description,
+        url: `${origin}/portfolio`,
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: studies.slice(0, 10).map((cs, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: cs.title,
+            description: cs.description || cs.summary || '',
+          })),
+        },
+      });
+    } else if (pathname === '/blog') {
+      extraNodes.push({
+        '@type': 'Blog',
+        name: entry.title,
+        description: entry.description,
+        url: `${origin}/blog`,
+        publisher: { '@id': `${origin}/#organization` },
+      });
     }
-  }, [pathname, siteContent.seo]);
+
+    applyPageSeo({
+      title: entry.title,
+      description: entry.description,
+      keywords: entry.keywords,
+      ogImage: entry.ogImage || '/avinash-gour.jpg',
+      path: pathname,
+      noindex: String(entry.robots || '').includes('noindex'),
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ...buildBaseIdentityNodes(origin),
+          buildBreadcrumbNode(origin, crumbs),
+          ...extraNodes,
+        ],
+      },
+    });
+  }, [pathname, siteContent.seo, siteContent.customPages, siteContent.caseStudies, isPageHidden]);
 
   return null;
 }

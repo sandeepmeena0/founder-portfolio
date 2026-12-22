@@ -26,6 +26,7 @@ import {
   fetchPublishedBlogs,
   optimizeImageUrl,
 } from '../data/blogData';
+import { useBlogSeo } from '../components/SeoHead';
 
 export const BlogCover = ({
   src,
@@ -1396,6 +1397,8 @@ export const BlogDetailPage = () => {
   const [blog, setBlog] = useState(null);
   const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  useBlogSeo(blog);
 
   useEffect(() => {
     let active = true;

@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { submitLeadSubmission } from '../utils/tracker';
+import {
+  applyPageSeo,
+  buildBaseIdentityNodes,
+  buildBreadcrumbNode,
+} from '../components/SeoHead';
 import {
   ArrowRight,
   Bot,
@@ -144,6 +149,31 @@ export const UseCaseDetailPage = () => {
   const { slug } = useParams();
   const allCards = USE_CASE_GROUPS.flatMap((g) => g.cards);
   const item = allCards.find((c) => c.slug === slug) || allCards[0];
+
+  useEffect(() => {
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://infotivesolutions.com';
+    applyPageSeo({
+      title: `${item.title} — Use Case | Infotive Solutions`,
+      description: item.desc,
+      keywords: `${item.tag}, ${item.title}, Infotive Solutions, Avinash Gour`,
+      ogImage: item.img,
+      path: `/use-cases/${item.slug}`,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ...buildBaseIdentityNodes(origin),
+          buildBreadcrumbNode(origin, [
+            { name: 'Home', path: '/' },
+            { name: 'Use Cases', path: '/use-cases' },
+            { name: item.title, path: `/use-cases/${item.slug}` },
+          ]),
+        ],
+      },
+    });
+  }, [item]);
 
   const detailsMap = {
     'n8n-lead-to-crm': {
@@ -550,6 +580,30 @@ export const BusinessAIDemosPage = () => {
 export const BusinessAIDemoDetailPage = () => {
   const { slug } = useParams();
   const demo = BUSINESS_DEMOS.find((d) => d.slug === slug) || BUSINESS_DEMOS[0];
+
+  useEffect(() => {
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://infotivesolutions.com';
+    applyPageSeo({
+      title: `${demo.title} — Business AI Demo | Infotive Solutions`,
+      description: demo.desc,
+      keywords: `${demo.type}, ${demo.stack.join(', ')}, Business AI Automation, Infotive Solutions`,
+      path: `/business-ai/${demo.slug}`,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ...buildBaseIdentityNodes(origin),
+          buildBreadcrumbNode(origin, [
+            { name: 'Home', path: '/' },
+            { name: 'Business AI Demos', path: '/business-ai' },
+            { name: demo.title, path: `/business-ai/${demo.slug}` },
+          ]),
+        ],
+      },
+    });
+  }, [demo]);
 
   return (
     <div className="pt-32 pb-24">

@@ -1014,36 +1014,67 @@ export const AdminCmsTab = ({ showNotice }) => {
           { path: '/expertise', label: 'Expertise (/expertise)' },
           { path: '/portfolio', label: 'Portfolio (/portfolio)' },
           { path: '/ai-lab', label: 'AI Lab (/ai-lab)' },
+          { path: '/use-cases', label: 'Use Cases (/use-cases)' },
+          { path: '/business-ai', label: 'Business AI (/business-ai)' },
           { path: '/blog', label: 'Blog (/blog)' },
-          { path: '/ai-map', label: 'Free Growth Plan (/ai-map)' },
+          { path: '/ai-map', label: 'Growth Plan (/ai-map)' },
+          { path: '/tools/seo-checker', label: 'SEO Tool' },
+          { path: '/tools/accessibility-checker', label: 'A11y Tool' },
+          { path: '/tools/who-hosts-my-website', label: 'Host Tool' },
           { path: '/contact', label: 'Contact (/contact)' },
         ];
-        const currentSeo = seoMap[activeSeoRoute] || { title: '', description: '', ogImage: '' };
+        const currentSeo = seoMap[activeSeoRoute] || {
+          title: '',
+          description: '',
+          keywords: '',
+          ogImage: '',
+          robots: 'index, follow',
+        };
         const updateSeoField = (field, val) =>
           setSeoMap((prev) => ({
             ...prev,
             [activeSeoRoute]: { ...(prev[activeSeoRoute] || {}), [field]: val },
           }));
+        const titleLen = (currentSeo.title || '').length;
+        const descLen = (currentSeo.description || '').length;
 
         return (
           <div className="glass-card rounded-3xl p-5 sm:p-7 border border-cyan-500/20 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-white">
-                  Global SEO &amp; Social Share (OG) Manager
+                  Global SEO, Schema &amp; Social Share (OG) Manager
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Set custom Meta Title, Description &amp; OG Thumbnail Image for each page.
+                  Control Meta Title, Description, Keywords, Robots Indexing, Canonical URLs &amp; OG Thumbnail per page.
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('seo', seoMap, 'SEO & OG Settings')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
-              >
-                <Save className="w-3.5 h-3.5" /> Save All SEO
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href="/api/sitemap.xml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-mono text-cyan-300"
+                >
+                  Sitemap XML ↗
+                </a>
+                <a
+                  href="/robots.txt"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-mono text-slate-300"
+                >
+                  Robots.txt ↗
+                </a>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSaveSection('seo', seoMap, 'SEO & OG Settings')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
+                >
+                  <Save className="w-3.5 h-3.5" /> Save All SEO
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -1066,7 +1097,12 @@ export const AdminCmsTab = ({ showNotice }) => {
             <div className="grid lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-7 space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300">Meta Title ({activeSeoRoute})</label>
+                  <div className="flex items-center justify-between text-xs">
+                    <label className="text-slate-300">Meta Title ({activeSeoRoute})</label>
+                    <span className={`font-mono text-[10px] ${titleLen > 65 ? 'text-amber-300' : 'text-cyan-400'}`}>
+                      {titleLen}/60 chars
+                    </span>
+                  </div>
                   <input
                     type="text"
                     value={currentSeo.title || ''}
@@ -1076,7 +1112,12 @@ export const AdminCmsTab = ({ showNotice }) => {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300">Meta Description (140–160 chars recommended)</label>
+                  <div className="flex items-center justify-between text-xs">
+                    <label className="text-slate-300">Meta Description (140–160 chars recommended)</label>
+                    <span className={`font-mono text-[10px] ${descLen > 165 ? 'text-amber-300' : 'text-cyan-400'}`}>
+                      {descLen}/160 chars
+                    </span>
+                  </div>
                   <textarea
                     rows={3}
                     value={currentSeo.description || ''}
@@ -1085,41 +1126,75 @@ export const AdminCmsTab = ({ showNotice }) => {
                     className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 outline-none"
                   />
                 </div>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Target Keywords (comma-separated)</label>
+                    <input
+                      type="text"
+                      value={currentSeo.keywords || ''}
+                      onChange={(e) => updateSeoField('keywords', e.target.value)}
+                      placeholder="AI Agents, n8n, Webflow, Infotive..."
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-xs text-slate-200 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300">Google Indexing (Robots)</label>
+                    <select
+                      value={currentSeo.robots || 'index, follow'}
+                      onChange={(e) => updateSeoField('robots', e.target.value)}
+                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-xs font-mono text-cyan-300 outline-none cursor-pointer"
+                    >
+                      <option value="index, follow">index, follow (Public Search)</option>
+                      <option value="noindex, nofollow">noindex, nofollow (Hide from Google)</option>
+                    </select>
+                  </div>
+                </div>
                 <div className="space-y-1.5">
                   <label className="text-xs text-slate-300">Social Share Thumbnail URL (og:image)</label>
                   <input
                     type="url"
                     value={currentSeo.ogImage || ''}
                     onChange={(e) => updateSeoField('ogImage', e.target.value)}
-                    placeholder="https://... (1200x630 banner image URL)"
+                    placeholder="/avinash-gour.jpg or https://... (1200x630 banner)"
                     className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-xs font-mono text-cyan-300 outline-none"
                   />
                 </div>
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl bg-[#05070B]/80 border border-white/10 p-4 space-y-3">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-400">
-                  Google &amp; Social Preview
-                </div>
-                {currentSeo.ogImage && (
-                  <div className="aspect-[16/9] rounded-xl overflow-hidden border border-white/10">
-                    <img
-                      src={currentSeo.ogImage}
-                      alt="OG Preview"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
+              <div className="lg:col-span-5 space-y-3">
+                <div className="rounded-2xl bg-[#05070B]/80 border border-white/10 p-4 space-y-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-400">
+                    Google &amp; Social Preview
                   </div>
-                )}
-                <div className="text-xs font-mono text-emerald-400 truncate">
-                  {activeSeoRoute}
+                  {currentSeo.ogImage && (
+                    <div className="aspect-[16/9] rounded-xl overflow-hidden border border-white/10">
+                      <img
+                        src={currentSeo.ogImage}
+                        alt="OG Preview"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="text-xs font-mono text-emerald-400 truncate">
+                    https://infotivesolutions.com{activeSeoRoute === '/' ? '' : activeSeoRoute}
+                  </div>
+                  <div className="text-sm font-semibold text-blue-400 leading-snug">
+                    {currentSeo.title || 'Page Title'}
+                  </div>
+                  <p className="text-xs text-slate-400 line-clamp-3">
+                    {currentSeo.description || 'Meta description will appear here.'}
+                  </p>
                 </div>
-                <div className="text-sm font-semibold text-blue-400 leading-snug">
-                  {currentSeo.title || 'Page Title'}
+
+                <div className="rounded-2xl bg-emerald-500/5 border border-emerald-500/20 p-3.5 text-[11px] text-emerald-200/90 space-y-1">
+                  <div className="font-mono uppercase tracking-wider text-emerald-400 text-[10px]">
+                    Active SEO Infrastructure
+                  </div>
+                  <p>• Auto Canonical URL &amp; OpenGraph / Twitter Cards</p>
+                  <p>• Schema.org JSON-LD: Person, Organization, Service, BlogPosting, FAQPage &amp; Breadcrumbs</p>
+                  <p>• Dynamic XML Sitemap includes every published blog &amp; visible page</p>
                 </div>
-                <p className="text-xs text-slate-400 line-clamp-3">
-                  {currentSeo.description || 'Meta description will appear here.'}
-                </p>
               </div>
             </div>
           </div>

@@ -1937,6 +1937,129 @@ app.delete('/api/blogs/:id', requireAdmin, async (req, res) => {
   }
 });
 
+// ---------- DYNAMIC SEO SITEMAP.XML & ROBOTS.TXT ----------
+const resolveSiteOrigin = (req) => {
+  const configured = String(process.env.SITE_URL || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+  const fwdHost = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim();
+  const rawHost = fwdHost || String(req.get('host') || 'infotivesolutions.com').trim();
+  const proto = /^(localhost|127\.0\.0\.1)/i.test(rawHost)
+    ? 'http'
+    : String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+  return `${proto}://${rawHost}`;
+};
+
+const xmlEscape = (str = '') =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+
+const serveSitemapXml = async (req, res) => {
+  try {
+    await publishDueScheduledBlogs();
+    const base = resolveSiteOrigin(req);
+    const siteData = await readSiteContentStore().catch(() => ({}));
+    const hiddenPages = Array.isArray(siteData?.settings?.hiddenPages)
+      ? siteData.settings.hiddenPages
+      : [];
+    const seoMap = siteData?.seo && typeof siteData.seo === 'object' ? siteData.seo : {};
+    const customPages = Array.isArray(siteData?.customPages) ? siteData.customPages : [];
+
+    const staticEntries = [
+      { path: '/', changefreq: 'weekly', priority: '1.0' },
+      { path: '/about', changefreq: 'monthly', priority: '0.8' },
+      { path: '/expertise', changefreq: 'monthly', priority: '0.9' },
+      { path: '/portfolio', changefreq: 'weekly', priority: '0.9' },
+      { path: '/ai-lab', changefreq: 'weekly', priority: '0.8' },
+      { path: '/use-cases', changefreq: 'weekly', priority: '0.8' },
+      { path: '/business-ai', changefreq: 'weekly', priority: '0.8' },
+      { path: '/ai-map', changefreq: 'monthly', priority: '0.8' },
+      { path: '/blog', changefreq: 'daily', priority: '0.9' },
+      { path: '/tools/seo-checker', changefreq: 'monthly', priority: '0.7' },
+      { path: '/tools/accessibility-checker', changefreq: 'monthly', priority: '0.7' },
+      { path: '/tools/who-hosts-my-website', changefreq: 'monthly', priority: '0.7' },
+      { path: '/contact', changefreq: 'monthly', priority: '0.8' },
+    ];
+
+    const urls = [];
+    const todayIso = new Date().toISOString().split('T')[0];
+
+    for (const item of staticEntries) {
+      if (hiddenPages.includes(item.path)) continue;
+      if (String(seoMap[item.path]?.robots || '').includes('noindex')) continue;
+      urls.push({
+        loc: `${base}${item.path === '/' ? '' : item.path}`,
+        lastmod: todayIso,
+        changefreq: item.changefreq,
+        priority: item.priority,
+      });
+    }
+
+    for (const cp of customPages) {
+      if (!cp?.slug || cp.visible === false) continue;
+      const cpPath = `/p/${cp.slug}`;
+      if (hiddenPages.includes(cpPath)) continue;
+      urls.push({
+        loc: `${base}${cpPath}`,
+        lastmod: todayIso,
+        changefreq: 'monthly',
+        priority: '0.7',
+      });
+    }
+
+    const publishedBlogs = dbConnected
+      ? await Blog.find({ status: 'published' })
+          .select('slug updatedAt createdAt')
+          .sort({ createdAt: -1 })
+          .lean()
+      : readLocalBlogs().filter((b) => b.status === 'published');
+
+    for (const b of publishedBlogs) {
+      if (!b?.slug) continue;
+      const dt = b.updatedAt || b.createdAt;
+      const lastmod = dt && !Number.isNaN(Date.parse(dt)) ? new Date(dt).toISOString().split('T')[0] : todayIso;
+      urls.push({
+        loc: `${base}/blog/${b.slug}`,
+        lastmod,
+        changefreq: 'weekly',
+        priority: '0.8',
+      });
+    }
+
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...urls.map(
+        (u) =>
+          `  <url><loc>${xmlEscape(u.loc)}</loc><lastmod>${u.lastmod}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
+      ),
+      '</urlset>',
+    ].join('\n');
+
+    res.set('Content-Type', 'application/xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.send(xml);
+  } catch (err) {
+    console.error('Sitemap generation failed:', err?.message || err);
+    return res.status(500).type('text/plain').send('Failed to generate sitemap');
+  }
+};
+
+const serveRobotsTxt = (req, res) => {
+  const base = resolveSiteOrigin(req);
+  const body = `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${base}/sitemap.xml\n`;
+  res.set('Content-Type', 'text/plain; charset=utf-8');
+  return res.send(body);
+};
+
+app.get('/api/sitemap.xml', serveSitemapXml);
+app.get('/sitemap.xml', serveSitemapXml);
+app.get('/api/robots.txt', serveRobotsTxt);
+app.get('/robots.txt', serveRobotsTxt);
+
 app.listen(PORT, () => {
   console.log(`MERN Express server running on http://localhost:${PORT}`);
 });

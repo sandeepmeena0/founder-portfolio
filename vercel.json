@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "https://founder-portfolio.onrender.com/api/sitemap.xml"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://founder-portfolio.onrender.com/api/$1"
     },
