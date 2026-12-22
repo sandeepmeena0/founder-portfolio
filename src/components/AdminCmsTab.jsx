@@ -15,7 +15,7 @@ import {
   User,
 } from 'lucide-react';
 import { useSiteContent } from '../context/SiteContentContext';
-import { COVER_PRESETS } from '../data/blogData';
+import { COVER_PRESETS, slugify } from '../data/blogData';
 
 const PAGE_CARDS = [
   {
@@ -89,6 +89,8 @@ export const AdminCmsTab = ({ showNotice }) => {
   const [ventures, setVentures] = useState(siteContent.ventures);
   const [caseStudies, setCaseStudies] = useState(siteContent.caseStudies);
   const [aiLabItems, setAiLabItems] = useState(siteContent.aiLabItems);
+  const [customPages, setCustomPages] = useState(siteContent.customPages || []);
+  const [activeCustomId, setActiveCustomId] = useState('');
   const [settings, setSettings] = useState(siteContent.settings);
 
   useEffect(() => {
@@ -96,8 +98,27 @@ export const AdminCmsTab = ({ showNotice }) => {
     setVentures(siteContent.ventures);
     setCaseStudies(siteContent.caseStudies);
     setAiLabItems(siteContent.aiLabItems);
+    setCustomPages(siteContent.customPages || []);
     setSettings(siteContent.settings);
   }, [siteContent]);
+
+  const handleCreateNewPage = () => {
+    const id = `cp-${Date.now()}`;
+    const newPg = {
+      id,
+      title: 'New Custom Page',
+      slug: `custom-page-${String(Date.now()).slice(-4)}`,
+      badge: 'New Service / Offer',
+      subtitle: 'Write a clear 1-2 line subtitle explaining what this page offers.',
+      body: 'Write your full page content here. Separate paragraphs with a blank line.',
+      ctaText: 'Book Strategy Call',
+      ctaUrl: '/contact',
+      visible: true,
+    };
+    setCustomPages((prev) => [newPg, ...prev]);
+    setActiveCustomId(id);
+    setSubTab('customPage');
+  };
 
   const handleSaveSection = async (key, data, label) => {
     setSaving(true);
@@ -146,70 +167,265 @@ export const AdminCmsTab = ({ showNotice }) => {
           )}
         </div>
 
-        <button
-          type="button"
-          disabled={saving}
-          onClick={handleResetAll}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-amber-400/40 text-xs text-slate-300 hover:text-amber-200 cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          Reset All to Default
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCreateNewPage}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Create New Page
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleResetAll}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-amber-400/40 text-xs text-slate-300 hover:text-amber-200 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset All
+          </button>
+        </div>
       </div>
 
       {/* 0. VISUAL PAGES CARD GRID */}
       {subTab === 'grid' && (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {PAGE_CARDS.map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.id}
-                onClick={() => setSubTab(card.id)}
-                className="group relative rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/50 bg-[#070B14] cursor-pointer transition-all shadow-lg"
-              >
-                <div className="relative h-44 w-full overflow-hidden">
-                  <img
-                    src={card.image}
-                    alt={card.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#05070B] via-[#05070B]/55 to-black/30" />
+        <div className="space-y-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {PAGE_CARDS.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.id}
+                  onClick={() => setSubTab(card.id)}
+                  className="group relative rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/50 bg-[#070B14] cursor-pointer transition-all shadow-lg"
+                >
+                  <div className="relative h-48 w-full overflow-hidden">
+                    <img
+                      src={card.image}
+                      alt={card.title}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#05070B] via-[#05070B]/60 to-black/30" />
 
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[10px] font-mono text-slate-200">
-                      <Icon className="w-3 h-3 text-cyan-400" />
-                      Website page
-                    </span>
-                    <a
-                      href={card.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="p-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-slate-200 hover:text-cyan-300"
-                      title="Open live page"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[10px] font-mono text-slate-200">
+                        <Icon className="w-3 h-3 text-cyan-400" />
+                        URL: {card.liveUrl}
+                      </span>
+                      <a
+                        href={card.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="p-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-slate-200 hover:text-cyan-300"
+                        title="Open live page"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
 
-                  <div className="absolute bottom-3 left-4 right-4">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-[10px] font-mono text-cyan-300 mb-1.5">
-                      {card.badge}
-                    </span>
-                    <h3 className="font-display text-lg font-bold text-white leading-snug">
-                      {card.title}
-                    </h3>
-                    <p className="text-xs text-slate-300 line-clamp-2 mt-0.5">{card.desc}</p>
+                    <div className="absolute bottom-3 left-4 right-4">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-[10px] font-mono text-cyan-300 mb-1">
+                        {card.badge}
+                      </span>
+                      <h3 className="font-display text-lg font-bold text-white leading-snug">
+                        {card.title}
+                      </h3>
+                      <p className="text-xs text-slate-300 line-clamp-2 mt-0.5">{card.desc}</p>
+                      <div className="text-[11px] font-mono text-cyan-300 mt-1.5 group-hover:underline">
+                        Edit Content →
+                      </div>
+                    </div>
                   </div>
                 </div>
+              );
+            })}
+          </div>
+
+          {/* Custom Pages Created by Admin */}
+          <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-base font-bold text-white">
+                  Custom Pages ({customPages.length})
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Pages you created from Admin Panel — each gets its own live URL at <code className="text-cyan-300">/p/your-slug</code>.
+                </p>
               </div>
-            );
-          })}
+              <button
+                type="button"
+                onClick={handleCreateNewPage}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-xs font-semibold text-cyan-300 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Custom Page
+              </button>
+            </div>
+
+            {customPages.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                No custom pages yet. Click <strong>Create New Page</strong> above to publish a new landing or service page.
+              </p>
+            ) : (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {customPages.map((pg) => (
+                  <div
+                    key={pg.id}
+                    onClick={() => {
+                      setActiveCustomId(pg.id);
+                      setSubTab('customPage');
+                    }}
+                    className="rounded-2xl p-4 border border-white/10 hover:border-cyan-400/50 bg-[#05070B]/70 cursor-pointer space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">
+                        /p/{pg.slug}
+                      </span>
+                      <a
+                        href={`/p/${pg.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-slate-400 hover:text-cyan-300"
+                        title="Open live page"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                    <div className="font-display font-bold text-sm text-white truncate">{pg.title}</div>
+                    <div className="text-xs text-slate-400 line-clamp-2">{pg.subtitle}</div>
+                    <div className="text-[11px] font-mono text-cyan-300">Edit Page →</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
+
+      {/* CUSTOM PAGE EDITOR */}
+      {subTab === 'customPage' && (() => {
+        const pg = customPages.find((p) => p.id === activeCustomId) || customPages[0];
+        if (!pg) return null;
+        const updatePg = (patch) =>
+          setCustomPages((prev) => prev.map((x) => (x.id === pg.id ? { ...x, ...patch } : x)));
+        return (
+          <div className="glass-card rounded-3xl p-5 sm:p-7 border border-cyan-500/20 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-mono text-cyan-400">
+                  Live URL: /p/{pg.slug}
+                </div>
+                <h2 className="font-display text-lg font-bold text-white">
+                  Edit Custom Page: {pg.title}
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={`/p/${pg.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.05] border border-white/15 text-xs text-cyan-300"
+                >
+                  Open Live <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const next = customPages.filter((x) => x.id !== pg.id);
+                    setCustomPages(next);
+                    await handleSaveSection('customPages', next, 'Custom Pages');
+                    setSubTab('grid');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSaveSection('customPages', customPages, 'Custom Page')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" /> Save &amp; Publish Page
+                </button>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs text-slate-300">Page Title (H1 Headline)</label>
+                <input
+                  type="text"
+                  value={pg.title || ''}
+                  onChange={(e) => updatePg({ title: e.target.value })}
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs text-slate-300">URL Slug (Page Address: /p/slug)</label>
+                <input
+                  type="text"
+                  value={pg.slug || ''}
+                  onChange={(e) => updatePg({ slug: slugify(e.target.value) })}
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm font-mono text-cyan-300 outline-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs text-slate-300">Top Badge</label>
+                <input
+                  type="text"
+                  value={pg.badge || ''}
+                  onChange={(e) => updatePg({ badge: e.target.value })}
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs text-slate-300">CTA Button Text &amp; Link</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={pg.ctaText || ''}
+                    onChange={(e) => updatePg({ ctaText: e.target.value })}
+                    placeholder="Book Strategy Call"
+                    className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={pg.ctaUrl || ''}
+                    onChange={(e) => updatePg({ ctaUrl: e.target.value })}
+                    placeholder="/contact"
+                    className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-cyan-300 outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Subtitle</label>
+              <input
+                type="text"
+                value={pg.subtitle || ''}
+                onChange={(e) => updatePg({ subtitle: e.target.value })}
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Page Content (Paragraphs)</label>
+              <textarea
+                rows={6}
+                value={pg.body || ''}
+                onChange={(e) => updatePg({ body: e.target.value })}
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 outline-none"
+              />
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 1. GLOBAL & BRANDING */}
       {subTab === 'founder' && (

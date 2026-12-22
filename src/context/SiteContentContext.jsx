@@ -16,6 +16,7 @@ export const DEFAULT_SITE_CONTENT = {
   howIWork: HOW_I_WORK.map((h) => ({ ...h })),
   caseStudies: CASE_STUDIES.map((c) => ({ ...c })),
   aiLabItems: AI_LAB_ITEMS.map((a) => ({ ...a })),
+  customPages: [],
   settings: {
     announcementBanner: '',
     footerCtaHeading: 'Ready to scale your operations?',
@@ -46,6 +47,9 @@ const mergeSiteContent = (overrides = {}) => ({
   aiLabItems: Array.isArray(overrides.aiLabItems)
     ? overrides.aiLabItems
     : DEFAULT_SITE_CONTENT.aiLabItems,
+  customPages: Array.isArray(overrides.customPages)
+    ? overrides.customPages
+    : DEFAULT_SITE_CONTENT.customPages,
   settings: { ...DEFAULT_SITE_CONTENT.settings, ...(overrides.settings || {}) },
 });
 

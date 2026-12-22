@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { BrowserRouter, Routes, Route, useLocation, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, useParams, Link } from 'react-router-dom';
 import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { LanguageProvider, AutoPageTranslator, useLang } from './context/LanguageContext';
-import { SiteContentProvider } from './context/SiteContentContext';
+import { SiteContentProvider, useSiteContent } from './context/SiteContentContext';
 import { trackPageView, trackPageDuration } from './utils/tracker';
 import {
   HomePage,
@@ -134,6 +134,78 @@ function PageTracker() {
   return null;
 }
 
+function CustomPageView() {
+  const { slug } = useParams();
+  const { siteContent } = useSiteContent();
+  const page = (siteContent.customPages || []).find(
+    (p) => p.slug === slug && p.visible !== false
+  );
+
+  if (!page) {
+    return (
+      <div className="pt-36 pb-28 px-4 text-center max-w-xl mx-auto space-y-5">
+        <div className="inline-flex items-center px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-xs font-mono text-cyan-300">
+          404 • Page Not Found
+        </div>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
+          This page doesn&apos;t exist
+        </h1>
+        <Link
+          to="/"
+          className="inline-block px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white"
+        >
+          Back to Home
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pt-32 pb-24">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="space-y-4">
+          <div className="text-xs font-mono text-slate-400">
+            <Link to="/" className="hover:text-white">Home</Link> ›{' '}
+            <span className="text-cyan-400">{page.title}</span>
+          </div>
+          {page.badge && (
+            <span className="inline-block px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-xs font-mono text-cyan-300">
+              {page.badge}
+            </span>
+          )}
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-tight">
+            {page.title}
+          </h1>
+          {page.subtitle && (
+            <p className="text-base sm:text-lg text-slate-300 leading-relaxed">{page.subtitle}</p>
+          )}
+        </div>
+
+        <div className="glass-card rounded-3xl p-6 sm:p-10 border border-white/10 space-y-5">
+          {String(page.body || '')
+            .split(/\n{2,}/)
+            .filter(Boolean)
+            .map((para, idx) => (
+              <p key={idx} className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                {para}
+              </p>
+            ))}
+          {page.ctaText && (
+            <div className="pt-4">
+              <Link
+                to={page.ctaUrl || '/contact'}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-sm font-semibold text-white"
+              >
+                {page.ctaText} →
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AnimatedRoutes() {
   const { pathname, search } = useLocation();
   const { lang } = useLang();
@@ -158,6 +230,7 @@ function AnimatedRoutes() {
         <Route path="/tools/who-hosts-my-website" element={<WhoHostsPage />} />
         <Route path="/blog" element={<BlogPage />} />
         <Route path="/blog/:slug" element={<BlogDetailPage />} />
+        <Route path="/p/:slug" element={<CustomPageView />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route
