@@ -60,33 +60,20 @@ const useAnalyticsData = (range, selectedPage = '') => {
   const [data, setData] = useState(null);
 
   const load = useCallback(
-    async (silent = false) => {
-      if (!silent) setLoading(true);
-      const res = await fetchAdminAnalytics(range, selectedPage);
+    async (force = false) => {
+      setLoading(true);
+      const res = await fetchAdminAnalytics(range, selectedPage, force);
       setData(res);
-      if (!silent) setLoading(false);
+      setLoading(false);
     },
     [range, selectedPage]
   );
 
   useEffect(() => {
     load(false);
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') load(true);
-    }, 10000);
-    const onFocus = () => {
-      if (document.visibilityState === 'visible') load(true);
-    };
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('storage', onFocus);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('storage', onFocus);
-    };
   }, [load]);
 
-  return { loading, data, refresh: () => load(false) };
+  return { loading, data, refresh: () => load(true) };
 };
 
 const RangeToolbar = ({ range, setRange, loading, onRefresh, onExport, kpis, onJump30m }) => (

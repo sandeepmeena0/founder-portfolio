@@ -40,28 +40,15 @@ export const AdminLeadsTab = () => {
   const [search, setSearch] = useState('');
   const [notesDraft, setNotesDraft] = useState({});
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    const list = await fetchAdminLeads();
+  const load = useCallback(async (force = false) => {
+    setLoading(true);
+    const list = await fetchAdminLeads(force);
     setLeads(list);
-    if (!silent) setLoading(false);
+    setLoading(false);
   }, []);
 
   useEffect(() => {
     load(false);
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') load(true);
-    }, 10000);
-    const onFocus = () => {
-      if (document.visibilityState === 'visible') load(true);
-    };
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('storage', onFocus);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('storage', onFocus);
-    };
   }, [load]);
 
   const handleStatusChange = async (id, nextStatus) => {
@@ -172,7 +159,7 @@ export const AdminLeadsTab = () => {
             </select>
             <button
               type="button"
-              onClick={() => load(false)}
+              onClick={() => load(true)}
               disabled={loading}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white cursor-pointer"
             >

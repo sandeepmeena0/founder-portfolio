@@ -271,16 +271,33 @@ const SiteContentContext = createContext({
   isPageHidden: () => false,
 });
 
+const CMS_SYNC_TTL_MS = 5 * 60 * 1000;
+const CMS_SYNC_AT_KEY = 'ag_site_content_synced_at';
+
 export const SiteContentProvider = ({ children }) => {
   const [overrides, setOverrides] = useState(() => readLocalCms());
 
   useEffect(() => {
     let active = true;
-    const syncFromServer = () => {
+    const syncFromServer = (force = false) => {
+      try {
+        const lastAt = Number(localStorage.getItem(CMS_SYNC_AT_KEY) || 0);
+        const hasLocal = Object.keys(readLocalCms()).length > 0;
+        if (!force && hasLocal && Date.now() - lastAt < CMS_SYNC_TTL_MS) {
+          return;
+        }
+      } catch {
+        // ignore
+      }
       fetch('/api/site-content')
         .then((r) => (r.ok ? r.json() : null))
         .then((res) => {
           if (!active || !res?.data || typeof res.data !== 'object') return;
+          try {
+            localStorage.setItem(CMS_SYNC_AT_KEY, String(Date.now()));
+          } catch {
+            // ignore
+          }
           if (Object.keys(res.data).length > 0) {
             setOverrides(res.data);
             try {
@@ -293,24 +310,19 @@ export const SiteContentProvider = ({ children }) => {
         .catch(() => {});
     };
 
-    syncFromServer();
+    syncFromServer(false);
     const onStorage = (e) => {
       if (e.key === LOCAL_CMS_KEY) setOverrides(readLocalCms());
-    };
-    const onFocus = () => {
-      if (document.visibilityState === 'visible') syncFromServer();
     };
     let bc;
     if (typeof BroadcastChannel !== 'undefined') {
       bc = new BroadcastChannel('ag_cms_sync');
-      bc.onmessage = () => syncFromServer();
+      bc.onmessage = () => setOverrides(readLocalCms());
     }
     window.addEventListener('storage', onStorage);
-    window.addEventListener('focus', onFocus);
     return () => {
       active = false;
       window.removeEventListener('storage', onStorage);
-      window.removeEventListener('focus', onFocus);
       if (bc) bc.close();
     };
   }, []);
@@ -322,6 +334,7 @@ export const SiteContentProvider = ({ children }) => {
     setOverrides(nextOverrides);
     try {
       localStorage.setItem(LOCAL_CMS_KEY, JSON.stringify(nextOverrides));
+      localStorage.setItem(CMS_SYNC_AT_KEY, String(Date.now()));
       if (typeof BroadcastChannel !== 'undefined') {
         const bc = new BroadcastChannel('ag_cms_sync');
         bc.postMessage({ ts: Date.now() });

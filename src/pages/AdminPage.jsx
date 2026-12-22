@@ -720,11 +720,11 @@ export const AdminPage = () => {
     setTimeout(() => setNotice(null), 4000);
   };
 
-  const loadHistory = async () => {
+  const loadHistory = async (force = false) => {
     setLoadingBlogs(true);
     const [res, leadsList] = await Promise.all([
-      fetchAllBlogsAdmin(),
-      fetchAdminLeads().catch(() => []),
+      fetchAllBlogsAdmin(force),
+      fetchAdminLeads(force).catch(() => []),
     ]);
     if (res.unauthorized) {
       setStoredToken('');
@@ -746,28 +746,17 @@ export const AdminPage = () => {
       if (res.valid) {
         setAdmin(res.admin);
         setStorageMode(res.storageMode || 'local');
-        loadHistory();
+        loadHistory(false);
       }
       setAuthChecking(false);
     });
-    const onFocus = () => {
-      if (document.visibilityState === 'visible' && getStoredToken()) loadHistory();
-    };
     const onBlogsEvent = () => {
-      if (getStoredToken()) loadHistory();
+      if (getStoredToken()) loadHistory(false);
     };
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onFocus);
     window.addEventListener('ag-blogs-updated', onBlogsEvent);
-    const pollTimer = setInterval(() => {
-      if (document.visibilityState === 'visible' && getStoredToken()) loadHistory();
-    }, 15000);
     return () => {
       active = false;
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onFocus);
       window.removeEventListener('ag-blogs-updated', onBlogsEvent);
-      clearInterval(pollTimer);
     };
   }, []);
 
@@ -1301,7 +1290,7 @@ export const AdminPage = () => {
               </button>
               <button
                 type="button"
-                onClick={loadHistory}
+                onClick={() => loadHistory(true)}
                 disabled={loadingBlogs}
                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
               >

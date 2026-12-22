@@ -1192,24 +1192,18 @@ export const BlogPage = () => {
 
   useEffect(() => {
     let active = true;
-    const load = () => {
-      fetchPublishedBlogs().then(({ blogs: list }) => {
+    const load = (force = false) => {
+      fetchPublishedBlogs(force).then(({ blogs: list }) => {
         if (active) {
           setBlogs(list);
           setLoading(false);
         }
       });
     };
-    load();
+    load(false);
 
-    const onUpdate = () => load();
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') load();
-    };
+    const onUpdate = () => load(true);
     window.addEventListener('ag-blogs-updated', onUpdate);
-    window.addEventListener('storage', onUpdate);
-    window.addEventListener('focus', onUpdate);
-    document.addEventListener('visibilitychange', onVisibility);
 
     let bc = null;
     try {
@@ -1224,9 +1218,6 @@ export const BlogPage = () => {
     return () => {
       active = false;
       window.removeEventListener('ag-blogs-updated', onUpdate);
-      window.removeEventListener('storage', onUpdate);
-      window.removeEventListener('focus', onUpdate);
-      document.removeEventListener('visibilitychange', onVisibility);
       if (bc) bc.close();
     };
   }, []);

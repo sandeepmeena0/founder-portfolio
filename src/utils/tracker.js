@@ -4,6 +4,16 @@ const SESSION_KEY = 'ag_visitor_session_id';
 const LOCAL_VISITORS_KEY = 'ag_local_visitors_v1';
 const LOCAL_LEADS_KEY = 'ag_local_leads_v1';
 
+const CLIENT_CACHE_TTL = 45 * 1000;
+const analyticsClientCache = new Map();
+let leadsClientCache = null;
+const trackerInflight = new Map();
+
+const invalidateTrackerCaches = () => {
+  analyticsClientCache.clear();
+  leadsClientCache = null;
+};
+
 const getSessionId = () => {
   try {
     let id = sessionStorage.getItem(SESSION_KEY);
@@ -181,6 +191,7 @@ export const submitLeadSubmission = async ({
     });
     if (res.ok) {
       const data = await res.json();
+      invalidateTrackerCaches();
       return { ok: true, lead: data.lead };
     }
   } catch {
@@ -199,21 +210,50 @@ export const submitLeadSubmission = async ({
     createdAt: new Date().toISOString(),
   };
   writeLocalList(LOCAL_LEADS_KEY, [offlineLead, ...current].slice(0, 500));
+  invalidateTrackerCaches();
   return { ok: true, lead: offlineLead };
 };
 
-export const fetchAdminAnalytics = async (range = '30d', page = '') => {
+export const fetchAdminAnalytics = async (range = '30d', page = '', force = false) => {
   const token = getStoredToken();
-  if (token && !token.startsWith('local-')) {
-    try {
-      const qs = new URLSearchParams({ range, ...(page ? { page } : {}) });
-      const res = await fetch(`/api/admin/analytics?${qs.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) return await res.json();
-    } catch {
-      // fall through to local browser analytics fallback
+  const cacheKey = `${range}:${page}`;
+  if (!force) {
+    const cached = analyticsClientCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL) {
+      return cached.val;
     }
+  }
+
+  if (token && !token.startsWith('local-')) {
+    const inflightKey = `analytics:${cacheKey}:${force ? '1' : '0'}`;
+    if (trackerInflight.has(inflightKey)) return trackerInflight.get(inflightKey);
+
+    const p = (async () => {
+      try {
+        const qs = new URLSearchParams({
+          range,
+          ...(page ? { page } : {}),
+          ...(force ? { fresh: '1' } : {}),
+        });
+        const res = await fetch(`/api/admin/analytics?${qs.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const val = await res.json();
+          analyticsClientCache.set(cacheKey, { val, ts: Date.now() });
+          return val;
+        }
+      } catch {
+        // fall through to local browser analytics fallback
+      }
+      return null;
+    })().finally(() => {
+      trackerInflight.delete(inflightKey);
+    });
+
+    trackerInflight.set(inflightKey, p);
+    const serverVal = await p;
+    if (serverVal) return serverVal;
   }
 
   // Local fallback aggregation
@@ -342,25 +382,43 @@ export const fetchAdminAnalytics = async (range = '30d', page = '') => {
   };
 };
 
-export const fetchAdminLeads = async () => {
+export const fetchAdminLeads = async (force = false) => {
+  if (!force && leadsClientCache && Date.now() - leadsClientCache.ts < CLIENT_CACHE_TTL) {
+    return leadsClientCache.val;
+  }
   const token = getStoredToken();
   if (token && !token.startsWith('local-')) {
-    try {
-      const res = await fetch('/api/admin/leads', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        return data.leads || [];
+    const inflightKey = `leads:${force ? '1' : '0'}`;
+    if (trackerInflight.has(inflightKey)) return trackerInflight.get(inflightKey);
+
+    const p = (async () => {
+      try {
+        const res = await fetch(force ? '/api/admin/leads?fresh=1' : '/api/admin/leads', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const list = data.leads || [];
+          leadsClientCache = { val: list, ts: Date.now() };
+          return list;
+        }
+      } catch {
+        // fall through
       }
-    } catch {
-      // fall through
-    }
+      return null;
+    })().finally(() => {
+      trackerInflight.delete(inflightKey);
+    });
+
+    trackerInflight.set(inflightKey, p);
+    const serverLeads = await p;
+    if (serverLeads) return serverLeads;
   }
   return readLocalList(LOCAL_LEADS_KEY);
 };
 
 export const updateAdminLead = async (id, updates) => {
+  invalidateTrackerCaches();
   const token = getStoredToken();
   if (token && !token.startsWith('local-')) {
     try {
@@ -385,6 +443,7 @@ export const updateAdminLead = async (id, updates) => {
 };
 
 export const deleteAdminLead = async (id) => {
+  invalidateTrackerCaches();
   const token = getStoredToken();
   if (token && !token.startsWith('local-')) {
     try {

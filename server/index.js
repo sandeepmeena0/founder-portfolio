@@ -635,14 +635,43 @@ const extractVisitorMeta = async (req, body = {}) => {
   return { deviceType, browser, os, country, region, city, ip, isp, lat, lon, referrer };
 };
 
-const publishDueScheduledBlogs = async () => {
-  const now = new Date();
+const serverCache = new Map();
+const getServerCache = (key) => {
+  const entry = serverCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.exp) {
+    serverCache.delete(key);
+    return null;
+  }
+  return entry.val;
+};
+const setServerCache = (key, val, ttlMs) => {
+  serverCache.set(key, { val, exp: Date.now() + ttlMs });
+  if (serverCache.size > 200) {
+    const oldest = serverCache.keys().next().value;
+    serverCache.delete(oldest);
+  }
+};
+const invalidateServerCache = (prefix) => {
+  for (const key of serverCache.keys()) {
+    if (key.startsWith(prefix)) serverCache.delete(key);
+  }
+};
+
+let lastScheduledCheckAt = 0;
+const publishDueScheduledBlogs = async (force = false) => {
+  const nowMs = Date.now();
+  if (!force && nowMs - lastScheduledCheckAt < 60 * 1000) return;
+  lastScheduledCheckAt = nowMs;
+
+  const now = new Date(nowMs);
   if (dbConnected) {
     try {
-      await Blog.updateMany(
+      const res = await Blog.updateMany(
         { status: 'scheduled', scheduledFor: { $lte: now } },
         { $set: { status: 'published', publishedAt: formatDisplayDate(now) } }
       );
+      if (res?.modifiedCount > 0) invalidateServerCache('blogs:');
     } catch {
       // ignore
     }
@@ -658,12 +687,11 @@ const publishDueScheduledBlogs = async () => {
       changed = true;
     }
   }
-  if (changed) writeLocalBlogs(local);
+  if (changed) {
+    writeLocalBlogs(local);
+    invalidateServerCache('blogs:');
+  }
 };
-
-setInterval(() => {
-  publishDueScheduledBlogs().catch(() => {});
-}, 60 * 1000);
 
 const adminUserSchema = new mongoose.Schema(
   {
@@ -964,6 +992,7 @@ app.post('/api/track', async (req, res) => {
 
     if (dbConnected) {
       const created = await VisitorEvent.create(event);
+      invalidateServerCache('analytics:');
       return res.status(201).json({ ok: true, eventId: created._id });
     }
 
@@ -971,6 +1000,7 @@ app.post('/api/track', async (req, res) => {
     const id = crypto.randomUUID();
     local.unshift({ _id: id, ...event, createdAt: new Date().toISOString() });
     writeLocalJson(VISITORS_FALLBACK_FILE, local.slice(0, 2000));
+    invalidateServerCache('analytics:');
     return res.status(201).json({ ok: true, eventId: id });
   } catch {
     return res.status(200).json({ ok: false });
@@ -980,6 +1010,12 @@ app.post('/api/track', async (req, res) => {
 app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
   const range = String(req.query.range || '30d');
   const pageFilter = String(req.query.page || '').trim();
+  const forceFresh = req.query.fresh === '1';
+  const cacheKey = `analytics:${range}:${pageFilter}`;
+  if (!forceFresh) {
+    const cached = getServerCache(cacheKey);
+    if (cached) return res.json(cached);
+  }
   const since =
     range === '30m'
       ? new Date(Date.now() - 30 * 60 * 1000)
@@ -1182,7 +1218,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       }))
       .sort((a, b) => b.views - a.views);
 
-    return res.json({
+    const analyticsPayload = {
       kpis: {
         totalViews,
         uniqueVisitors: uniqueSessions,
@@ -1202,7 +1238,9 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       sourceBreakdown,
       mapPoints,
       recentVisitors,
-    });
+    };
+    setServerCache(cacheKey, analyticsPayload, 30 * 1000);
+    return res.json(analyticsPayload);
   } catch (err) {
     return res.status(500).json({ error: 'Failed to load analytics.' });
   }
@@ -1236,6 +1274,8 @@ app.post('/api/leads', async (req, res) => {
   try {
     if (dbConnected) {
       const saved = await LeadSubmission.create(doc);
+      invalidateServerCache('leads:');
+      invalidateServerCache('analytics:');
       triggerLeadWebhook(saved);
       return res.status(201).json({ ok: true, lead: saved });
     }
@@ -1243,6 +1283,8 @@ app.post('/api/leads', async (req, res) => {
     const created = { _id: crypto.randomUUID(), ...doc, createdAt: new Date().toISOString() };
     local.unshift(created);
     writeLocalJson(LEADS_FALLBACK_FILE, local.slice(0, 1000));
+    invalidateServerCache('leads:');
+    invalidateServerCache('analytics:');
     triggerLeadWebhook(created);
     return res.status(201).json({ ok: true, lead: created });
   } catch {
@@ -1250,14 +1292,23 @@ app.post('/api/leads', async (req, res) => {
   }
 });
 
-app.get('/api/admin/leads', requireAdmin, async (_req, res) => {
+app.get('/api/admin/leads', requireAdmin, async (req, res) => {
+  const forceFresh = req.query.fresh === '1';
+  if (!forceFresh) {
+    const cached = getServerCache('leads:all');
+    if (cached) return res.json(cached);
+  }
   try {
     if (dbConnected) {
       const leads = await LeadSubmission.find().sort({ createdAt: -1 }).limit(500).lean();
-      return res.json({ leads });
+      const payload = { leads };
+      setServerCache('leads:all', payload, 20 * 1000);
+      return res.json(payload);
     }
     const leads = readLocalJson(LEADS_FALLBACK_FILE);
-    return res.json({ leads });
+    const payload = { leads };
+    setServerCache('leads:all', payload, 20 * 1000);
+    return res.json(payload);
   } catch {
     return res.status(500).json({ error: 'Failed to load leads.' });
   }
@@ -1278,6 +1329,8 @@ app.patch('/api/admin/leads/:id', requireAdmin, async (req, res) => {
         { new: true }
       );
       if (!updated) return res.status(404).json({ error: 'Lead not found.' });
+      invalidateServerCache('leads:');
+      invalidateServerCache('analytics:');
       recordAuditLog(req.admin, 'Updated Lead', updated.email || updated.formType, `Status: ${updated.status}`);
       return res.json({ ok: true, lead: updated });
     }
@@ -1286,6 +1339,8 @@ app.patch('/api/admin/leads/:id', requireAdmin, async (req, res) => {
     if (idx === -1) return res.status(404).json({ error: 'Lead not found.' });
     local[idx] = { ...local[idx], ...updates, updatedAt: new Date().toISOString() };
     writeLocalJson(LEADS_FALLBACK_FILE, local);
+    invalidateServerCache('leads:');
+    invalidateServerCache('analytics:');
     recordAuditLog(req.admin, 'Updated Lead', local[idx].email || local[idx].formType, `Status: ${local[idx].status}`);
     return res.json({ ok: true, lead: local[idx] });
   } catch {
@@ -1297,10 +1352,14 @@ app.delete('/api/admin/leads/:id', requireAdmin, async (req, res) => {
   try {
     if (dbConnected) {
       await LeadSubmission.findByIdAndDelete(req.params.id);
+      invalidateServerCache('leads:');
+      invalidateServerCache('analytics:');
       return res.json({ ok: true });
     }
     const local = readLocalJson(LEADS_FALLBACK_FILE).filter((l) => l._id !== req.params.id);
     writeLocalJson(LEADS_FALLBACK_FILE, local);
+    invalidateServerCache('leads:');
+    invalidateServerCache('analytics:');
     recordAuditLog(req.admin, 'Deleted Lead', req.params.id);
     return res.json({ ok: true });
   } catch {
@@ -1311,7 +1370,14 @@ app.delete('/api/admin/leads/:id', requireAdmin, async (req, res) => {
 // ---------- SITE CONTENT CMS, AUDIT LOG & WEBHOOK ROUTES ----------
 app.get('/api/site-content', async (_req, res) => {
   try {
+    const cached = getServerCache('site-content');
+    if (cached) {
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+      return res.json({ data: cached });
+    }
     const data = await readSiteContentStore();
+    setServerCache('site-content', data, 5 * 60 * 1000);
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     return res.json({ data });
   } catch {
     return res.json({ data: {} });
@@ -1327,6 +1393,7 @@ app.put('/api/site-content', requireAdmin, async (req, res) => {
     const existing = await readSiteContentStore();
     const merged = { ...existing, ...incoming };
     await writeSiteContentStore(merged);
+    setServerCache('site-content', merged, 5 * 60 * 1000);
     await recordAuditLog(
       req.admin,
       'Updated Site CMS',
@@ -1343,6 +1410,7 @@ app.put('/api/site-content', requireAdmin, async (req, res) => {
 app.post('/api/site-content/reset', requireAdmin, async (_req, res) => {
   try {
     await writeSiteContentStore({});
+    invalidateServerCache('site-content');
     await recordAuditLog(_req.admin, 'Reset Site CMS', 'all', 'Restored default site content');
     return res.json({ ok: true, data: {} });
   } catch {
@@ -1829,17 +1897,33 @@ app.get('/api/blogs', async (req, res) => {
     return res.status(401).json({ error: 'Unauthorized to view drafts.' });
   }
 
+  const cacheKey = wantsAll ? 'blogs:all' : 'blogs:published';
+  const forceFresh = req.query.fresh === '1';
+  if (!forceFresh) {
+    const cached = getServerCache(cacheKey);
+    if (cached) {
+      if (!wantsAll) res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+      return res.json(cached);
+    }
+  }
+
   try {
     await publishDueScheduledBlogs();
     if (dbConnected) {
       const filter = wantsAll ? {} : { status: 'published' };
       const blogs = await Blog.find(filter).sort({ createdAt: -1 }).lean();
-      return res.json({ blogs, storageMode: 'mongodb' });
+      const payload = { blogs, storageMode: 'mongodb' };
+      setServerCache(cacheKey, payload, wantsAll ? 30 * 1000 : 60 * 1000);
+      if (!wantsAll) res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+      return res.json(payload);
     }
     const local = readLocalBlogs();
     const filtered = wantsAll ? local : local.filter((b) => b.status === 'published');
     filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    return res.json({ blogs: filtered, storageMode: 'local-json' });
+    const payload = { blogs: filtered, storageMode: 'local-json' };
+    setServerCache(cacheKey, payload, wantsAll ? 30 * 1000 : 60 * 1000);
+    if (!wantsAll) res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+    return res.json(payload);
   } catch (err) {
     return res.status(500).json({ error: 'Failed to load blogs.' });
   }
@@ -1902,6 +1986,7 @@ app.post('/api/blogs', requireAdmin, async (req, res) => {
         await Blog.updateMany({ featured: true }, { $set: { featured: false } });
       }
       const created = await Blog.create({ ...payload, ...uploaderMeta, slug: uniqueSlug });
+      invalidateServerCache('blogs:');
       return res.status(201).json({ blog: created, storageMode: 'mongodb' });
     }
 
@@ -1927,6 +2012,7 @@ app.post('/api/blogs', requireAdmin, async (req, res) => {
     };
     local.unshift(created);
     writeLocalBlogs(local);
+    invalidateServerCache('blogs:');
     return res.status(201).json({ blog: created, storageMode: 'local-json' });
   } catch (err) {
     return res.status(500).json({ error: 'Failed to create blog.' });
@@ -1955,6 +2041,7 @@ app.put('/api/blogs/:id', requireAdmin, async (req, res) => {
           { $set: { featured: false } }
         );
       }
+      invalidateServerCache('blogs:');
       return res.json({ blog: updated, storageMode: 'mongodb' });
     }
 
@@ -1968,6 +2055,7 @@ app.put('/api/blogs/:id', requireAdmin, async (req, res) => {
     }
     local[idx] = { ...local[idx], ...payload, updatedAt: new Date().toISOString() };
     writeLocalBlogs(local);
+    invalidateServerCache('blogs:');
     return res.json({ blog: local[idx], storageMode: 'local-json' });
   } catch (err) {
     return res.status(500).json({ error: 'Failed to update blog.' });
@@ -1981,6 +2069,7 @@ app.delete('/api/blogs/:id', requireAdmin, async (req, res) => {
     if (dbConnected) {
       const deleted = await Blog.findByIdAndDelete(id);
       if (!deleted) return res.status(404).json({ error: 'Blog not found.' });
+      invalidateServerCache('blogs:');
       return res.json({ success: true, id });
     }
 
@@ -1988,6 +2077,7 @@ app.delete('/api/blogs/:id', requireAdmin, async (req, res) => {
     const next = local.filter((b) => b._id !== id && b.slug !== id);
     if (next.length === local.length) return res.status(404).json({ error: 'Blog not found.' });
     writeLocalBlogs(next);
+    invalidateServerCache('blogs:');
     return res.json({ success: true, id });
   } catch (err) {
     return res.status(500).json({ error: 'Failed to delete blog.' });

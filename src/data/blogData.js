@@ -917,7 +917,31 @@ const readLocalStore = () => {
   }
 };
 
+const BLOG_TTL_MS = 60 * 1000;
+const blogClientCache = new Map();
+const blogInflight = new Map();
+
+const getClientBlogCache = (key, maxAgeMs = BLOG_TTL_MS) => {
+  const entry = blogClientCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.ts > maxAgeMs) return null;
+  return entry.val;
+};
+
+const invalidateClientBlogCache = () => {
+  blogClientCache.clear();
+};
+
+const cacheLocalStore = (blogs) => {
+  try {
+    localStorage.setItem(LOCAL_BLOGS_KEY, JSON.stringify(blogs));
+  } catch {
+    // ignore storage errors
+  }
+};
+
 const notifyBlogsChanged = () => {
+  invalidateClientBlogCache();
   try {
     window.dispatchEvent(new Event('ag-blogs-updated'));
     if (typeof BroadcastChannel !== 'undefined') {
@@ -931,49 +955,77 @@ const notifyBlogsChanged = () => {
 };
 
 const writeLocalStore = (blogs) => {
-  try {
-    localStorage.setItem(LOCAL_BLOGS_KEY, JSON.stringify(blogs));
-  } catch {
-    // ignore storage errors
-  }
+  cacheLocalStore(blogs);
   notifyBlogsChanged();
 };
 
-export const fetchPublishedBlogs = async () => {
-  try {
-    const res = await fetch('/api/blogs');
-    if (res.ok) {
-      const data = await res.json();
-      const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
-      writeLocalStore(serverBlogs);
-      return { blogs: serverBlogs, source: data.storageMode || 'server' };
-    }
-  } catch {
-    // fallback below only when backend is unreachable
+export const fetchPublishedBlogs = async (force = false) => {
+  if (!force) {
+    const cached = getClientBlogCache('published', BLOG_TTL_MS);
+    if (cached) return cached;
   }
-  const localPublished = readLocalStore().filter((b) => b.status === 'published');
-  return { blogs: localPublished, source: 'local' };
+  const inflightKey = force ? 'published:force' : 'published';
+  if (blogInflight.has(inflightKey)) return blogInflight.get(inflightKey);
+
+  const reqPromise = (async () => {
+    try {
+      const res = await fetch(force ? '/api/blogs?fresh=1' : '/api/blogs');
+      if (res.ok) {
+        const data = await res.json();
+        const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
+        cacheLocalStore(serverBlogs);
+        const result = { blogs: serverBlogs, source: data.storageMode || 'server' };
+        blogClientCache.set('published', { val: result, ts: Date.now() });
+        return result;
+      }
+    } catch {
+      // fallback below only when backend is unreachable
+    }
+    const localPublished = readLocalStore().filter((b) => b.status === 'published');
+    return { blogs: localPublished, source: 'local' };
+  })().finally(() => {
+    blogInflight.delete(inflightKey);
+  });
+
+  blogInflight.set(inflightKey, reqPromise);
+  return reqPromise;
 };
 
-export const fetchAllBlogsAdmin = async () => {
+export const fetchAllBlogsAdmin = async (force = false) => {
   const token = getStoredToken();
-  try {
-    const res = await fetch('/api/blogs?all=true', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
-      writeLocalStore(serverBlogs);
-      return { blogs: serverBlogs, source: data.storageMode || 'server' };
-    }
-    if (res.status === 401 && token && !token.startsWith('local-')) {
-      return { blogs: [], unauthorized: true, source: 'server' };
-    }
-  } catch {
-    // fallback below only when backend is unreachable
+  if (!force) {
+    const cached = getClientBlogCache('admin-all', 45 * 1000);
+    if (cached) return cached;
   }
-  return { blogs: readLocalStore(), source: 'local' };
+  const inflightKey = force ? 'admin-all:force' : 'admin-all';
+  if (blogInflight.has(inflightKey)) return blogInflight.get(inflightKey);
+
+  const reqPromise = (async () => {
+    try {
+      const res = await fetch(force ? '/api/blogs?all=true&fresh=1' : '/api/blogs?all=true', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
+        cacheLocalStore(serverBlogs);
+        const result = { blogs: serverBlogs, source: data.storageMode || 'server' };
+        blogClientCache.set('admin-all', { val: result, ts: Date.now() });
+        return result;
+      }
+      if (res.status === 401 && token && !token.startsWith('local-')) {
+        return { blogs: [], unauthorized: true, source: 'server' };
+      }
+    } catch {
+      // fallback below only when backend is unreachable
+    }
+    return { blogs: readLocalStore(), source: 'local' };
+  })().finally(() => {
+    blogInflight.delete(inflightKey);
+  });
+
+  blogInflight.set(inflightKey, reqPromise);
+  return reqPromise;
 };
 
 export const fetchBlogBySlug = async (slug) => {
