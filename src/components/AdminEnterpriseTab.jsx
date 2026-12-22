@@ -14,14 +14,88 @@ import { COVER_PRESETS, getStoredToken } from '../data/blogData';
 import { useSiteContent } from '../context/SiteContentContext';
 import { fetchAdminLeads } from '../utils/tracker';
 
-export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
+export const AdminMediaTab = ({ blogs = [] }) => {
+  const { siteContent } = useSiteContent();
+  const [copiedUrl, setCopiedUrl] = useState('');
+
+  const mediaLibrary = useMemo(() => {
+    const map = new Map();
+    COVER_PRESETS.forEach((p) => map.set(p.url, { url: p.url, label: `Preset: ${p.label}` }));
+    if (siteContent.founder?.image) {
+      map.set(siteContent.founder.image, { url: siteContent.founder.image, label: 'Founder Photo' });
+    }
+    blogs.forEach((b) => {
+      if (b.coverImage) {
+        map.set(b.coverImage, { url: b.coverImage, label: `Blog: ${b.title}` });
+      }
+    });
+    return Array.from(map.values());
+  }, [blogs, siteContent.founder?.image]);
+
+  return (
+    <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <ImageIcon className="w-5 h-5 text-cyan-400" />
+          <div>
+            <h2 className="font-display text-lg font-bold text-white">
+              Media Library ({mediaLibrary.length})
+            </h2>
+            <p className="text-xs text-slate-400">
+              All blog cover photos, founder images, and presets — click Copy to reuse any URL.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+        {mediaLibrary.map((m, idx) => (
+          <div
+            key={idx}
+            className="rounded-2xl overflow-hidden border border-white/10 bg-[#05070B]/70 flex flex-col"
+          >
+            <div className="aspect-[16/10] w-full overflow-hidden bg-[#070B14]">
+              <img
+                src={m.url}
+                alt={m.label}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="p-2.5 flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono text-slate-300 truncate">{m.label}</span>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(m.url);
+                    setCopiedUrl(m.url);
+                    setTimeout(() => setCopiedUrl(''), 1500);
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-cyan-500/20 text-cyan-300 cursor-pointer shrink-0"
+                title="Copy URL"
+              >
+                {copiedUrl === m.url ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export const AdminActivityTab = ({ blogs = [], showNotice }) => {
   const { siteContent, saveSiteContentSection } = useSiteContent();
   const [webhookUrl, setWebhookUrl] = useState(siteContent.settings?.webhookUrl || '');
   const [savingWebhook, setSavingWebhook] = useState(false);
   const [testingWebhook, setTestingWebhook] = useState(false);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loadingAudit, setLoadingAudit] = useState(true);
-  const [copiedUrl, setCopiedUrl] = useState('');
 
   useEffect(() => {
     setWebhookUrl(siteContent.settings?.webhookUrl || '');
@@ -93,20 +167,6 @@ export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
     }
   };
 
-  const mediaLibrary = useMemo(() => {
-    const map = new Map();
-    COVER_PRESETS.forEach((p) => map.set(p.url, { url: p.url, label: `Preset: ${p.label}` }));
-    if (siteContent.founder?.image) {
-      map.set(siteContent.founder.image, { url: siteContent.founder.image, label: 'Founder Photo' });
-    }
-    blogs.forEach((b) => {
-      if (b.coverImage) {
-        map.set(b.coverImage, { url: b.coverImage, label: `Blog: ${b.title}` });
-      }
-    });
-    return Array.from(map.values());
-  }, [blogs, siteContent.founder?.image]);
-
   const handleFullBackup = async () => {
     const leads = await fetchAdminLeads();
     const backup = {
@@ -127,7 +187,6 @@ export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
 
   return (
     <div className="space-y-6">
-      {/* 1. Instant Lead Webhook Alerts + Full Backup */}
       <div className="grid lg:grid-cols-12 gap-6 min-w-0">
         <div className="lg:col-span-8 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
           <div className="flex items-center gap-2.5">
@@ -187,63 +246,11 @@ export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
         </div>
       </div>
 
-      {/* 2. Media Library */}
-      <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ImageIcon className="w-4 h-4 text-cyan-400" />
-            <h2 className="font-display text-lg font-bold text-white">
-              Media Library ({mediaLibrary.length})
-            </h2>
-          </div>
-          <span className="text-xs font-mono text-slate-400">Click Copy URL to reuse anywhere</span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-          {mediaLibrary.map((m, idx) => (
-            <div
-              key={idx}
-              className="rounded-2xl overflow-hidden border border-white/10 bg-[#05070B]/70 flex flex-col"
-            >
-              <div className="aspect-[16/10] w-full overflow-hidden bg-[#070B14]">
-                <img
-                  src={m.url}
-                  alt={m.label}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="p-2.5 flex items-center justify-between gap-2">
-                <span className="text-[10px] font-mono text-slate-300 truncate">{m.label}</span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(m.url);
-                      setCopiedUrl(m.url);
-                      setTimeout(() => setCopiedUrl(''), 1500);
-                    } catch {
-                      // ignore
-                    }
-                  }}
-                  className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-cyan-500/20 text-cyan-300 cursor-pointer shrink-0"
-                  title="Copy URL"
-                >
-                  {copiedUrl === m.url ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 3. Activity Audit Log */}
       <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-cyan-400" />
-            <h2 className="font-display text-lg font-bold text-white">Activity Audit Log</h2>
+            <h2 className="font-display text-lg font-bold text-white">Admin Activity Audit Log</h2>
           </div>
           <button
             type="button"
@@ -260,17 +267,14 @@ export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
           <div className="py-6 text-center text-xs text-slate-400 flex flex-col items-center gap-2">
             <ShieldAlert className="w-6 h-6 text-slate-500" />
             <span>
-              No server audit events yet. Actions like saving CMS sections, updating lead status, and testing webhooks are logged here.
+              No server audit events yet. Saving pages, updating lead status, and testing webhooks are logged here.
             </span>
           </div>
         ) : (
           <>
             <div className="md:hidden space-y-2.5">
               {auditLogs.map((log) => (
-                <div
-                  key={log._id}
-                  className="rounded-2xl bg-[#05070B]/60 border border-white/10 p-3.5 space-y-1 text-xs"
-                >
+                <div key={log._id} className="rounded-2xl bg-[#05070B]/60 border border-white/10 p-3.5 space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-cyan-300 font-semibold">{log.action}</span>
                     <span className="text-[10px] font-mono text-slate-400">
@@ -278,7 +282,6 @@ export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
                     </span>
                   </div>
                   <div className="text-slate-300 break-words">{log.target || '—'}</div>
-                  {log.details && <div className="text-slate-400 break-words">{log.details}</div>}
                   <div className="text-[10px] font-mono text-slate-500">
                     {log.createdAt ? new Date(log.createdAt).toLocaleString('en-IN') : '—'}
                   </div>
@@ -287,31 +290,31 @@ export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
             </div>
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[540px]">
-              <thead>
-                <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
-                  <th className="py-2 pr-3">Actor</th>
-                  <th className="py-2 px-3">Action</th>
-                  <th className="py-2 px-3">Target</th>
-                  <th className="py-2 px-3">Details</th>
-                  <th className="py-2 pl-3">Time</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5 text-xs">
-                {auditLogs.map((log) => (
-                  <tr key={log._id} className="hover:bg-white/[0.02]">
-                    <td className="py-2.5 pr-3 text-white font-medium">
-                      {log.actorName} <span className="text-[10px] font-mono text-cyan-400">({log.actorRole})</span>
-                    </td>
-                    <td className="py-2.5 px-3 text-cyan-300 font-mono">{log.action}</td>
-                    <td className="py-2.5 px-3 text-slate-300">{log.target || '—'}</td>
-                    <td className="py-2.5 px-3 text-slate-400">{log.details || '—'}</td>
-                    <td className="py-2.5 pl-3 text-slate-400 font-mono">
-                      {log.createdAt ? new Date(log.createdAt).toLocaleString('en-IN') : '—'}
-                    </td>
+                <thead>
+                  <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
+                    <th className="py-2 pr-3">Actor</th>
+                    <th className="py-2 px-3">Action</th>
+                    <th className="py-2 px-3">Target</th>
+                    <th className="py-2 px-3">Details</th>
+                    <th className="py-2 pl-3">Time</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-white/5 text-xs">
+                  {auditLogs.map((log) => (
+                    <tr key={log._id} className="hover:bg-white/[0.02]">
+                      <td className="py-2.5 pr-3 text-white font-medium">
+                        {log.actorName} <span className="text-[10px] font-mono text-cyan-400">({log.actorRole})</span>
+                      </td>
+                      <td className="py-2.5 px-3 text-cyan-300 font-mono">{log.action}</td>
+                      <td className="py-2.5 px-3 text-slate-300">{log.target || '—'}</td>
+                      <td className="py-2.5 px-3 text-slate-400">{log.details || '—'}</td>
+                      <td className="py-2.5 pl-3 text-slate-400 font-mono">
+                        {log.createdAt ? new Date(log.createdAt).toLocaleString('en-IN') : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </>
         )}

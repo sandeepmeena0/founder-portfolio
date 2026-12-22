@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Activity,
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
-  BarChart3,
   CalendarClock,
   CheckCircle2,
   Database,
@@ -22,6 +23,7 @@ import {
   Lock,
   LogOut,
   Mail,
+  MapPin,
   Menu,
   Moon,
   Plus,
@@ -40,10 +42,15 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import { AdminAnalyticsTab } from '../components/AdminAnalyticsTab';
+import {
+  AdminDashboardOverview,
+  AdminVisitorsView,
+  AdminTrafficView,
+  AdminLocationsView,
+} from '../components/AdminAnalyticsTab';
 import { AdminLeadsTab } from '../components/AdminLeadsTab';
 import { AdminCmsTab } from '../components/AdminCmsTab';
-import { AdminEnterpriseTab } from '../components/AdminEnterpriseTab';
+import { AdminMediaTab, AdminActivityTab } from '../components/AdminEnterpriseTab';
 import { fetchAdminLeads } from '../utils/tracker';
 import {
   BLOG_CATEGORIES,
@@ -328,7 +335,7 @@ export const AdminPage = () => {
   const [loginBusy, setLoginBusy] = useState(false);
 
   // Dashboard state
-  const [activeTab, setActiveTab] = useState('analytics'); // 'analytics' | 'leads' | 'cms' | 'editor' | 'history' | 'preview' | 'enterprise' | 'team'
+  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'leads' | 'cms' | 'history' | 'media' | 'visitors' | 'traffic' | 'locations' | 'activity' | 'team' | 'editor' | 'preview'
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLight, setIsLight] = useState(() =>
     typeof document !== 'undefined'
@@ -1018,34 +1025,52 @@ export const AdminPage = () => {
     {
       title: 'Overview',
       items: [
-        { id: 'analytics', label: 'Dashboard & Analytics', icon: LayoutDashboard },
-        { id: 'leads', label: 'Leads & Forms CRM', icon: Inbox, badge: newLeadsCount },
+        { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
       ],
     },
     {
-      title: 'Content & Pages',
+      title: 'Submissions',
       items: [
-        { id: 'cms', label: 'Site Page Manager', icon: SlidersHorizontal },
-        { id: 'editor', label: editingId ? 'Edit Blog Post' : 'Write New Blog', icon: FilePlus2 },
-        { id: 'history', label: `All Blogs (${blogs.length})`, icon: History },
-        { id: 'preview', label: 'Live Blog Preview', icon: Eye },
+        { id: 'leads', label: 'Leads & Forms', icon: Inbox, badge: newLeadsCount },
       ],
     },
     {
-      title: 'Enterprise & Team',
+      title: 'Website',
       items: [
-        { id: 'enterprise', label: 'Alerts, Media & Audit', icon: ShieldCheck },
+        { id: 'cms', label: 'Manage Pages', icon: SlidersHorizontal },
+        { id: 'history', label: 'Blogs', icon: FileText, badge: blogs.length, badgeTone: 'neutral' },
+        { id: 'media', label: 'Media Library', icon: ImageIcon },
+      ],
+    },
+    {
+      title: 'Analytics',
+      items: [
+        { id: 'visitors', label: 'Visitors', icon: Users },
+        { id: 'traffic', label: 'Traffic & Pages', icon: Activity },
+        { id: 'locations', label: 'Locations & Map', icon: MapPin },
+      ],
+    },
+    {
+      title: 'Administration',
+      items: [
         {
           id: 'team',
-          label: isSuperAdmin ? 'Team & Settings' : 'Account & Password',
-          icon: isSuperAdmin ? Users : KeyRound,
+          label: isSuperAdmin ? 'Users & Access' : 'My Account',
+          icon: isSuperAdmin ? UserPlus : KeyRound,
         },
+        { id: 'activity', label: 'Alerts & Activity', icon: ShieldCheck },
       ],
     },
   ];
 
   const activeNavTitle =
-    navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || 'Admin Dashboard';
+    activeTab === 'editor'
+      ? editingId
+        ? 'Edit Blog Post'
+        : 'Write New Blog'
+      : activeTab === 'preview'
+      ? 'Live Blog Preview'
+      : navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || 'Dashboard';
 
   const handleSelectTab = (id) => {
     setActiveTab(id);
@@ -1092,22 +1117,32 @@ export const AdminPage = () => {
               <div className="space-y-1">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const active = activeTab === item.id;
+                  const active =
+                    activeTab === item.id ||
+                    (item.id === 'history' && (activeTab === 'editor' || activeTab === 'preview'));
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => handleSelectTab(item.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer text-left ${
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer text-left ${
                         active
-                          ? 'bg-gradient-to-r from-cyan-500/20 to-blue-600/15 text-cyan-300 border border-cyan-400/35 shadow-sm'
-                          : 'text-slate-300 hover:text-white hover:bg-white/[0.04] border border-transparent'
+                          ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/20'
+                          : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
                       }`}
                     >
-                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-400' : 'text-slate-400'}`} />
+                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
                       <span className="truncate flex-1">{item.label}</span>
                       {item.badge > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[10px] font-mono font-bold text-amber-300 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold shrink-0 ${
+                            active
+                              ? 'bg-white/20 text-white'
+                              : item.badgeTone === 'neutral'
+                              ? 'bg-white/[0.07] text-slate-300'
+                              : 'bg-amber-500/20 border border-amber-400/40 text-amber-300'
+                          }`}
+                        >
                           {item.badge}
                         </span>
                       )}
@@ -1264,25 +1299,8 @@ export const AdminPage = () => {
             </div>
           )}
 
-          {/* Actionable Unread Leads Banner on Dashboard */}
-          {activeTab === 'analytics' && newLeadsCount > 0 && (
-            <div className="rounded-2xl bg-amber-500/10 border border-amber-400/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs sm:text-sm text-amber-200">
-                <strong className="font-semibold text-amber-300">{newLeadsCount}</strong> new form submission
-                {newLeadsCount === 1 ? ' is' : 's are'} waiting on a reply.
-              </div>
-              <button
-                type="button"
-                onClick={() => handleSelectTab('leads')}
-                className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
-              >
-                Review Leads →
-              </button>
-            </div>
-          )}
-
-          {/* Quick Blog Stats Strip (shown on Dashboard & All Blogs) */}
-          {(activeTab === 'analytics' || activeTab === 'history') && (
+          {/* Quick Blog Stats Strip (shown on Blogs list only) */}
+          {activeTab === 'history' && (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               {[
                 { label: 'Total Blogs', value: stats.total, color: 'text-white' },
@@ -1303,22 +1321,47 @@ export const AdminPage = () => {
             </div>
           )}
 
-        {/* TAB 0A: ANALYTICS & PAGE VISITING */}
-        {activeTab === 'analytics' && <AdminAnalyticsTab />}
-
-        {/* TAB 0B: LEADS & ALL-FORMS SUBMISSIONS */}
-        {activeTab === 'leads' && <AdminLeadsTab />}
-
-        {/* TAB 0C: WEBSITE PAGE & CONTENT CMS */}
-        {activeTab === 'cms' && <AdminCmsTab showNotice={showNotice} />}
-
-        {/* TAB 0D: ENTERPRISE ALERTS, MEDIA & AUDIT LOG */}
-        {activeTab === 'enterprise' && (
-          <AdminEnterpriseTab blogs={blogs} showNotice={showNotice} />
+        {/* OVERVIEW: CLEAN EXECUTIVE DASHBOARD */}
+        {activeTab === 'dashboard' && (
+          <AdminDashboardOverview
+            blogStats={stats}
+            newLeadsCount={newLeadsCount}
+            onNavigate={handleSelectTab}
+          />
         )}
 
-        {/* TAB 1: PAGE-FORMAT BLOG EDITOR */}
+        {/* SUBMISSIONS: LEADS & ALL-FORMS CRM */}
+        {activeTab === 'leads' && <AdminLeadsTab />}
+
+        {/* WEBSITE: MANAGE PAGES */}
+        {activeTab === 'cms' && <AdminCmsTab showNotice={showNotice} />}
+
+        {/* WEBSITE: MEDIA LIBRARY */}
+        {activeTab === 'media' && <AdminMediaTab blogs={blogs} />}
+
+        {/* ANALYTICS: SEPARATE VISITORS, TRAFFIC & LOCATIONS */}
+        {activeTab === 'visitors' && <AdminVisitorsView />}
+        {activeTab === 'traffic' && <AdminTrafficView />}
+        {activeTab === 'locations' && <AdminLocationsView />}
+
+        {/* ADMINISTRATION: ALERTS & ACTIVITY LOG */}
+        {activeTab === 'activity' && (
+          <AdminActivityTab blogs={blogs} showNotice={showNotice} />
+        )}
+
+        {/* BLOG EDITOR (Opened from Blogs → + Add Blog / Edit) */}
         {activeTab === 'editor' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('history')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Back to All Blogs
+              </button>
+            </div>
           <div className="grid lg:grid-cols-12 gap-6 items-start min-w-0">
             {/* Left: Structured Blog Upload Form */}
             <div className="lg:col-span-8 space-y-6 min-w-0">
@@ -2484,19 +2527,20 @@ export const AdminPage = () => {
               </div>
             </aside>
           </div>
+          </div>
         )}
 
         {/* TAB 2: BLOG HISTORY */}
         {activeTab === 'history' && (
           <div className="space-y-5">
-            <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-white/10 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-white/10 flex flex-col lg:flex-row lg:items-center gap-3">
               <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Search upload history by title, slug, or category..."
+                  placeholder="Search blogs by title, slug, or category..."
                   className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
               </div>
@@ -2506,7 +2550,7 @@ export const AdminPage = () => {
                     key={st}
                     type="button"
                     onClick={() => setStatusFilter(st)}
-                    className={`px-3.5 py-2 rounded-full text-xs font-medium capitalize cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium capitalize cursor-pointer ${
                       statusFilter === st
                         ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
                         : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
@@ -2515,6 +2559,16 @@ export const AdminPage = () => {
                     {st}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetEditor();
+                    setActiveTab('editor');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Blog
+                </button>
               </div>
             </div>
 
