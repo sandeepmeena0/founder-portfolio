@@ -13,6 +13,8 @@ const BLOGS_FALLBACK_FILE = path.join(__dirname, 'blogs.json');
 const USERS_FALLBACK_FILE = path.join(__dirname, 'users.json');
 const VISITORS_FALLBACK_FILE = path.join(__dirname, 'visitors.json');
 const LEADS_FALLBACK_FILE = path.join(__dirname, 'leads.json');
+const SITE_CONTENT_FALLBACK_FILE = path.join(__dirname, 'site-content.json');
+const AUDIT_FALLBACK_FILE = path.join(__dirname, 'audit.json');
 
 dotenv.config({ path: './server/.env' });
 
@@ -282,6 +284,107 @@ const leadSubmissionSchema = new mongoose.Schema(
 
 const LeadSubmission =
   mongoose.models.LeadSubmission || mongoose.model('LeadSubmission', leadSubmissionSchema);
+
+// MongoDB SiteContent CMS Schema
+const siteContentSchema = new mongoose.Schema(
+  {
+    key: { type: String, required: true, unique: true, default: 'main' },
+    data: { type: mongoose.Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+const SiteContent = mongoose.models.SiteContent || mongoose.model('SiteContent', siteContentSchema);
+
+// MongoDB Audit Log Schema
+const auditLogSchema = new mongoose.Schema(
+  {
+    actorName: { type: String, default: 'Admin' },
+    actorEmail: { type: String, default: '' },
+    actorRole: { type: String, default: 'admin' },
+    action: { type: String, required: true },
+    target: { type: String, default: '' },
+    details: { type: String, default: '' },
+  },
+  { timestamps: true }
+);
+const AuditLog = mongoose.models.AuditLog || mongoose.model('AuditLog', auditLogSchema);
+
+const readSiteContentStore = async () => {
+  if (dbConnected) {
+    try {
+      const doc = await SiteContent.findOne({ key: 'main' }).lean();
+      return doc?.data && typeof doc.data === 'object' ? doc.data : {};
+    } catch {
+      return {};
+    }
+  }
+  try {
+    if (!fs.existsSync(SITE_CONTENT_FALLBACK_FILE)) return {};
+    const parsed = JSON.parse(fs.readFileSync(SITE_CONTENT_FALLBACK_FILE, 'utf8'));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeSiteContentStore = async (data) => {
+  if (dbConnected) {
+    await SiteContent.findOneAndUpdate(
+      { key: 'main' },
+      { $set: { data } },
+      { upsert: true, new: true }
+    );
+    return;
+  }
+  try {
+    fs.writeFileSync(SITE_CONTENT_FALLBACK_FILE, JSON.stringify(data, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Failed to write site-content.json:', err.message);
+  }
+};
+
+const recordAuditLog = async (actor, action, target = '', details = '') => {
+  const entry = {
+    actorName: actor?.name || 'Avinash Gour',
+    actorEmail: actor?.email || '',
+    actorRole: actor?.role || 'admin',
+    action: String(action || ''),
+    target: String(target || ''),
+    details: String(details || ''),
+  };
+  try {
+    if (dbConnected) {
+      await AuditLog.create(entry);
+      return;
+    }
+    const list = readLocalJson(AUDIT_FALLBACK_FILE);
+    list.unshift({ _id: crypto.randomUUID(), ...entry, createdAt: new Date().toISOString() });
+    writeLocalJson(AUDIT_FALLBACK_FILE, list.slice(0, 400));
+  } catch {
+    // ignore audit errors
+  }
+};
+
+const triggerLeadWebhook = async (lead) => {
+  try {
+    const content = await readSiteContentStore();
+    const webhookUrl = String(content?.settings?.webhookUrl || '').trim();
+    if (!webhookUrl || !/^https?:\/\//i.test(webhookUrl)) return;
+    const summaryText = `New ${lead.formType} on ${lead.sourcePage} | ${lead.name || 'Visitor'} ${lead.email ? `(${lead.email})` : ''} ${lead.targetUrl || ''} | Location: ${[lead.city, lead.country].filter(Boolean).join(', ') || 'Unknown'}`;
+    await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: summaryText,
+        content: summaryText,
+        event: 'new_lead',
+        lead,
+      }),
+    }).catch(() => {});
+  } catch {
+    // non-blocking
+  }
+};
 
 const readLocalJson = (filePath) => {
   try {
@@ -707,6 +810,12 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
     const totalLeads = leads.length;
     const conversionRate =
       uniqueSessions > 0 ? Number(((totalLeads / uniqueSessions) * 100).toFixed(1)) : 0;
+    const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
+    const onlineNow = new Set(
+      events
+        .filter((e) => new Date(e.createdAt || 0) >= fiveMinsAgo)
+        .map((e) => e.sessionId || e._id)
+    ).size;
 
     // Daily trend
     const dailyMap = new Map();
@@ -826,6 +935,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
         avgTimeSec,
         totalLeads,
         conversionRate,
+        onlineNow,
         topPage: pageBreakdown[0]?.path || '/',
         topCountry: countryBreakdown[0]?.country || 'Unknown',
       },
@@ -866,12 +976,14 @@ app.post('/api/leads', async (req, res) => {
   try {
     if (dbConnected) {
       const saved = await LeadSubmission.create(doc);
+      triggerLeadWebhook(saved);
       return res.status(201).json({ ok: true, lead: saved });
     }
     const local = readLocalJson(LEADS_FALLBACK_FILE);
     const created = { _id: crypto.randomUUID(), ...doc, createdAt: new Date().toISOString() };
     local.unshift(created);
     writeLocalJson(LEADS_FALLBACK_FILE, local.slice(0, 1000));
+    triggerLeadWebhook(created);
     return res.status(201).json({ ok: true, lead: created });
   } catch {
     return res.status(500).json({ error: 'Failed to record form submission.' });
@@ -906,6 +1018,7 @@ app.patch('/api/admin/leads/:id', requireAdmin, async (req, res) => {
         { new: true }
       );
       if (!updated) return res.status(404).json({ error: 'Lead not found.' });
+      recordAuditLog(req.admin, 'Updated Lead', updated.email || updated.formType, `Status: ${updated.status}`);
       return res.json({ ok: true, lead: updated });
     }
     const local = readLocalJson(LEADS_FALLBACK_FILE);
@@ -913,6 +1026,7 @@ app.patch('/api/admin/leads/:id', requireAdmin, async (req, res) => {
     if (idx === -1) return res.status(404).json({ error: 'Lead not found.' });
     local[idx] = { ...local[idx], ...updates, updatedAt: new Date().toISOString() };
     writeLocalJson(LEADS_FALLBACK_FILE, local);
+    recordAuditLog(req.admin, 'Updated Lead', local[idx].email || local[idx].formType, `Status: ${local[idx].status}`);
     return res.json({ ok: true, lead: local[idx] });
   } catch {
     return res.status(500).json({ error: 'Failed to update lead.' });
@@ -927,9 +1041,84 @@ app.delete('/api/admin/leads/:id', requireAdmin, async (req, res) => {
     }
     const local = readLocalJson(LEADS_FALLBACK_FILE).filter((l) => l._id !== req.params.id);
     writeLocalJson(LEADS_FALLBACK_FILE, local);
+    recordAuditLog(req.admin, 'Deleted Lead', req.params.id);
     return res.json({ ok: true });
   } catch {
     return res.status(500).json({ error: 'Failed to delete lead.' });
+  }
+});
+
+// ---------- SITE CONTENT CMS, AUDIT LOG & WEBHOOK ROUTES ----------
+app.get('/api/site-content', async (_req, res) => {
+  try {
+    const data = await readSiteContentStore();
+    return res.json({ data });
+  } catch {
+    return res.json({ data: {} });
+  }
+});
+
+app.put('/api/site-content', requireAdmin, async (req, res) => {
+  const incoming = req.body?.data;
+  if (!incoming || typeof incoming !== 'object') {
+    return res.status(400).json({ error: 'Invalid site content payload.' });
+  }
+  try {
+    const existing = await readSiteContentStore();
+    const merged = { ...existing, ...incoming };
+    await writeSiteContentStore(merged);
+    await recordAuditLog(
+      req.admin,
+      'Updated Site CMS',
+      Object.keys(incoming).join(', '),
+      'Updated website content/settings'
+    );
+    return res.json({ ok: true, data: merged });
+  } catch {
+    return res.status(500).json({ error: 'Failed to save site content.' });
+  }
+});
+
+app.post('/api/site-content/reset', requireAdmin, async (_req, res) => {
+  try {
+    await writeSiteContentStore({});
+    await recordAuditLog(_req.admin, 'Reset Site CMS', 'all', 'Restored default site content');
+    return res.json({ ok: true, data: {} });
+  } catch {
+    return res.status(500).json({ error: 'Failed to reset site content.' });
+  }
+});
+
+app.get('/api/admin/audit', requireAdmin, async (_req, res) => {
+  try {
+    if (dbConnected) {
+      const logs = await AuditLog.find().sort({ createdAt: -1 }).limit(150).lean();
+      return res.json({ logs });
+    }
+    const logs = readLocalJson(AUDIT_FALLBACK_FILE);
+    return res.json({ logs });
+  } catch {
+    return res.status(500).json({ error: 'Failed to load audit logs.' });
+  }
+});
+
+app.post('/api/admin/test-webhook', requireAdmin, async (req, res) => {
+  const url = String(req.body?.webhookUrl || '').trim();
+  if (!url || !/^https?:\/\//i.test(url)) {
+    return res.status(400).json({ error: 'Please enter a valid http/https webhook URL.' });
+  }
+  try {
+    const testMsg = `Test Lead Alert from Infotive Admin Panel (triggered by ${req.admin?.name || 'Admin'})`;
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: testMsg, content: testMsg, event: 'test_webhook' }),
+    });
+    if (!r.ok) return res.status(400).json({ error: `Webhook returned HTTP ${r.status}` });
+    await recordAuditLog(req.admin, 'Tested Webhook', url);
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(400).json({ error: err.message || 'Webhook request failed.' });
   }
 });
 

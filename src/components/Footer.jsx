@@ -3,9 +3,13 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Mail, MapPin } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { useLang } from '../context/LanguageContext';
+import { useSiteContent } from '../context/SiteContentContext';
 
 export const Footer = () => {
   const { t } = useLang();
+  const { siteContent } = useSiteContent();
+  const founder = siteContent.founder;
+  const settings = siteContent.settings;
   return (
     <footer className="border-t border-white/10 bg-[#05070B]/90 backdrop-blur-xl mt-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -15,11 +19,11 @@ export const Footer = () => {
             <Link to="/" className="flex items-center gap-2.5">
               <BrandLogo className="w-11 h-8" />
               <span className="font-display font-bold text-white text-lg">
-                Avinash Gour
+                {founder.name || 'Avinash Gour'}
               </span>
             </Link>
             <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
-              {t.footer.desc}
+              {founder.tagline || t.footer.desc}
             </p>
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
               <MapPin className="w-3.5 h-3.5 text-cyan-400" />

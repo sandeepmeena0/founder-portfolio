@@ -1,10 +1,13 @@
 import React from 'react';
 import { ArrowRight, Bot, Layers, Zap, Sparkles, CheckCircle2, Cpu } from 'lucide-react';
-import { FOUNDER_INFO, VENTURES } from '../data/portfolioData';
+import { useSiteContent } from '../context/SiteContentContext';
 import { useLang } from '../context/LanguageContext';
 
 export const Hero = () => {
   const { t } = useLang();
+  const { siteContent } = useSiteContent();
+  const founder = siteContent.founder;
+  const ventures = siteContent.ventures;
   return (
     <section id="home" className="relative pt-24 pb-20 lg:pt-28 lg:pb-24 overflow-hidden">
       {/* Hero-only subtle faded grid */}
@@ -93,8 +96,8 @@ export const Hero = () => {
               <div className="relative glass-card rounded-[28px] p-3 overflow-hidden">
                 <div className="relative rounded-2xl overflow-hidden aspect-[4/5] bg-slate-950">
                   <img
-                    src={FOUNDER_INFO.image}
-                    alt={FOUNDER_INFO.name}
+                    src={founder.image}
+                    alt={founder.name}
                     className="w-full h-full object-cover object-top"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#030508] via-[#030508]/20 to-transparent opacity-90" />
@@ -103,7 +106,7 @@ export const Hero = () => {
                   <div className="absolute bottom-2.5 left-2.5 right-2.5 sm:bottom-3.5 sm:left-3.5 sm:right-3.5 glass-card rounded-xl sm:rounded-2xl px-3 py-2.5 sm:p-3.5 border border-white/15">
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-display font-bold text-white text-base sm:text-lg leading-tight truncate">
-                        {FOUNDER_INFO.name}
+                        {founder.name}
                       </p>
                       <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] sm:text-[11px] font-mono">
                         <CheckCircle2 className="w-3 h-3" />
@@ -111,7 +114,7 @@ export const Hero = () => {
                       </span>
                     </div>
                     <p className="text-[11px] sm:text-xs text-cyan-300 font-mono mt-0.5 leading-snug">
-                      {FOUNDER_INFO.title}
+                      {founder.title}
                     </p>
                   </div>
                 </div>
@@ -127,7 +130,7 @@ export const Hero = () => {
             {t.hero.ventures}
           </div>
           <div className="grid md:grid-cols-3 gap-6">
-            {VENTURES.map((v, idx) => (
+            {ventures.map((v, idx) => (
               <a
                 key={v.name}
                 href={v.url}

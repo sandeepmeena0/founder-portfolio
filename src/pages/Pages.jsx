@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { submitLeadSubmission } from '../utils/tracker';
+import { useSiteContent } from '../context/SiteContentContext';
 import {
   Bot,
   Cpu,
@@ -612,8 +613,10 @@ export const PortfolioPage = () => {
     'Performance Ads + Video Funnel': 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=1400&q=82',
     'Executive Brand Film & Reels Engine': 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fm=webp&fit=crop&w=1400&q=82',
   };
+  const { siteContent } = useSiteContent();
+  const caseStudies = siteContent.caseStudies;
   const filtered =
-    filter === 'All' ? CASE_STUDIES : CASE_STUDIES.filter((c) => c.category === filter);
+    filter === 'All' ? caseStudies : caseStudies.filter((c) => c.category === filter);
   const featured = filter === 'All' ? filtered[0] : null;
   const rest = filter === 'All' ? filtered.slice(1) : filtered;
 
@@ -774,12 +777,14 @@ export const PortfolioPage = () => {
 };
 
 export const AILabPage = () => {
+  const { siteContent } = useSiteContent();
+  const aiLabItems = siteContent.aiLabItems;
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [statusFilter, setStatusFilter] = useState('All');
   const statuses = ['All', 'Live Prototype', 'Internal Tool', 'R&D', 'Production Ready', 'EdTech Lab'];
   const filtered =
-    statusFilter === 'All' ? AI_LAB_ITEMS : AI_LAB_ITEMS.filter((i) => i.status === statusFilter);
-  const spotlight = filtered[selectedIdx] || filtered[0] || AI_LAB_ITEMS[0];
+    statusFilter === 'All' ? aiLabItems : aiLabItems.filter((i) => i.status === statusFilter);
+  const spotlight = filtered[selectedIdx] || filtered[0] || aiLabItems[0];
 
   const LOGS = {
     'Voice-to-CRM Agent': [

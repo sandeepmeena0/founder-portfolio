@@ -42,6 +42,8 @@ import {
 } from 'lucide-react';
 import { AdminAnalyticsTab } from '../components/AdminAnalyticsTab';
 import { AdminLeadsTab } from '../components/AdminLeadsTab';
+import { AdminCmsTab } from '../components/AdminCmsTab';
+import { AdminEnterpriseTab } from '../components/AdminEnterpriseTab';
 import {
   BLOG_CATEGORIES,
   COVER_PRESETS,
@@ -1011,16 +1013,18 @@ export const AdminPage = () => {
       ],
     },
     {
-      title: 'Blog & Content',
+      title: 'Website & Blog CMS',
       items: [
+        { id: 'cms', label: 'Page & Content CMS', icon: SlidersHorizontal },
         { id: 'editor', label: editingId ? 'Edit Blog Post' : 'Write New Blog', icon: FilePlus2 },
         { id: 'history', label: `All Blogs (${blogs.length})`, icon: History },
         { id: 'preview', label: 'Live Blog Preview', icon: Eye },
       ],
     },
     {
-      title: 'Administration',
+      title: 'Enterprise & Team',
       items: [
+        { id: 'enterprise', label: 'Alerts, Media & Audit', icon: ShieldCheck },
         {
           id: 'team',
           label: isSuperAdmin ? 'Team & Settings' : 'Account & Password',
@@ -1272,6 +1276,14 @@ export const AdminPage = () => {
 
         {/* TAB 0B: LEADS & ALL-FORMS SUBMISSIONS */}
         {activeTab === 'leads' && <AdminLeadsTab />}
+
+        {/* TAB 0C: WEBSITE PAGE & CONTENT CMS */}
+        {activeTab === 'cms' && <AdminCmsTab showNotice={showNotice} />}
+
+        {/* TAB 0D: ENTERPRISE ALERTS, MEDIA & AUDIT LOG */}
+        {activeTab === 'enterprise' && (
+          <AdminEnterpriseTab blogs={blogs} showNotice={showNotice} />
+        )}
 
         {/* TAB 1: PAGE-FORMAT BLOG EDITOR */}
         {activeTab === 'editor' && (

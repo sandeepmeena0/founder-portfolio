@@ -4,6 +4,7 @@ import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { LanguageProvider, AutoPageTranslator, useLang } from './context/LanguageContext';
+import { SiteContentProvider } from './context/SiteContentContext';
 import { trackPageView, trackPageDuration } from './utils/tracker';
 import {
   HomePage,
@@ -246,6 +247,7 @@ export function App() {
 
   return (
     <LanguageProvider>
+      <SiteContentProvider>
       <BrowserRouter>
       <ScrollProgressBar />
       <ScrollToTop lenisRef={lenisRef} />
@@ -272,6 +274,7 @@ export function App() {
         <AppShell />
       </div>
       </BrowserRouter>
+      </SiteContentProvider>
     </LanguageProvider>
   );
 }
