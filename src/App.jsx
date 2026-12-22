@@ -92,7 +92,7 @@ function PageTracker() {
     }
 
     const theme =
-      typeof document !== 'undefined' && document.documentElement.classList.contains('light')
+      typeof document !== 'undefined' && document.documentElement.classList.contains('light-mode')
         ? 'light'
         : 'dark';
     const startedAt = Date.now();
@@ -213,6 +213,15 @@ function AppShell() {
 export function App() {
   const cursorGlowRef = useRef(null);
   const lenisRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('theme');
+      document.documentElement.classList.toggle('light-mode', saved === 'light');
+    } catch {
+      // ignore
+    }
+  }, []);
 
   useEffect(() => {
     const handleMouseMove = (e) => {

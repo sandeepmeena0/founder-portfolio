@@ -327,10 +327,12 @@ export const AdminPage = () => {
   const [loginBusy, setLoginBusy] = useState(false);
 
   // Dashboard state
-  const [activeTab, setActiveTab] = useState('analytics'); // 'analytics' | 'leads' | 'editor' | 'history' | 'preview' | 'team'
+  const [activeTab, setActiveTab] = useState('analytics'); // 'analytics' | 'leads' | 'cms' | 'editor' | 'history' | 'preview' | 'enterprise' | 'team'
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLight, setIsLight] = useState(() =>
-    typeof document !== 'undefined' ? document.documentElement.classList.contains('light') : false
+    typeof document !== 'undefined'
+      ? document.documentElement.classList.contains('light-mode')
+      : false
   );
   const [blogs, setBlogs] = useState([]);
   const [loadingBlogs, setLoadingBlogs] = useState(false);
@@ -694,12 +696,21 @@ export const AdminPage = () => {
     const onFocus = () => {
       if (document.visibilityState === 'visible' && getStoredToken()) loadHistory();
     };
+    const onBlogsEvent = () => {
+      if (getStoredToken()) loadHistory();
+    };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);
+    window.addEventListener('ag-blogs-updated', onBlogsEvent);
+    const pollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible' && getStoredToken()) loadHistory();
+    }, 15000);
     return () => {
       active = false;
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
+      window.removeEventListener('ag-blogs-updated', onBlogsEvent);
+      clearInterval(pollTimer);
     };
   }, []);
 
@@ -987,20 +998,11 @@ export const AdminPage = () => {
   const toggleTheme = () => {
     const next = !isLight;
     setIsLight(next);
-    if (next) {
-      document.documentElement.classList.add('light');
-      try {
-        localStorage.setItem('ag_theme', 'light');
-      } catch {
-        // ignore
-      }
-    } else {
-      document.documentElement.classList.remove('light');
-      try {
-        localStorage.setItem('ag_theme', 'dark');
-      } catch {
-        // ignore
-      }
+    document.documentElement.classList.toggle('light-mode', next);
+    try {
+      localStorage.setItem('theme', next ? 'light' : 'dark');
+    } catch {
+      // ignore
     }
   };
 
@@ -1149,9 +1151,9 @@ export const AdminPage = () => {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#05070B] text-slate-100 overflow-x-clip">
+    <div className="admin-shell min-h-screen flex bg-[#05070B] text-slate-100 overflow-x-clip">
       {/* Desktop Sticky Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-white/10 bg-[#070B14]/90 backdrop-blur-xl shrink-0">
+      <aside className="admin-sidebar hidden lg:flex lg:w-64 lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-white/10 bg-[#070B14]/90 backdrop-blur-xl shrink-0">
         {renderSidebarContent()}
       </aside>
 
@@ -1165,7 +1167,7 @@ export const AdminPage = () => {
             className="fixed inset-0 bg-black/70 backdrop-blur-sm"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-[#070B14] border-r border-white/10 overflow-y-auto overscroll-contain">
+          <aside className="admin-sidebar relative z-10 w-72 max-w-[85vw] h-full bg-[#070B14] border-r border-white/10 overflow-y-auto overscroll-contain">
             {renderSidebarContent()}
           </aside>
         </div>
@@ -1174,7 +1176,7 @@ export const AdminPage = () => {
       {/* Right Main Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Admin Header Bar */}
-        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#05070B]/85 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-3.5">
+        <header className="admin-header sticky top-0 z-30 border-b border-white/10 bg-[#05070B]/85 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button

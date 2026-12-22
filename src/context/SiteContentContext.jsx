@@ -61,22 +61,42 @@ export const SiteContentProvider = ({ children }) => {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/site-content')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((res) => {
-        if (!active || !res?.data || typeof res.data !== 'object') return;
-        if (Object.keys(res.data).length > 0) {
-          setOverrides(res.data);
-          try {
-            localStorage.setItem(LOCAL_CMS_KEY, JSON.stringify(res.data));
-          } catch {
-            // ignore
+    const syncFromServer = () => {
+      fetch('/api/site-content')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          if (!active || !res?.data || typeof res.data !== 'object') return;
+          if (Object.keys(res.data).length > 0) {
+            setOverrides(res.data);
+            try {
+              localStorage.setItem(LOCAL_CMS_KEY, JSON.stringify(res.data));
+            } catch {
+              // ignore
+            }
           }
-        }
-      })
-      .catch(() => {});
+        })
+        .catch(() => {});
+    };
+
+    syncFromServer();
+    const onStorage = (e) => {
+      if (e.key === LOCAL_CMS_KEY) setOverrides(readLocalCms());
+    };
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') syncFromServer();
+    };
+    let bc;
+    if (typeof BroadcastChannel !== 'undefined') {
+      bc = new BroadcastChannel('ag_cms_sync');
+      bc.onmessage = () => syncFromServer();
+    }
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', onFocus);
     return () => {
       active = false;
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', onFocus);
+      if (bc) bc.close();
     };
   }, []);
 
@@ -87,6 +107,11 @@ export const SiteContentProvider = ({ children }) => {
     setOverrides(nextOverrides);
     try {
       localStorage.setItem(LOCAL_CMS_KEY, JSON.stringify(nextOverrides));
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel('ag_cms_sync');
+        bc.postMessage({ ts: Date.now() });
+        bc.close();
+      }
     } catch {
       // ignore
     }

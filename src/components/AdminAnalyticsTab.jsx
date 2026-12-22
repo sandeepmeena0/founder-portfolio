@@ -255,15 +255,28 @@ export const AdminAnalyticsTab = () => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     const res = await fetchAdminAnalytics(range, selectedPage);
     setData(res);
-    setLoading(false);
+    if (!silent) setLoading(false);
   }, [range, selectedPage]);
 
   useEffect(() => {
-    load();
+    load(false);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') load(true);
+    }, 10000);
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') load(true);
+    };
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('storage', onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('storage', onFocus);
+    };
   }, [load]);
 
   const kpis = data?.kpis || {
@@ -311,7 +324,7 @@ export const AdminAnalyticsTab = () => {
           </span>
           <button
             type="button"
-            onClick={load}
+            onClick={() => load(false)}
             disabled={loading}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-white cursor-pointer"
           >

@@ -287,14 +287,35 @@ html.light-mode [class*="bg-clip-text"] {
   background-image: linear-gradient(to right, #0284C7, #2563EB, #4F46E5) !important;
 }
 
-/* Inputs & textareas in Light Mode */
+/* Inputs, selects & textareas in Light Mode */
 html.light-mode input,
+html.light-mode select,
 html.light-mode textarea {
   color: #0F172A;
 }
 html.light-mode input::placeholder,
 html.light-mode textarea::placeholder {
   color: #64748B;
+}
+
+/* Admin Panel surfaces in Light Mode */
+html.light-mode .admin-shell {
+  background-color: #F4F7FB !important;
+  color: #0F172A !important;
+}
+html.light-mode .admin-sidebar {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+html.light-mode .admin-header {
+  background-color: rgba(248, 250, 252, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+html.light-mode [class*="bg-[#05070B]"],
+html.light-mode [class*="bg-[#070B14]"],
+html.light-mode [class*="bg-[#04070D]"] {
+  background-color: rgba(248, 250, 252, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
 }
 
 /* Digital Impact Map SVG contrast in Light Mode */
