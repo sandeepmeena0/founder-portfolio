@@ -17,10 +17,13 @@ import {
   Image as ImageIcon,
   Inbox,
   KeyRound,
+  LayoutDashboard,
   Link2,
   Lock,
   LogOut,
   Mail,
+  Menu,
+  Moon,
   Plus,
   RefreshCw,
   Search,
@@ -29,6 +32,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Trash2,
   Upload,
   UserPlus,
@@ -321,7 +325,11 @@ export const AdminPage = () => {
   const [loginBusy, setLoginBusy] = useState(false);
 
   // Dashboard state
-  const [activeTab, setActiveTab] = useState('editor'); // 'editor' | 'history' | 'preview'
+  const [activeTab, setActiveTab] = useState('analytics'); // 'analytics' | 'leads' | 'editor' | 'history' | 'preview' | 'team'
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isLight, setIsLight] = useState(() =>
+    typeof document !== 'undefined' ? document.documentElement.classList.contains('light') : false
+  );
   const [blogs, setBlogs] = useState([]);
   const [loadingBlogs, setLoadingBlogs] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -974,175 +982,290 @@ export const AdminPage = () => {
   }
 
   // ---------- ADMIN DASHBOARD ----------
-  return (
-    <div className="pt-24 sm:pt-28 pb-20 sm:pb-24 overflow-x-clip">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-        {/* Top Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 shrink-0">
-                <Database className="w-3 h-3" />
-                {storageLabel}
-              </span>
-              <span className="text-[11px] font-mono text-slate-400 break-words min-w-0">
-                Signed in as <strong className="text-white">{admin.name || 'Avinash Gour'}</strong> ({isSuperAdmin ? 'Admin' : 'Editor'}) • <span className="break-all">{admin.email}</span>
-              </span>
-            </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-              Blog Admin Studio
-            </h1>
-          </div>
+  const toggleTheme = () => {
+    const next = !isLight;
+    setIsLight(next);
+    if (next) {
+      document.documentElement.classList.add('light');
+      try {
+        localStorage.setItem('ag_theme', 'light');
+      } catch {
+        // ignore
+      }
+    } else {
+      document.documentElement.classList.remove('light');
+      try {
+        localStorage.setItem('ag_theme', 'dark');
+      } catch {
+        // ignore
+      }
+    }
+  };
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={loadHistory}
-              disabled={loadingBlogs}
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-medium text-white transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${loadingBlogs ? 'animate-spin' : ''}`} />
-              Refresh Stats
-            </button>
-            <Link
-              to="/blog"
-              target="_blank"
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-xs font-medium text-white transition-colors"
-            >
-              View Live Blog <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-300 hover:bg-rose-500/20 cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" /> Logout
-            </button>
-          </div>
+  const navGroups = [
+    {
+      title: 'Overview',
+      items: [
+        { id: 'analytics', label: 'Dashboard & Analytics', icon: LayoutDashboard },
+        { id: 'leads', label: 'Leads & Forms CRM', icon: Inbox },
+      ],
+    },
+    {
+      title: 'Blog & Content',
+      items: [
+        { id: 'editor', label: editingId ? 'Edit Blog Post' : 'Write New Blog', icon: FilePlus2 },
+        { id: 'history', label: `All Blogs (${blogs.length})`, icon: History },
+        { id: 'preview', label: 'Live Blog Preview', icon: Eye },
+      ],
+    },
+    {
+      title: 'Administration',
+      items: [
+        {
+          id: 'team',
+          label: isSuperAdmin ? 'Team & Settings' : 'Account & Password',
+          icon: isSuperAdmin ? Users : KeyRound,
+        },
+      ],
+    },
+  ];
+
+  const activeNavTitle =
+    navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || 'Admin Dashboard';
+
+  const handleSelectTab = (id) => {
+    setActiveTab(id);
+    if (id === 'team' && isSuperAdmin) loadUsers();
+    setSidebarOpen(false);
+  };
+
+  const renderSidebarContent = () => (
+    <div className="flex flex-col h-full justify-between p-4 gap-6">
+      <div className="space-y-6">
+        {/* Brand */}
+        <div className="flex items-center justify-between px-2 pt-1">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-sm shadow-lg shadow-cyan-500/20">
+              AG
+            </div>
+            <div>
+              <div className="font-display font-bold text-sm text-white leading-tight">
+                Infotive Admin
+              </div>
+              <div className="text-[10px] font-mono text-cyan-400 flex items-center gap-1">
+                <Database className="w-2.5 h-2.5" />
+                {storageLabel}
+              </div>
+            </div>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+            aria-label="Close sidebar"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Toast Notice */}
-        {notice && (
-          <div
-            className={`rounded-2xl px-4 py-3 text-sm flex items-center justify-between gap-3 border ${
-              notice.type === 'success'
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              {notice.text}
-            </span>
-            <button type="button" onClick={() => setNotice(null)} className="cursor-pointer">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        {/* Stats Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          {[
-            { label: 'Total Blogs', value: stats.total, color: 'text-white' },
-            { label: 'Published', value: stats.published, color: 'text-emerald-400' },
-            { label: 'Scheduled', value: stats.scheduled, color: 'text-purple-400' },
-            { label: 'Drafts', value: stats.drafts, color: 'text-amber-400' },
-            { label: 'Total Views', value: stats.views, color: 'text-cyan-400' },
-          ].map((s) => (
-            <div key={s.label} className="glass-card rounded-2xl p-3.5 sm:p-5 border border-white/10">
-              <div className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                {s.label}
+        {/* Navigation Groups */}
+        <nav className="space-y-5">
+          {navGroups.map((group) => (
+            <div key={group.title} className="space-y-1.5">
+              <div className="px-3 text-[10px] font-mono uppercase tracking-widest text-slate-500">
+                {group.title}
               </div>
-              <div className={`font-display text-2xl sm:text-3xl font-bold mt-1 ${s.color}`}>
-                {s.value}
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectTab(item.id)}
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer text-left ${
+                        active
+                          ? 'bg-gradient-to-r from-cyan-500/20 to-blue-600/15 text-cyan-300 border border-cyan-400/35 shadow-sm'
+                          : 'text-slate-300 hover:text-white hover:bg-white/[0.04] border border-transparent'
+                      }`}
+                    >
+                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-400' : 'text-slate-400'}`} />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ))}
+        </nav>
+      </div>
+
+      {/* Bottom User & Quick Controls */}
+      <div className="space-y-3 pt-4 border-t border-white/10">
+        <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-3 flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-xs shrink-0">
+            {(admin.name || 'AG')
+              .split(' ')
+              .map((p) => p[0])
+              .join('')
+              .slice(0, 2)
+              .toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-white truncate">
+              {admin.name || 'Avinash Gour'}
+            </div>
+            <div className="text-[10px] font-mono text-slate-400 truncate">
+              {isSuperAdmin ? 'Super Admin' : 'Editor'} • {admin.email}
+            </div>
+          </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap border-b border-white/10 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            to="/"
+            target="_blank"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-[11px] font-medium text-slate-200"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
+            Live Site
+          </Link>
           <button
             type="button"
-            onClick={() => setActiveTab('analytics')}
-            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === 'analytics'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
-                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
-            }`}
+            onClick={handleLogout}
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 hover:bg-rose-500/20 text-[11px] font-medium text-rose-300 cursor-pointer"
           >
-            <BarChart3 className="w-4 h-4" />
-            Analytics &amp; Page Visits
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('leads')}
-            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === 'leads'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
-                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
-            }`}
-          >
-            <Inbox className="w-4 h-4" />
-            Leads &amp; Forms
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('editor')}
-            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === 'editor'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
-                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
-            }`}
-          >
-            <FilePlus2 className="w-4 h-4" />
-            {editingId ? 'Edit Blog' : 'Upload New Blog'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('history')}
-            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === 'history'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
-                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
-            }`}
-          >
-            <History className="w-4 h-4" />
-            Blog History ({blogs.length})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('preview')}
-            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === 'preview'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
-                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
-            }`}
-          >
-            <Eye className="w-4 h-4" />
-            Live Template Preview
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('team');
-              if (isSuperAdmin) loadUsers();
-            }}
-            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === 'team'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
-                : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
-            }`}
-          >
-            {isSuperAdmin ? <Users className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}
-            {isSuperAdmin ? 'Team & Password' : 'Change Password'}
+            <LogOut className="w-3.5 h-3.5" />
+            Logout
           </button>
         </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-[#05070B] text-slate-100 overflow-x-clip">
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-white/10 bg-[#070B14]/90 backdrop-blur-xl shrink-0">
+        {renderSidebarContent()}
+      </aside>
+
+      {/* Mobile Slide-Out Sidebar */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex"
+          data-lenis-prevent
+        >
+          <div
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            onClick={() => setSidebarOpen(false)}
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-[#070B14] border-r border-white/10 overflow-y-auto overscroll-contain">
+            {renderSidebarContent()}
+          </aside>
+        </div>
+      )}
+
+      {/* Right Main Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Admin Header Bar */}
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#05070B]/85 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                className="lg:hidden p-2 rounded-xl bg-white/[0.04] border border-white/10 text-slate-200 hover:text-white cursor-pointer shrink-0"
+                aria-label="Open admin menu"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div className="min-w-0">
+                <div className="text-[10px] font-mono uppercase tracking-widest text-cyan-400">
+                  Admin Command Center
+                </div>
+                <h1 className="font-display text-lg sm:text-xl font-bold text-white truncate">
+                  {activeNavTitle}
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="p-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-slate-300 hover:text-white cursor-pointer"
+                title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+              >
+                {isLight ? <Moon className="w-4 h-4 text-cyan-400" /> : <Sun className="w-4 h-4 text-amber-300" />}
+              </button>
+              <button
+                type="button"
+                onClick={loadHistory}
+                disabled={loadingBlogs}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${loadingBlogs ? 'animate-spin' : ''}`} />
+                Sync
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetEditor();
+                  setActiveTab('editor');
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">New Blog</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Main Workspace */}
+        <div className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+          {/* Toast Notice */}
+          {notice && (
+            <div
+              className={`rounded-2xl px-4 py-3 text-sm flex items-center justify-between gap-3 border ${
+                notice.type === 'success'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                {notice.text}
+              </span>
+              <button type="button" onClick={() => setNotice(null)} className="cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Quick Blog Stats Strip (shown on Dashboard & All Blogs) */}
+          {(activeTab === 'analytics' || activeTab === 'history') && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {[
+                { label: 'Total Blogs', value: stats.total, color: 'text-white' },
+                { label: 'Published', value: stats.published, color: 'text-emerald-400' },
+                { label: 'Scheduled', value: stats.scheduled, color: 'text-purple-400' },
+                { label: 'Drafts', value: stats.drafts, color: 'text-amber-400' },
+                { label: 'Blog Reads', value: stats.views, color: 'text-cyan-400' },
+              ].map((s) => (
+                <div key={s.label} className="glass-card rounded-2xl p-3.5 sm:p-4 border border-white/10">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                    {s.label}
+                  </div>
+                  <div className={`font-display text-2xl font-bold mt-1 ${s.color}`}>
+                    {s.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
         {/* TAB 0A: ANALYTICS & PAGE VISITING */}
         {activeTab === 'analytics' && <AdminAnalyticsTab />}
@@ -2754,6 +2877,7 @@ export const AdminPage = () => {
             )}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

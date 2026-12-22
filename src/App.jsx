@@ -194,6 +194,21 @@ function AnimatedRoutes() {
   );
 }
 
+function AppShell() {
+  const { pathname } = useLocation();
+  const isAdminRoute = pathname.startsWith('/admin');
+
+  return (
+    <div className="relative z-10 flex-1 flex flex-col">
+      {!isAdminRoute && <Navbar />}
+      <main className="flex-1">
+        <AnimatedRoutes />
+      </main>
+      {!isAdminRoute && <Footer />}
+    </div>
+  );
+}
+
 export function App() {
   const cursorGlowRef = useRef(null);
   const lenisRef = useRef(null);
@@ -254,13 +269,7 @@ export function App() {
           />
         </div>
 
-        <div className="relative z-10 flex-1 flex flex-col">
-          <Navbar />
-          <main className="flex-1">
-            <AnimatedRoutes />
-          </main>
-          <Footer />
-        </div>
+        <AppShell />
       </div>
       </BrowserRouter>
     </LanguageProvider>
