@@ -44,6 +44,7 @@ import { AdminAnalyticsTab } from '../components/AdminAnalyticsTab';
 import { AdminLeadsTab } from '../components/AdminLeadsTab';
 import { AdminCmsTab } from '../components/AdminCmsTab';
 import { AdminEnterpriseTab } from '../components/AdminEnterpriseTab';
+import { fetchAdminLeads } from '../utils/tracker';
 import {
   BLOG_CATEGORIES,
   COVER_PRESETS,
@@ -335,6 +336,7 @@ export const AdminPage = () => {
       : false
   );
   const [blogs, setBlogs] = useState([]);
+  const [newLeadsCount, setNewLeadsCount] = useState(0);
   const [loadingBlogs, setLoadingBlogs] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [slugTouched, setSlugTouched] = useState(false);
@@ -671,13 +673,19 @@ export const AdminPage = () => {
 
   const loadHistory = async () => {
     setLoadingBlogs(true);
-    const res = await fetchAllBlogsAdmin();
+    const [res, leadsList] = await Promise.all([
+      fetchAllBlogsAdmin(),
+      fetchAdminLeads().catch(() => []),
+    ]);
     if (res.unauthorized) {
       setStoredToken('');
       setAdmin(null);
     } else {
       setBlogs(res.blogs || []);
       if (res.source) setStorageMode(res.source);
+    }
+    if (Array.isArray(leadsList)) {
+      setNewLeadsCount(leadsList.filter((l) => !l.status || l.status === 'new').length);
     }
     setLoadingBlogs(false);
   };
@@ -1011,7 +1019,7 @@ export const AdminPage = () => {
       title: 'Overview',
       items: [
         { id: 'analytics', label: 'Dashboard & Analytics', icon: LayoutDashboard },
-        { id: 'leads', label: 'Leads & Forms CRM', icon: Inbox },
+        { id: 'leads', label: 'Leads & Forms CRM', icon: Inbox, badge: newLeadsCount },
       ],
     },
     {
@@ -1097,7 +1105,12 @@ export const AdminPage = () => {
                       }`}
                     >
                       <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-400' : 'text-slate-400'}`} />
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate flex-1">{item.label}</span>
+                      {item.badge > 0 && (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-[10px] font-mono font-bold text-amber-300 shrink-0">
+                          {item.badge}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -1247,6 +1260,23 @@ export const AdminPage = () => {
               </span>
               <button type="button" onClick={() => setNotice(null)} className="cursor-pointer">
                 <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Actionable Unread Leads Banner on Dashboard */}
+          {activeTab === 'analytics' && newLeadsCount > 0 && (
+            <div className="rounded-2xl bg-amber-500/10 border border-amber-400/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs sm:text-sm text-amber-200">
+                <strong className="font-semibold text-amber-300">{newLeadsCount}</strong> new form submission
+                {newLeadsCount === 1 ? ' is' : 's are'} waiting on a reply.
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectTab('leads')}
+                className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
+              >
+                Review Leads →
               </button>
             </div>
           )}

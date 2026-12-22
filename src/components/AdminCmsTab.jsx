@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   Briefcase,
+  ExternalLink,
   Eye,
   EyeOff,
   FlaskConical,
@@ -13,6 +15,55 @@ import {
   User,
 } from 'lucide-react';
 import { useSiteContent } from '../context/SiteContentContext';
+import { COVER_PRESETS } from '../data/blogData';
+
+const PAGE_CARDS = [
+  {
+    id: 'founder',
+    badge: 'Home & Global',
+    title: 'Home & Branding',
+    desc: 'Founder name, title, photo, email, and footer tagline across the site.',
+    liveUrl: '/',
+    image: COVER_PRESETS[0].url,
+    icon: User,
+  },
+  {
+    id: 'ventures',
+    badge: 'Home Section',
+    title: 'Ventures Ecosystem',
+    desc: 'Manage venture cards, roles, badges, and metrics on the Home page.',
+    liveUrl: '/',
+    image: COVER_PRESETS[1].url,
+    icon: Layers,
+  },
+  {
+    id: 'caseStudies',
+    badge: 'Portfolio Page',
+    title: 'Portfolio Case Studies',
+    desc: 'Add, edit, or delete client projects, impact metrics, and tech stack tags.',
+    liveUrl: '/portfolio',
+    image: COVER_PRESETS[2].url,
+    icon: Briefcase,
+  },
+  {
+    id: 'aiLab',
+    badge: 'AI Lab Page',
+    title: 'AI Lab Prototypes',
+    desc: 'Manage interactive AI prototypes, status pills, and descriptions.',
+    liveUrl: '/ai-lab',
+    image: COVER_PRESETS[3].url,
+    icon: FlaskConical,
+  },
+  {
+    id: 'visibility',
+    badge: 'Site Controls',
+    title: 'Page Visibility',
+    desc: 'Show or hide specific website pages cleanly without touching code.',
+    liveUrl: '/',
+    image: COVER_PRESETS[4].url,
+    icon: Globe,
+  },
+];
 
 const SITE_PAGES_LIST = [
   { path: '/about', label: 'About Page' },
@@ -31,7 +82,7 @@ const SITE_PAGES_LIST = [
 
 export const AdminCmsTab = ({ showNotice }) => {
   const { siteContent, saveSiteContentSection, resetAllSiteContent } = useSiteContent();
-  const [subTab, setSubTab] = useState('founder');
+  const [subTab, setSubTab] = useState('grid');
   const [saving, setSaving] = useState(false);
 
   const [founder, setFounder] = useState(siteContent.founder);
@@ -73,33 +124,26 @@ export const AdminCmsTab = ({ showNotice }) => {
 
   return (
     <div className="space-y-6">
-      {/* Sub-navigation + Reset */}
+      {/* Top Bar */}
       <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-white/10 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-1 sm:pb-0">
-          {[
-            { id: 'founder', label: 'Global & Branding', icon: User },
-            { id: 'ventures', label: 'Ventures', icon: Layers },
-            { id: 'caseStudies', label: 'Case Studies', icon: Briefcase },
-            { id: 'aiLab', label: 'AI Lab Demos', icon: FlaskConical },
-            { id: 'visibility', label: 'Page Visibility', icon: Globe },
-          ].map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSubTab(t.id)}
-                className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium cursor-pointer transition-colors ${
-                  subTab === t.id
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
-                    : 'bg-white/[0.04] text-slate-400 border border-white/10 hover:text-white'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {t.label}
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-2.5">
+          {subTab !== 'grid' ? (
+            <button
+              type="button"
+              onClick={() => setSubTab('grid')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back to Website Pages
+            </button>
+          ) : (
+            <div>
+              <div className="text-xs font-semibold text-white">Website Pages</div>
+              <div className="text-[11px] text-slate-400">
+                Select any card below to edit that page&apos;s live content and sections.
+              </div>
+            </div>
+          )}
         </div>
 
         <button
@@ -112,6 +156,60 @@ export const AdminCmsTab = ({ showNotice }) => {
           Reset All to Default
         </button>
       </div>
+
+      {/* 0. VISUAL PAGES CARD GRID */}
+      {subTab === 'grid' && (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {PAGE_CARDS.map((card) => {
+            const Icon = card.icon;
+            return (
+              <div
+                key={card.id}
+                onClick={() => setSubTab(card.id)}
+                className="group relative rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/50 bg-[#070B14] cursor-pointer transition-all shadow-lg"
+              >
+                <div className="relative h-44 w-full overflow-hidden">
+                  <img
+                    src={card.image}
+                    alt={card.title}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#05070B] via-[#05070B]/55 to-black/30" />
+
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[10px] font-mono text-slate-200">
+                      <Icon className="w-3 h-3 text-cyan-400" />
+                      Website page
+                    </span>
+                    <a
+                      href={card.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="p-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-slate-200 hover:text-cyan-300"
+                      title="Open live page"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+
+                  <div className="absolute bottom-3 left-4 right-4">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-[10px] font-mono text-cyan-300 mb-1.5">
+                      {card.badge}
+                    </span>
+                    <h3 className="font-display text-lg font-bold text-white leading-snug">
+                      {card.title}
+                    </h3>
+                    <p className="text-xs text-slate-300 line-clamp-2 mt-0.5">{card.desc}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* 1. GLOBAL & BRANDING */}
       {subTab === 'founder' && (

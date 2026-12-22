@@ -20,6 +20,25 @@ const formatDuration = (sec) => {
   return `${m}m ${s}s`;
 };
 
+const formatRelativeTime = (iso) => {
+  if (!iso) return '—';
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return 'Just now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86400)}d ago`;
+};
+
+const classifySourceChannel = (ev) => {
+  if (ev.utmSource || ev.utmMedium || ev.utmCampaign) return 'Campaign';
+  const ref = String(ev.referrer || 'Direct').toLowerCase();
+  if (!ref || ref === 'direct') return 'Direct';
+  if (/google|bing|duckduckgo|yahoo|baidu|yandex|search/.test(ref)) return 'Search';
+  if (/facebook|instagram|linkedin|twitter|x\.com|t\.co|youtube|reddit|threads/.test(ref))
+    return 'Social';
+  return 'Referral';
+};
+
 const downloadCsv = (filename, headers, rows) => {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
@@ -249,9 +268,80 @@ const WorldVisitorMap = ({ points = [] }) => {
   );
 };
 
+const ArrivalDonutChart = ({ visitors = [] }) => {
+  const counts = { Direct: 0, Search: 0, Social: 0, Campaign: 0, Referral: 0 };
+  visitors.forEach((v) => {
+    const ch = classifySourceChannel(v);
+    counts[ch] = (counts[ch] || 0) + 1;
+  });
+  const total = Math.max(1, visitors.length);
+  const segments = [
+    { key: 'Direct', color: '#3b82f6', count: counts.Direct },
+    { key: 'Search', color: '#10b981', count: counts.Search },
+    { key: 'Social', color: '#f97316', count: counts.Social },
+    { key: 'Campaign', color: '#8b5cf6', count: counts.Campaign },
+    { key: 'Referral', color: '#06b6d4', count: counts.Referral },
+  ].filter((s) => s.count > 0 || ['Direct', 'Search', 'Social', 'Campaign'].includes(s.key));
+
+  const radius = 40;
+  const circ = 2 * Math.PI * radius;
+  let offset = 0;
+
+  return (
+    <div className="flex flex-col sm:flex-row items-center gap-6">
+      <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
+        <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+          <circle cx="50" cy="50" r={radius} fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="12" />
+          {visitors.length > 0 &&
+            segments.map((seg) => {
+              const dash = (seg.count / total) * circ;
+              const el = (
+                <circle
+                  key={seg.key}
+                  cx="50"
+                  cy="50"
+                  r={radius}
+                  fill="none"
+                  stroke={seg.color}
+                  strokeWidth="12"
+                  strokeDasharray={`${dash} ${circ - dash}`}
+                  strokeDashoffset={-offset}
+                />
+              );
+              offset += dash;
+              return el;
+            })}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="font-display text-xl font-bold text-white">{visitors.length}</span>
+          <span className="text-[10px] font-mono text-slate-400">visits</span>
+        </div>
+      </div>
+
+      <div className="flex-1 w-full space-y-2">
+        {segments.map((seg) => {
+          const pct = visitors.length ? Math.round((seg.count / visitors.length) * 100) : 0;
+          return (
+            <div key={seg.key} className="flex items-center justify-between text-xs">
+              <span className="inline-flex items-center gap-2 text-slate-200">
+                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: seg.color }} />
+                {seg.key}
+              </span>
+              <span className="font-mono text-slate-300">
+                <strong className="text-white">{seg.count}</strong> ({pct}%)
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 export const AdminAnalyticsTab = () => {
   const [range, setRange] = useState('30d');
   const [selectedPage, setSelectedPage] = useState('');
+  const [visitMode, setVisitMode] = useState('all'); // 'all' | 'exact' | 'returning'
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
 
@@ -297,10 +387,11 @@ export const AdminAnalyticsTab = () => {
       <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-white/10 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {[
-            { id: '7d', label: 'Last 7 Days' },
-            { id: '30d', label: 'Last 30 Days' },
-            { id: '90d', label: 'Last 90 Days' },
-            { id: 'all', label: 'All Time' },
+            { id: '24h', label: '24 hours' },
+            { id: '7d', label: '7 days' },
+            { id: '30d', label: '30 days' },
+            { id: '90d', label: '90 days' },
+            { id: 'all', label: 'All time' },
           ].map((opt) => (
             <button
               key={opt.id}
@@ -528,65 +619,150 @@ export const AdminAnalyticsTab = () => {
         )}
       </div>
 
-      {/* Countries, Devices & Traffic Sources */}
-      <div className="grid md:grid-cols-3 gap-4">
-        <div className="glass-card rounded-2xl p-4 sm:p-5 border border-white/10 space-y-3">
+      {/* How Visitors Arrived (Donut) + Referring Sites + Devices */}
+      <div className="grid lg:grid-cols-12 gap-4 min-w-0">
+        <div className="lg:col-span-5 min-w-0 glass-card rounded-3xl p-4 sm:p-5 border border-white/10 space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400">
-            <Globe className="w-4 h-4" /> Top Countries
+            <Activity className="w-4 h-4" /> How Visitors Arrived
           </div>
-          {(data?.countryBreakdown || []).length === 0 ? (
-            <p className="text-xs text-slate-400">No country data yet.</p>
-          ) : (
-            <div className="space-y-2">
-              {data.countryBreakdown.map((c) => (
-                <div key={c.country} className="flex items-center justify-between text-xs">
-                  <span className="text-slate-200 truncate">{c.country}</span>
-                  <span className="font-mono text-cyan-300">{c.views} views</span>
-                </div>
-              ))}
-            </div>
-          )}
+          <ArrivalDonutChart visitors={data?.recentVisitors || []} />
         </div>
 
-        <div className="glass-card rounded-2xl p-4 sm:p-5 border border-white/10 space-y-3">
+        <div className="lg:col-span-4 min-w-0 glass-card rounded-3xl p-4 sm:p-5 border border-white/10 space-y-3">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400">
-            <MonitorSmartphone className="w-4 h-4" /> Devices
-          </div>
-          <div className="space-y-2">
-            {(data?.deviceBreakdown || []).map((d) => (
-              <div key={d.device} className="flex items-center justify-between text-xs">
-                <span className="text-slate-200">{d.device}</span>
-                <span className="font-mono text-cyan-300">{d.count}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="glass-card rounded-2xl p-4 sm:p-5 border border-white/10 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400">
-            <Activity className="w-4 h-4" /> Traffic Sources / UTM
+            <Globe className="w-4 h-4" /> Referring Sites
           </div>
           {(data?.sourceBreakdown || []).length === 0 ? (
             <p className="text-xs text-slate-400">No referrer data yet.</p>
           ) : (
             <div className="space-y-2">
-              {data.sourceBreakdown.map((s) => (
-                <div key={s.source} className="flex items-center justify-between text-xs">
-                  <span className="text-slate-200 truncate">{s.source}</span>
-                  <span className="font-mono text-cyan-300">{s.count}</span>
-                </div>
-              ))}
+              {data.sourceBreakdown.map((s) => {
+                const maxSrc = Math.max(1, ...(data.sourceBreakdown || []).map((x) => x.count));
+                const w = Math.round((s.count / maxSrc) * 100);
+                return (
+                  <div key={s.source} className="relative rounded-xl bg-white/[0.03] overflow-hidden px-3 py-1.5 flex items-center justify-between text-xs">
+                    <div
+                      className="absolute inset-y-0 left-0 bg-cyan-500/15 pointer-events-none"
+                      style={{ width: `${w}%` }}
+                    />
+                    <span className="relative z-10 text-slate-200 truncate">{s.source}</span>
+                    <span className="relative z-10 font-mono text-cyan-300 font-semibold">{s.count}</span>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
+
+        <div className="lg:col-span-3 min-w-0 glass-card rounded-3xl p-4 sm:p-5 border border-white/10 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400">
+            <MonitorSmartphone className="w-4 h-4" /> Devices
+          </div>
+          <div className="space-y-2.5">
+            {(data?.deviceBreakdown || []).map((d) => {
+              const totalDev = Math.max(
+                1,
+                (data?.deviceBreakdown || []).reduce((acc, x) => acc + x.count, 0)
+              );
+              const pct = Math.round((d.count / totalDev) * 100);
+              return (
+                <div key={d.device} className="space-y-1 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-200">{d.device}</span>
+                    <span className="font-mono text-cyan-300">
+                      {d.count} ({pct}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
+
+      {/* Visitor Locations Table (with Coordinates & Share %) */}
+      {(data?.mapPoints || []).length > 0 && (
+        <div className="glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-lg font-bold text-white">Visitor Locations &amp; Coordinates</h2>
+              <p className="text-xs text-slate-400">Country, region, city, share %, and coordinates resolved from visitor IP</p>
+            </div>
+            <span className="text-xs font-mono text-cyan-400">{data.mapPoints.length} cities</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[600px]">
+              <thead>
+                <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
+                  <th className="py-2 pr-3">City / Region</th>
+                  <th className="py-2 px-3">Visitors</th>
+                  <th className="py-2 px-3">Page Views</th>
+                  <th className="py-2 px-3">Share</th>
+                  <th className="py-2 pl-3">Coordinates</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5 text-xs">
+                {data.mapPoints.slice(0, 12).map((pt) => {
+                  const share = kpis.totalViews
+                    ? ((pt.views / kpis.totalViews) * 100).toFixed(1)
+                    : '0.0';
+                  return (
+                    <tr key={pt.key} className="hover:bg-white/[0.02]">
+                      <td className="py-2.5 pr-3">
+                        <div className="font-semibold text-white">{pt.city || 'Unknown City'}</div>
+                        <div className="text-[11px] text-slate-400">
+                          {[pt.region, pt.country].filter(Boolean).join(' · ')}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 font-mono text-slate-200">{pt.uniqueVisitors}</td>
+                      <td className="py-2.5 px-3 font-mono text-cyan-300 font-semibold">{pt.views}</td>
+                      <td className="py-2.5 px-3 font-mono text-slate-300">{share}%</td>
+                      <td className="py-2.5 pl-3 font-mono text-[11px] text-slate-400">
+                        {pt.lat.toFixed(3)}, {pt.lon.toFixed(3)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Live / Recent Visitors Log */}
       <div className="glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-white">
-            Recent Visitors {selectedPage ? `(${selectedPage})` : ''}
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-lg font-bold text-white">
+              Recent Visitors {selectedPage ? `(${selectedPage})` : ''}
+            </h2>
+            <div className="flex items-center gap-1.5">
+              {[
+                { id: 'all', label: 'All visits' },
+                { id: 'exact', label: 'Exact location' },
+                { id: 'returning', label: 'Returning' },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setVisitMode(m.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer ${
+                    visitMode === m.id
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                      : 'bg-white/[0.04] text-slate-400 border border-white/10 hover:text-white'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <span className="text-xs font-mono text-slate-400">
             {(data?.recentVisitors || []).length} events
           </span>
@@ -642,7 +818,18 @@ export const AdminAnalyticsTab = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5 text-xs">
-                {data.recentVisitors.map((ev) => (
+                {(data?.recentVisitors || [])
+                  .filter((ev) => {
+                    if (visitMode === 'exact') return Boolean(ev.city && ev.country !== 'Localhost');
+                    if (visitMode === 'returning') {
+                      const matches = (data?.recentVisitors || []).filter(
+                        (x) => (ev.ip && x.ip === ev.ip) || (ev.sessionId && x.sessionId === ev.sessionId)
+                      );
+                      return matches.length > 1;
+                    }
+                    return true;
+                  })
+                  .map((ev) => (
                   <tr key={ev._id} className="hover:bg-white/[0.02]">
                     <td className="py-2.5 pr-3 font-mono text-cyan-300">{ev.path}</td>
                     <td className="py-2.5 px-3 text-slate-200">
@@ -655,14 +842,16 @@ export const AdminAnalyticsTab = () => {
                     <td className="py-2.5 px-3 text-slate-300">
                       {ev.deviceType || 'Desktop'} • {ev.browser || 'Browser'}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-400">
-                      {ev.utmSource || ev.referrer || 'Direct'}
+                    <td className="py-2.5 px-3">
+                      <span className="px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-[10px] font-mono text-slate-300">
+                        {classifySourceChannel(ev)}
+                      </span>
                     </td>
                     <td className="py-2.5 px-3 font-mono text-emerald-300">
                       {formatDuration(Math.round((ev.durationMs || 0) / 1000))}
                     </td>
-                    <td className="py-2.5 pl-3 text-slate-400 font-mono">
-                      {ev.createdAt ? new Date(ev.createdAt).toLocaleString('en-IN') : '—'}
+                    <td className="py-2.5 pl-3 text-slate-400 font-mono" title={ev.createdAt ? new Date(ev.createdAt).toLocaleString('en-IN') : ''}>
+                      {formatRelativeTime(ev.createdAt)}
                     </td>
                   </tr>
                 ))}

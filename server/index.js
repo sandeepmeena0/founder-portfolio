@@ -884,7 +884,8 @@ app.post('/api/track', async (req, res) => {
 app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
   const range = String(req.query.range || '30d');
   const pageFilter = String(req.query.page || '').trim();
-  const days = range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
+  const days =
+    range === '24h' ? 1 : range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
   try {

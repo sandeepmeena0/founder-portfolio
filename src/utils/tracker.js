@@ -217,7 +217,8 @@ export const fetchAdminAnalytics = async (range = '30d', page = '') => {
   }
 
   // Local fallback aggregation
-  const days = range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
+  const days =
+    range === '24h' ? 1 : range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   const events = readLocalList(LOCAL_VISITORS_KEY).filter(
     (e) => range === 'all' || new Date(e.createdAt || 0) >= since
