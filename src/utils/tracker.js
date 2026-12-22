@@ -88,21 +88,6 @@ export const trackPageView = async ({ path, pageTitle = '', language = 'en', the
     utmCampaign: meta.utmCampaign,
   };
 
-  // Save local mirror for instant offline fallback
-  const localId = `lv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  const localList = readLocalList(LOCAL_VISITORS_KEY);
-  localList.unshift({
-    _id: localId,
-    ...body,
-    country: 'Local',
-    city: '',
-    deviceType: meta.deviceType,
-    browser: meta.browser,
-    durationMs: 0,
-    createdAt: new Date().toISOString(),
-  });
-  writeLocalList(LOCAL_VISITORS_KEY, localList.slice(0, 500));
-
   try {
     const res = await fetch('/api/track', {
       method: 'POST',
@@ -111,12 +96,12 @@ export const trackPageView = async ({ path, pageTitle = '', language = 'en', the
     });
     if (res.ok) {
       const data = await res.json();
-      return { serverId: data.eventId || null, localId };
+      return { serverId: data.eventId || null, localId: null };
     }
   } catch {
     // ignore network errors
   }
-  return { serverId: null, localId };
+  return { serverId: null, localId: null };
 };
 
 export const trackPageDuration = (ids, durationMs) => {
@@ -171,21 +156,6 @@ export const submitLeadSubmission = async ({
     referrer: meta.referrer,
   };
 
-  const localLead = {
-    _id: `ll-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    ...body,
-    country: 'Local',
-    city: '',
-    deviceType: meta.deviceType,
-    browser: meta.browser,
-    status: 'new',
-    adminNotes: '',
-    createdAt: new Date().toISOString(),
-  };
-
-  const current = readLocalList(LOCAL_LEADS_KEY);
-  writeLocalList(LOCAL_LEADS_KEY, [localLead, ...current].slice(0, 500));
-
   try {
     const res = await fetch('/api/leads', {
       method: 'POST',
@@ -194,12 +164,25 @@ export const submitLeadSubmission = async ({
     });
     if (res.ok) {
       const data = await res.json();
-      return { ok: true, lead: data.lead || localLead };
+      return { ok: true, lead: data.lead };
     }
   } catch {
     // ignore
   }
-  return { ok: true, lead: localLead };
+  const current = readLocalList(LOCAL_LEADS_KEY);
+  const offlineLead = {
+    _id: `ll-${Date.now()}`,
+    ...body,
+    country: '',
+    city: '',
+    deviceType: meta.deviceType,
+    browser: meta.browser,
+    status: 'new',
+    adminNotes: '',
+    createdAt: new Date().toISOString(),
+  };
+  writeLocalList(LOCAL_LEADS_KEY, [offlineLead, ...current].slice(0, 500));
+  return { ok: true, lead: offlineLead };
 };
 
 export const fetchAdminAnalytics = async (range = '30d', page = '') => {
@@ -212,8 +195,29 @@ export const fetchAdminAnalytics = async (range = '30d', page = '') => {
       });
       if (res.ok) return await res.json();
     } catch {
-      // fall through to local
+      // return empty real structure instead of fake data
     }
+    return {
+      kpis: {
+        totalViews: 0,
+        uniqueVisitors: 0,
+        avgTimeSec: 0,
+        totalLeads: 0,
+        conversionRate: 0,
+        onlineNow: 0,
+        viewsLast30Min: 0,
+        visitorsLast30Min: 0,
+        topPage: '/',
+        topCountry: '—',
+      },
+      dailyTrend: [],
+      pageBreakdown: [],
+      countryBreakdown: [],
+      deviceBreakdown: [],
+      sourceBreakdown: [],
+      mapPoints: [],
+      recentVisitors: [],
+    };
   }
 
   // Local fallback aggregation

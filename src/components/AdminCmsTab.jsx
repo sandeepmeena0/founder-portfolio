@@ -411,7 +411,7 @@ export const AdminCmsTab = ({ showNotice }) => {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs text-slate-300">CTA Button Text &amp; Link</label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={pg.ctaText || ''}

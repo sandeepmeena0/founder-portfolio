@@ -940,30 +940,23 @@ const writeLocalStore = (blogs) => {
 };
 
 export const fetchPublishedBlogs = async () => {
-  const localPublished = readLocalStore().filter((b) => b.status === 'published');
   try {
     const res = await fetch('/api/blogs');
     if (res.ok) {
       const data = await res.json();
       const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
-      if (serverBlogs.length > 0) {
-        return { blogs: serverBlogs, source: data.storageMode || 'server' };
-      }
-      // If server has 0 blogs but user created local-mode blogs, show them
-      if (localPublished.some((b) => String(b._id || '').startsWith('blog-'))) {
-        return { blogs: localPublished, source: 'local' };
-      }
-      return { blogs: [], source: data.storageMode || 'server' };
+      writeLocalStore(serverBlogs);
+      return { blogs: serverBlogs, source: data.storageMode || 'server' };
     }
   } catch {
-    // fallback below when backend is unreachable
+    // fallback below only when backend is unreachable
   }
+  const localPublished = readLocalStore().filter((b) => b.status === 'published');
   return { blogs: localPublished, source: 'local' };
 };
 
 export const fetchAllBlogsAdmin = async () => {
   const token = getStoredToken();
-  const localAll = readLocalStore();
   try {
     const res = await fetch('/api/blogs?all=true', {
       headers: { Authorization: `Bearer ${token}` },
@@ -971,23 +964,16 @@ export const fetchAllBlogsAdmin = async () => {
     if (res.ok) {
       const data = await res.json();
       const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
-      if (serverBlogs.length > 0) {
-        writeLocalStore(serverBlogs);
-        return { blogs: serverBlogs, source: data.storageMode || 'server' };
-      }
-      if (localAll.some((b) => String(b._id || '').startsWith('blog-'))) {
-        return { blogs: localAll, source: 'local' };
-      }
-      writeLocalStore([]);
-      return { blogs: [], source: data.storageMode || 'server' };
+      writeLocalStore(serverBlogs);
+      return { blogs: serverBlogs, source: data.storageMode || 'server' };
     }
     if (res.status === 401 && token && !token.startsWith('local-')) {
       return { blogs: [], unauthorized: true, source: 'server' };
     }
   } catch {
-    // fallback below when backend is unreachable
+    // fallback below only when backend is unreachable
   }
-  return { blogs: localAll, source: 'local' };
+  return { blogs: readLocalStore(), source: 'local' };
 };
 
 export const fetchBlogBySlug = async (slug) => {
@@ -1086,63 +1072,90 @@ const setStoredUserProfile = (user) => {
   }
 };
 
+const isLocalDevHost = () =>
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
 export const adminLogin = async (email, password) => {
-  try {
-    const res = await fetch('/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && data.token) {
-      setStoredToken(data.token);
-      setStoredUserProfile(data.admin);
-      return { ok: true, admin: data.admin, storageMode: data.storageMode || 'server' };
+  let lastError = '';
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.token) {
+        setStoredToken(data.token);
+        setStoredUserProfile(data.admin);
+        return { ok: true, admin: data.admin, storageMode: data.storageMode || 'server' };
+      }
+      if (res.status === 401 || res.status === 400) {
+        return { ok: false, error: data.error || 'Invalid email or password.' };
+      }
+      lastError = data.error || `Server error (${res.status})`;
+    } catch {
+      lastError = 'Backend server is waking up or unreachable.';
     }
-    if (res.status === 401) {
-      return { ok: false, error: data.error || 'Invalid email or password.' };
+    if (attempt === 0) {
+      await new Promise((r) => setTimeout(r, 2000));
     }
-  } catch {
-    // allow local preview fallback only when backend server is unreachable
   }
 
-  const normalizedEmail = String(email || '').trim().toLowerCase();
-  const users = getLocalUsers();
-  const matched = users.find((u) => u.email === normalizedEmail && u.password === password);
-  if (matched) {
-    const profile = {
-      id: matched._id,
-      email: matched.email,
-      name: matched.name,
-      role: matched.role,
-    };
-    const localToken = `local-${Date.now()}`;
-    setStoredToken(localToken);
-    setStoredUserProfile(profile);
-    return {
-      ok: true,
-      admin: profile,
-      storageMode: 'local',
-    };
+  // Only allow offline local preview on localhost when local Express server is not running
+  if (isLocalDevHost()) {
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const users = getLocalUsers();
+    const matched = users.find((u) => u.email === normalizedEmail && u.password === password);
+    if (matched) {
+      const profile = {
+        id: matched._id,
+        email: matched.email,
+        name: matched.name,
+        role: matched.role,
+      };
+      const localToken = `local-${Date.now()}`;
+      setStoredToken(localToken);
+      setStoredUserProfile(profile);
+      return { ok: true, admin: profile, storageMode: 'local' };
+    }
+    return { ok: false, error: 'Invalid email or password.' };
   }
-  return { ok: false, error: 'Invalid email or password.' };
+
+  return {
+    ok: false,
+    error: `${lastError} Please wait 10 seconds and click Sign In again.`,
+  };
 };
 
 export const verifyAdminSession = async () => {
   const token = getStoredToken();
   if (!token) return { valid: false };
   if (token.startsWith('local-')) {
+    // Never stay trapped in Browser Local Sync on production or when backend is online
+    if (!isLocalDevHost()) {
+      setStoredToken('');
+      setStoredUserProfile(null);
+      return { valid: false };
+    }
+    try {
+      const health = await fetch('/api/health');
+      if (health.ok) {
+        setStoredToken('');
+        setStoredUserProfile(null);
+        return { valid: false };
+      }
+    } catch {
+      // localhost without Express running -> allow local preview
+    }
     const profile = getStoredUserProfile() || {
       id: 'primary-admin',
       email: 'admin@infotivesolutions.com',
       name: 'Avinash Gour',
       role: 'admin',
     };
-    return {
-      valid: true,
-      admin: profile,
-      storageMode: 'local',
-    };
+    return { valid: true, admin: profile, storageMode: 'local' };
   }
   try {
     const res = await fetch('/api/admin/verify', {

@@ -932,20 +932,20 @@ export const AdminPage = () => {
   // ---------- LOGIN SCREEN ----------
   if (!admin) {
     return (
-      <div className="pt-32 pb-24 px-4">
-        <div className="max-w-md mx-auto glass-card rounded-3xl p-8 sm:p-10 border border-cyan-500/20 space-y-6">
+      <div className="min-h-screen flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md mx-auto glass-card rounded-3xl p-6 sm:p-10 border border-cyan-500/20 space-y-6">
           <div className="text-center space-y-2">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-400/30 flex items-center justify-center mx-auto mb-3">
               <Lock className="w-5 h-5 text-cyan-400" />
             </div>
             <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-400">
-              Admin Studio
+              Admin Command Center
             </span>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-              Blog Admin Login
+              Admin Login
             </h1>
             <p className="text-xs text-slate-400">
-              Sign in to upload new articles, preview the fixed UI template, and manage your blog history.
+              Sign in to manage website pages, blogs, leads, and live visitor analytics.
             </p>
           </div>
 
@@ -1079,20 +1079,20 @@ export const AdminPage = () => {
   };
 
   const renderSidebarContent = () => (
-    <div className="flex flex-col h-full justify-between p-4 gap-6">
-      <div className="space-y-6">
+    <div className="flex flex-col min-h-full justify-between p-3.5 gap-4">
+      <div className="space-y-4">
         {/* Brand */}
         <div className="flex items-center justify-between px-2 pt-1">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-sm shadow-lg shadow-cyan-500/20">
+          <Link to="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-sm shadow-lg shadow-cyan-500/20 shrink-0">
               AG
             </div>
-            <div>
-              <div className="font-display font-bold text-sm text-white leading-tight">
+            <div className="min-w-0">
+              <div className="font-display font-bold text-sm text-white leading-tight truncate">
                 Infotive Admin
               </div>
-              <div className="text-[10px] font-mono text-cyan-400 flex items-center gap-1">
-                <Database className="w-2.5 h-2.5" />
+              <div className="text-[10px] font-mono text-cyan-400 flex items-center gap-1 truncate">
+                <Database className="w-2.5 h-2.5 shrink-0" />
                 {storageLabel}
               </div>
             </div>
@@ -1100,7 +1100,7 @@ export const AdminPage = () => {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer shrink-0"
             aria-label="Close sidebar"
           >
             <X className="w-4 h-4" />
@@ -1108,13 +1108,13 @@ export const AdminPage = () => {
         </div>
 
         {/* Navigation Groups */}
-        <nav className="space-y-5">
+        <nav className="space-y-3.5">
           {navGroups.map((group) => (
-            <div key={group.title} className="space-y-1.5">
+            <div key={group.title} className="space-y-1">
               <div className="px-3 text-[10px] font-mono uppercase tracking-widest text-slate-500">
                 {group.title}
               </div>
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const active =
@@ -1125,7 +1125,7 @@ export const AdminPage = () => {
                       key={item.id}
                       type="button"
                       onClick={() => handleSelectTab(item.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer text-left ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer text-left ${
                         active
                           ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/20'
                           : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
@@ -1156,7 +1156,7 @@ export const AdminPage = () => {
       </div>
 
       {/* Bottom User & Quick Controls */}
-      <div className="space-y-3 pt-4 border-t border-white/10">
+      <div className="space-y-2.5 pt-3 border-t border-white/10 shrink-0">
         <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-3 flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-xs shrink-0">
             {(admin.name || 'AG')
@@ -1200,8 +1200,8 @@ export const AdminPage = () => {
 
   return (
     <div className="admin-shell min-h-screen flex bg-[#05070B] text-slate-100 overflow-x-clip">
-      {/* Desktop Sticky Sidebar */}
-      <aside className="admin-sidebar hidden lg:flex lg:w-64 lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-white/10 bg-[#070B14]/90 backdrop-blur-xl shrink-0">
+      {/* Desktop Sticky Sidebar (scrollable on shorter screens) */}
+      <aside className="admin-sidebar hidden lg:flex lg:w-64 lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-white/10 bg-[#070B14]/90 backdrop-blur-xl shrink-0 overflow-y-auto overscroll-contain">
         {renderSidebarContent()}
       </aside>
 

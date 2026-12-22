@@ -961,40 +961,62 @@ export const AdminLocationsView = () => {
             ))}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[600px]">
-              <thead>
-                <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
-                  <th className="py-2 pr-3">City / Region</th>
-                  <th className="py-2 px-3">Visitors</th>
-                  <th className="py-2 px-3">Page Views</th>
-                  <th className="py-2 px-3">Share</th>
-                  <th className="py-2 pl-3">Coordinates</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5 text-xs">
-                {mapPoints.map((pt) => {
-                  const share = kpis.totalViews ? ((pt.views / kpis.totalViews) * 100).toFixed(1) : '0.0';
-                  return (
-                    <tr key={pt.key} className="hover:bg-white/[0.02]">
-                      <td className="py-2.5 pr-3">
-                        <div className="font-semibold text-white">{pt.city || 'Unknown City'}</div>
-                        <div className="text-[11px] text-slate-400">
-                          {[pt.region, pt.country].filter(Boolean).join(' · ')}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3 font-mono text-slate-200">{pt.uniqueVisitors}</td>
-                      <td className="py-2.5 px-3 font-mono text-cyan-300 font-semibold">{pt.views}</td>
-                      <td className="py-2.5 px-3 font-mono text-slate-300">{share}%</td>
-                      <td className="py-2.5 pl-3 font-mono text-[11px] text-slate-400">
-                        {pt.lat.toFixed(3)}, {pt.lon.toFixed(3)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="md:hidden space-y-2.5">
+              {mapPoints.map((pt) => {
+                const share = kpis.totalViews ? ((pt.views / kpis.totalViews) * 100).toFixed(1) : '0.0';
+                return (
+                  <div key={pt.key} className="rounded-2xl bg-[#05070B]/60 border border-white/10 p-3.5 space-y-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-white">{pt.city || 'Unknown City'}</span>
+                      <span className="font-mono text-cyan-300 font-semibold">{pt.views} views ({share}%)</span>
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      {[pt.region, pt.country].filter(Boolean).join(' · ')}
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1">
+                      <span>{pt.uniqueVisitors} unique</span>
+                      <span>{pt.lat.toFixed(3)}, {pt.lon.toFixed(3)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[600px]">
+                <thead>
+                  <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
+                    <th className="py-2 pr-3">City / Region</th>
+                    <th className="py-2 px-3">Visitors</th>
+                    <th className="py-2 px-3">Page Views</th>
+                    <th className="py-2 px-3">Share</th>
+                    <th className="py-2 pl-3">Coordinates</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5 text-xs">
+                  {mapPoints.map((pt) => {
+                    const share = kpis.totalViews ? ((pt.views / kpis.totalViews) * 100).toFixed(1) : '0.0';
+                    return (
+                      <tr key={pt.key} className="hover:bg-white/[0.02]">
+                        <td className="py-2.5 pr-3">
+                          <div className="font-semibold text-white">{pt.city || 'Unknown City'}</div>
+                          <div className="text-[11px] text-slate-400">
+                            {[pt.region, pt.country].filter(Boolean).join(' · ')}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 font-mono text-slate-200">{pt.uniqueVisitors}</td>
+                        <td className="py-2.5 px-3 font-mono text-cyan-300 font-semibold">{pt.views}</td>
+                        <td className="py-2.5 px-3 font-mono text-slate-300">{share}%</td>
+                        <td className="py-2.5 pl-3 font-mono text-[11px] text-slate-400">
+                          {pt.lat.toFixed(3)}, {pt.lon.toFixed(3)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>
