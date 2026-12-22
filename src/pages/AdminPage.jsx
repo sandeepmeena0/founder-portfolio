@@ -92,6 +92,8 @@ const emptySection = () => ({
   image: '',
   imageAlt: '',
   imageCaption: '',
+  extraImages: [],
+  relatedLink: { label: '', url: '' },
   callout: '',
   code: '',
   metricsText: '',
@@ -102,6 +104,7 @@ const createEmptyForm = () => ({
   slug: '',
   category: 'AI & Automation',
   excerpt: '',
+  quickAnswer: '',
   introduction: '',
   coverImage: COVER_PRESETS[0].url,
   coverAlt: '',
@@ -119,6 +122,7 @@ const createEmptyForm = () => ({
   faqs: [],
   internalLinks: [],
   conclusion: '',
+  sources: '',
   seoTitle: '',
   seoDescription: '',
   ctaHeading: '',
@@ -130,6 +134,7 @@ const blogToForm = (blog) => ({
   slug: blog.slug || '',
   category: blog.category || 'AI & Automation',
   excerpt: blog.excerpt || '',
+  quickAnswer: blog.quickAnswer || '',
   introduction: blog.introduction || '',
   coverImage: blog.coverImage || '',
   coverAlt: blog.coverAlt || '',
@@ -178,6 +183,17 @@ const blogToForm = (blog) => ({
             image: s.image || '',
             imageAlt: s.imageAlt || '',
             imageCaption: s.imageCaption || '',
+            extraImages: Array.isArray(s.extraImages)
+              ? s.extraImages.map((img) => ({
+                  url: img.url || '',
+                  alt: img.alt || '',
+                  caption: img.caption || '',
+                }))
+              : [],
+            relatedLink: {
+              label: s.relatedLink?.label || '',
+              url: s.relatedLink?.url || '',
+            },
             callout: s.callout || '',
             code: s.code || '',
             metricsText: Array.isArray(s.metrics)
@@ -191,6 +207,7 @@ const blogToForm = (blog) => ({
     ? blog.internalLinks.map((l) => ({ label: l.label || '', url: l.url || '' }))
     : [],
   conclusion: blog.conclusion || '',
+  sources: Array.isArray(blog.sources) ? blog.sources.join('\n') : blog.sources || '',
   seoTitle: blog.seoTitle || '',
   seoDescription: blog.seoDescription || '',
   ctaHeading: blog.ctaHeading || '',
@@ -241,6 +258,19 @@ const formToPayload = (form, statusOverride) => {
         image: (s.image || '').trim(),
         imageAlt: stripTagsPreserveLinks(s.imageAlt || ''),
         imageCaption: stripTagsPreserveLinks(s.imageCaption || ''),
+        extraImages: Array.isArray(s.extraImages)
+          ? s.extraImages
+              .map((img) => ({
+                url: String(img?.url || '').trim(),
+                alt: stripTagsPreserveLinks(img?.alt || ''),
+                caption: stripTagsPreserveLinks(img?.caption || ''),
+              }))
+              .filter((img) => img.url)
+          : [],
+        relatedLink: {
+          label: stripTagsPreserveLinks(s.relatedLink?.label || ''),
+          url: String(s.relatedLink?.url || '').trim(),
+        },
         callout: stripTagsPreserveLinks(s.callout || ''),
         code: (s.code || '').trim(),
         metrics: String(s.metricsText || '')
@@ -264,6 +294,8 @@ const formToPayload = (form, statusOverride) => {
         s.quote ||
         s.bulletPoints.length > 0 ||
         s.image ||
+        (s.extraImages && s.extraImages.some((img) => img?.url?.trim())) ||
+        (s.relatedLink && s.relatedLink.url) ||
         s.callout ||
         s.code ||
         s.metrics.length > 0
@@ -294,6 +326,7 @@ const formToPayload = (form, statusOverride) => {
     slug: slugify(form.slug || stripTagsPreserveLinks(form.title)),
     category: form.category,
     excerpt: stripTagsPreserveLinks(form.excerpt),
+    quickAnswer: cleanMultiline(form.quickAnswer || ''),
     introduction: cleanMultiline(form.introduction || ''),
     coverImage: form.coverImage.trim(),
     coverAlt: stripTagsPreserveLinks(form.coverAlt || ''),
@@ -306,6 +339,10 @@ const formToPayload = (form, statusOverride) => {
     faqs,
     internalLinks,
     conclusion: cleanMultiline(form.conclusion || ''),
+    sources: String(form.sources || '')
+      .split('\n')
+      .map((src) => stripTagsPreserveLinks(src))
+      .filter(Boolean),
     seoTitle: (form.seoTitle || '').trim(),
     seoDescription: (form.seoDescription || '').trim(),
     ctaHeading: form.ctaHeading.trim(),
@@ -524,6 +561,8 @@ export const AdminPage = () => {
           image: '',
           imageAlt: '',
           imageCaption: '',
+          extraImages: [],
+          relatedLink: { label: '', url: '' },
           callout: 'Start with a single lead-capture workflow before automating multi-department approvals.',
           code: '',
           metricsText: '15+ hrs | Saved Weekly\n< 60s | Lead Response\n3.2x | Higher Conversion',
@@ -539,6 +578,8 @@ export const AdminPage = () => {
           image: '',
           imageAlt: '',
           imageCaption: '',
+          extraImages: [],
+          relatedLink: { label: '', url: '' },
           callout: '',
           code: '',
           metricsText: '',
@@ -1682,6 +1723,39 @@ export const AdminPage = () => {
                 />
               </div>
 
+              {/* Target SEO Keywords / Topic Pills */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <label className="uppercase tracking-wider text-cyan-400">
+                    SEO Keywords &amp; Topic Pills (Shown at top of article)
+                  </label>
+                  <span className="text-slate-400">
+                    {String(form.tags || '').split(',').map((t) => t.trim()).filter(Boolean).length} keywords
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  value={form.tags}
+                  onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
+                  placeholder="e.g., AI Agents, n8n Automation, Business Workflows, CRM Sync, Digital Growth"
+                  className="w-full bg-[#05070B]/70 border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
+                />
+              </div>
+
+              {/* Quick Answer (Google Featured Snippet Box) */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
+                  Quick Answer / TL;DR (Google Featured Snippet — 40–60 words, Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.quickAnswer || ''}
+                  onChange={(e) => setForm((prev) => ({ ...prev, quickAnswer: e.target.value }))}
+                  placeholder="Direct 2–3 sentence answer right below the cover photo for Google Featured Snippets & AI Overviews..."
+                  className="w-full bg-[#05070B]/70 border border-emerald-500/20 focus:border-emerald-400 rounded-xl px-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 outline-none"
+                />
+              </div>
+
               {/* 2. Introduction (100-150 words) */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-mono uppercase tracking-wider text-cyan-400">
@@ -1957,6 +2031,43 @@ export const AdminPage = () => {
                           placeholder="Write your paragraphs here (press Enter twice to start a new paragraph)..."
                           className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
                         />
+                        {/* 1-Click Inline Internal Link Inserter */}
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          <span className="text-[10px] font-mono text-cyan-400 inline-flex items-center gap-1 mr-1">
+                            <Link2 className="w-3 h-3" />
+                            Insert Internal Link:
+                          </span>
+                          {[
+                            ...INTERNAL_SITE_PAGES.slice(0, 6).map((p) => ({ label: p.label, url: p.url })),
+                            ...blogs
+                              .filter((b) => b.status === 'published' && b._id !== editingId && b.slug)
+                              .slice(0, 3)
+                              .map((b) => ({ label: b.title, url: `/blog/${b.slug}` })),
+                          ].map((lnk) => (
+                            <button
+                              key={`${idx}-${lnk.url}`}
+                              type="button"
+                              onClick={() => {
+                                const md = `[${lnk.label}](${lnk.url})`;
+                                const cur = (section.body || '').trim();
+                                updateSection(idx, 'body', cur ? `${cur} ${md}` : md);
+                                setForm((prev) => {
+                                  const exists = (prev.internalLinks || []).some((x) => x.url === lnk.url);
+                                  if (exists) return prev;
+                                  return {
+                                    ...prev,
+                                    internalLinks: [...(prev.internalLinks || []), { label: lnk.label, url: lnk.url }],
+                                  };
+                                });
+                                showNotice('success', `Inserted link to "${lnk.label}"`);
+                              }}
+                              className="px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-[10px] text-slate-300 hover:text-cyan-300 cursor-pointer truncate max-w-[170px]"
+                              title={`Insert [${lnk.label}](${lnk.url})`}
+                            >
+                              + {lnk.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
 
                       {/* Rich Block Toggles */}
@@ -1965,7 +2076,8 @@ export const AdminPage = () => {
                           { key: 'sub', label: '+ H3 Subheading', active: Boolean(openExtras[`${idx}-sub`] || (section.subSections && section.subSections.length > 0)) },
                           { key: 'table', label: '+ Comparison / Table', active: Boolean(openExtras[`${idx}-table`] || section.tableText) },
                           { key: 'bullets', label: '+ Checklist / Bullets', active: Boolean(openExtras[`${idx}-bullets`] || section.bulletText) },
-                          { key: 'image', label: '+ Section Image', active: Boolean(openExtras[`${idx}-image`] || section.image) },
+                          { key: 'image', label: `+ Photos (${(section.image ? 1 : 0) + (section.extraImages?.length || 0)})`, active: Boolean(openExtras[`${idx}-image`] || section.image || (section.extraImages && section.extraImages.length > 0)) },
+                          { key: 'related', label: '+ Related Blog Box', active: Boolean(openExtras[`${idx}-related`] || section.relatedLink?.url) },
                           { key: 'callout', label: '+ Pro Tip Box', active: Boolean(openExtras[`${idx}-callout`] || section.callout) },
                           { key: 'metrics', label: '+ Metrics Cards', active: Boolean(openExtras[`${idx}-metrics`] || section.metricsText) },
                           { key: 'quote', label: '+ Highlight Quote', active: Boolean(openExtras[`${idx}-quote`] || section.quote) },
@@ -2100,53 +2212,223 @@ export const AdminPage = () => {
                         </div>
                       )}
 
-                      {(openExtras[`${idx}-image`] || section.image) && (
-                        <div className="space-y-2 rounded-xl bg-[#05070B]/60 border border-white/10 p-3.5">
-                          <label className="text-[11px] font-mono text-cyan-300">Section Image &amp; Caption</label>
-                          <div className="flex flex-col sm:flex-row gap-2">
-                            <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300 cursor-pointer shrink-0">
-                              <Upload className="w-3.5 h-3.5" />
-                              Upload
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={async (e) => {
-                                  const f = e.target.files?.[0];
-                                  if (!f) return;
-                                  try {
-                                    const dataUrl = await compressImageFile(f, 1280, 0.85);
-                                    updateSection(idx, 'image', dataUrl);
-                                  } catch {
-                                    showNotice('error', 'Could not optimize section image.');
-                                  }
-                                  e.target.value = '';
-                                }}
-                              />
+                      {(openExtras[`${idx}-image`] || section.image || (section.extraImages && section.extraImages.length > 0)) && (
+                        <div className="space-y-3 rounded-xl bg-[#05070B]/60 border border-cyan-500/20 p-3.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="text-[11px] font-mono text-cyan-300">
+                              Section Photos &amp; Gallery (Add 1 or multiple extra photos)
                             </label>
-                            <input
-                              type="url"
-                              value={section.image || ''}
-                              onChange={(e) => updateSection(idx, 'image', e.target.value)}
-                              placeholder="Paste any image URL..."
-                              className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
-                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSection(idx, 'extraImages', [
+                                  ...(section.extraImages || []),
+                                  { url: '', alt: '', caption: '' },
+                                ])
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/35 hover:bg-cyan-500/25 text-[11px] font-mono text-cyan-300 cursor-pointer"
+                            >
+                              <Plus className="w-3 h-3" /> Add Extra Photo
+                            </button>
+                          </div>
+
+                          {/* Primary Section Photo */}
+                          <div className="space-y-2">
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300 cursor-pointer shrink-0">
+                                <Upload className="w-3.5 h-3.5" />
+                                Upload Photo #1
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const f = e.target.files?.[0];
+                                    if (!f) return;
+                                    try {
+                                      const dataUrl = await compressImageFile(f, 1280, 0.85);
+                                      updateSection(idx, 'image', dataUrl);
+                                    } catch {
+                                      showNotice('error', 'Could not optimize section image.');
+                                    }
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </label>
+                              <input
+                                type="url"
+                                value={section.image || ''}
+                                onChange={(e) => updateSection(idx, 'image', e.target.value)}
+                                placeholder="Paste image URL or upload..."
+                                className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
+                              />
+                            </div>
+                            <div className="grid sm:grid-cols-2 gap-2">
+                              <input
+                                type="text"
+                                value={section.imageAlt || ''}
+                                onChange={(e) => updateSection(idx, 'imageAlt', e.target.value)}
+                                placeholder="Descriptive ALT text (for SEO & accessibility)..."
+                                className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+                              />
+                              <input
+                                type="text"
+                                value={section.imageCaption || ''}
+                                onChange={(e) => updateSection(idx, 'imageCaption', e.target.value)}
+                                placeholder="Optional visible caption..."
+                                className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Unlimited Extra Photos in this Section */}
+                          {(section.extraImages || []).map((exImg, exIdx) => (
+                            <div
+                              key={exIdx}
+                              className="space-y-2 pt-2.5 border-t border-white/10"
+                            >
+                              <div className="flex items-center justify-between text-[11px] font-mono text-slate-300">
+                                <span>Extra Photo #{exIdx + 2}</span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateSection(
+                                      idx,
+                                      'extraImages',
+                                      (section.extraImages || []).filter((_, i) => i !== exIdx)
+                                    )
+                                  }
+                                  className="text-slate-400 hover:text-rose-300 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                              <div className="flex flex-col sm:flex-row gap-2">
+                                <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300 cursor-pointer shrink-0">
+                                  <Upload className="w-3.5 h-3.5" />
+                                  Upload
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const f = e.target.files?.[0];
+                                      if (!f) return;
+                                      try {
+                                        const dataUrl = await compressImageFile(f, 1280, 0.85);
+                                        const next = [...(section.extraImages || [])];
+                                        next[exIdx] = { ...next[exIdx], url: dataUrl };
+                                        updateSection(idx, 'extraImages', next);
+                                      } catch {
+                                        showNotice('error', 'Could not optimize extra photo.');
+                                      }
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                </label>
+                                <input
+                                  type="url"
+                                  value={exImg.url || ''}
+                                  onChange={(e) => {
+                                    const next = [...(section.extraImages || [])];
+                                    next[exIdx] = { ...next[exIdx], url: e.target.value };
+                                    updateSection(idx, 'extraImages', next);
+                                  }}
+                                  placeholder="Paste extra image URL..."
+                                  className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
+                                />
+                              </div>
+                              <div className="grid sm:grid-cols-2 gap-2">
+                                <input
+                                  type="text"
+                                  value={exImg.alt || ''}
+                                  onChange={(e) => {
+                                    const next = [...(section.extraImages || [])];
+                                    next[exIdx] = { ...next[exIdx], alt: e.target.value };
+                                    updateSection(idx, 'extraImages', next);
+                                  }}
+                                  placeholder="SEO ALT text..."
+                                  className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+                                />
+                                <input
+                                  type="text"
+                                  value={exImg.caption || ''}
+                                  onChange={(e) => {
+                                    const next = [...(section.extraImages || [])];
+                                    next[exIdx] = { ...next[exIdx], caption: e.target.value };
+                                    updateSection(idx, 'extraImages', next);
+                                  }}
+                                  placeholder="Photo caption (optional)..."
+                                  className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Mid-Article Inline "Related Blog / Page" Banner Builder */}
+                      {(openExtras[`${idx}-related`] || section.relatedLink?.url) && (
+                        <div className="space-y-2.5 rounded-xl bg-[#05070B]/60 border border-cyan-500/20 p-3.5">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[11px] font-mono text-cyan-300">
+                              Mid-Article &ldquo;Related Read&rdquo; Internal Link Banner
+                            </label>
+                            {section.relatedLink?.url && (
+                              <button
+                                type="button"
+                                onClick={() => updateSection(idx, 'relatedLink', { label: '', url: '' })}
+                                className="text-[10px] font-mono text-rose-300 hover:underline cursor-pointer"
+                              >
+                                Clear
+                              </button>
+                            )}
                           </div>
                           <div className="grid sm:grid-cols-2 gap-2">
                             <input
                               type="text"
-                              value={section.imageAlt || ''}
-                              onChange={(e) => updateSection(idx, 'imageAlt', e.target.value)}
-                              placeholder="Descriptive ALT text (for SEO & accessibility)..."
-                              className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+                              value={section.relatedLink?.label || ''}
+                              onChange={(e) =>
+                                updateSection(idx, 'relatedLink', {
+                                  ...(section.relatedLink || {}),
+                                  label: e.target.value,
+                                })
+                              }
+                              placeholder="Related blog / page title..."
+                              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none"
                             />
                             <input
                               type="text"
-                              value={section.imageCaption || ''}
-                              onChange={(e) => updateSection(idx, 'imageCaption', e.target.value)}
-                              placeholder="Optional visible caption..."
-                              className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
+                              value={section.relatedLink?.url || ''}
+                              onChange={(e) =>
+                                updateSection(idx, 'relatedLink', {
+                                  ...(section.relatedLink || {}),
+                                  url: e.target.value,
+                                })
+                              }
+                              placeholder="/blog/slug or /expertise"
+                              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs font-mono text-cyan-300 outline-none"
                             />
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {[
+                              ...INTERNAL_SITE_PAGES.slice(0, 5).map((p) => ({ label: p.label, url: p.url })),
+                              ...blogs
+                                .filter((b) => b.status === 'published' && b._id !== editingId && b.slug)
+                                .slice(0, 4)
+                                .map((b) => ({ label: b.title, url: `/blog/${b.slug}` })),
+                            ].map((opt) => (
+                              <button
+                                key={`${idx}-rel-${opt.url}`}
+                                type="button"
+                                onClick={() =>
+                                  updateSection(idx, 'relatedLink', { label: opt.label, url: opt.url })
+                                }
+                                className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-[10px] text-slate-300 hover:text-cyan-300 cursor-pointer truncate max-w-[190px]"
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
                           </div>
                         </div>
                       )}
@@ -2301,17 +2583,32 @@ export const AdminPage = () => {
               </div>
 
               {/* CONCLUSION SUMMARY */}
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-2.5">
-                <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-                  Conclusion Summary
+              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
+                <div className="space-y-2.5">
+                  <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
+                    Conclusion Summary
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={form.conclusion || ''}
+                    onChange={(e) => setForm((prev) => ({ ...prev, conclusion: e.target.value }))}
+                    placeholder="Summarize key takeaways and guide the reader to the next step (Strategy Call / Consultation)..."
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
+                  />
                 </div>
-                <textarea
-                  rows={3}
-                  value={form.conclusion || ''}
-                  onChange={(e) => setForm((prev) => ({ ...prev, conclusion: e.target.value }))}
-                  placeholder="Summarize key takeaways and guide the reader to the next step (Strategy Call / Consultation)..."
-                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
-                />
+
+                <div className="space-y-2 pt-2 border-t border-white/10">
+                  <div className="text-xs font-mono uppercase tracking-widest text-slate-300">
+                    Sources &amp; Citations (E-E-A-T Authority — one per line, optional)
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={form.sources || ''}
+                    onChange={(e) => setForm((prev) => ({ ...prev, sources: e.target.value }))}
+                    placeholder={'e.g., [Google Search Central SEO Guide](https://developers.google.com/search/docs)\nn8n Official Documentation (https://docs.n8n.io)'}
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs text-slate-200 placeholder:text-slate-500 outline-none"
+                  />
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">

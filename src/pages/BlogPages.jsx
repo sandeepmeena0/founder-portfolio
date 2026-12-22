@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -237,6 +237,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           (s.table && (s.table.headers?.length > 0 || s.table.rows?.length > 0)) ||
           (s.quote || '').trim() ||
           (s.image || '').trim() ||
+          (Array.isArray(s.extraImages) && s.extraImages.some((img) => (img?.url || '').trim())) ||
+          Boolean(s.relatedLink?.url && String(s.relatedLink.url).trim()) ||
           (s.callout || '').trim() ||
           (s.code || '').trim() ||
           (Array.isArray(s.metrics) && s.metrics.some((m) => (m?.label || m?.value || '').trim())) ||
@@ -251,6 +253,22 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
   const internalLinks = Array.isArray(blog.internalLinks)
     ? blog.internalLinks.filter((l) => (l?.label || '').trim() && (l?.url || '').trim())
     : [];
+
+  const sources = Array.isArray(blog.sources)
+    ? blog.sources.map((s) => String(s || '').trim()).filter(Boolean)
+    : String(blog.sources || '')
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+  const updatedLabel =
+    blog.updatedAt && !Number.isNaN(Date.parse(blog.updatedAt))
+      ? new Date(blog.updatedAt).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : '';
 
   return (
     <article className={previewMode ? 'space-y-8 min-w-0' : 'pt-28 sm:pt-32 pb-24 overflow-x-clip'}>
@@ -283,7 +301,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
             </span>
             <span className="inline-flex items-center gap-1.5 text-slate-400">
               <Calendar className="w-3.5 h-3.5 text-cyan-400" />
-              {blog.publishedAt || 'Draft'}
+              Published {blog.publishedAt || 'Draft'}
+              {updatedLabel && updatedLabel !== blog.publishedAt ? ` • Updated ${updatedLabel}` : ''}
             </span>
             <span className="inline-flex items-center gap-1.5 text-slate-400">
               <Clock className="w-3.5 h-3.5 text-cyan-400" />
@@ -348,6 +367,33 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
               </button>
             )}
           </div>
+
+          {/* Top SEO Keywords / Topic Pills (matches search-optimized editorial layout) */}
+          {tags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mr-0.5">
+                Topics:
+              </span>
+              {tags.map((kw) =>
+                previewMode ? (
+                  <span
+                    key={kw}
+                    className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-xs font-medium text-slate-200"
+                  >
+                    {kw}
+                  </span>
+                ) : (
+                  <Link
+                    key={kw}
+                    to={`/blog?tag=${encodeURIComponent(kw)}`}
+                    className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 hover:bg-cyan-500/10 text-xs font-medium text-slate-200 hover:text-cyan-300 transition-colors"
+                  >
+                    {kw}
+                  </Link>
+                )
+              )}
+            </div>
+          )}
         </header>
 
         {/* Fixed Cover Image (Balanced Editorial Height) */}
@@ -360,6 +406,18 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
             sizes="(max-width: 1024px) 100vw, 1024px"
           />
         </div>
+
+        {/* Google Featured Snippet / Quick Answer Box */}
+        {blog.quickAnswer && (
+          <div className="rounded-2xl p-5 sm:p-6 border border-cyan-500/30 bg-cyan-500/[0.05] space-y-1.5">
+            <div className="text-xs font-mono uppercase tracking-widest text-cyan-300 font-semibold">
+              Quick Answer
+            </div>
+            <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
+              {renderRichText(blog.quickAnswer)}
+            </p>
+          </div>
+        )}
 
         {/* 2-Column Body: Main Content (Left) + Sticky Table of Contents (Right) */}
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
@@ -726,23 +784,86 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                   </blockquote>
                 )}
 
-                {/* Inline Section Image + Caption */}
-                {section.image && (
-                  <figure className="space-y-2.5 pt-2">
-                    <div className="h-52 sm:h-64 lg:h-[320px] w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
-                      <BlogCover
-                        src={section.image}
-                        alt={section.imageAlt || section.imageCaption || section.heading || 'Section visual'}
-                        category={blog.category}
-                        sizes="(max-width: 1024px) 100vw, 960px"
-                      />
+                {/* Inline Section Image + Extra Photos Gallery */}
+                {(section.image ||
+                  (Array.isArray(section.extraImages) &&
+                    section.extraImages.some((img) => img?.url?.trim()))) && (() => {
+                  const allSectionImgs = [
+                    ...(section.image
+                      ? [
+                          {
+                            url: section.image,
+                            alt: section.imageAlt || section.imageCaption || section.heading || 'Section visual',
+                            caption: section.imageCaption || '',
+                          },
+                        ]
+                      : []),
+                    ...(Array.isArray(section.extraImages) ? section.extraImages : []).filter((img) =>
+                      String(img?.url || '').trim()
+                    ),
+                  ];
+                  return (
+                    <div
+                      className={
+                        allSectionImgs.length > 1
+                          ? 'grid sm:grid-cols-2 gap-4 pt-2'
+                          : 'pt-2'
+                      }
+                    >
+                      {allSectionImgs.map((imgItem, imgIdx) => (
+                        <figure key={imgIdx} className="space-y-2">
+                          <div
+                            className={`${
+                              allSectionImgs.length > 1
+                                ? 'h-48 sm:h-56'
+                                : 'h-52 sm:h-64 lg:h-[320px]'
+                            } w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl`}
+                          >
+                            <BlogCover
+                              src={imgItem.url}
+                              alt={imgItem.alt || imgItem.caption || section.heading || 'Article visual'}
+                              category={blog.category}
+                              sizes={allSectionImgs.length > 1 ? '(max-width: 768px) 100vw, 480px' : '(max-width: 1024px) 100vw, 960px'}
+                            />
+                          </div>
+                          {imgItem.caption && (
+                            <figcaption className="text-xs font-mono text-slate-400 text-center">
+                              {imgItem.caption}
+                            </figcaption>
+                          )}
+                        </figure>
+                      ))}
                     </div>
-                    {section.imageCaption && (
-                      <figcaption className="text-xs font-mono text-slate-400 text-center">
-                        {section.imageCaption}
-                      </figcaption>
-                    )}
-                  </figure>
+                  );
+                })()}
+
+                {/* Mid-Article Inline "Related Blog / Page" Internal Link Banner */}
+                {section.relatedLink?.url && section.relatedLink?.label && (
+                  <div className="rounded-xl bg-cyan-500/[0.06] border border-cyan-500/25 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div className="min-w-0">
+                      <span className="font-mono uppercase tracking-wider text-cyan-400 text-[11px] mr-2">
+                        Related Read:
+                      </span>
+                      {String(section.relatedLink.url).startsWith('/') ? (
+                        <Link
+                          to={section.relatedLink.url}
+                          className="font-semibold text-white hover:text-cyan-300 underline decoration-cyan-400/50 underline-offset-4"
+                        >
+                          {section.relatedLink.label}
+                        </Link>
+                      ) : (
+                        <a
+                          href={section.relatedLink.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-white hover:text-cyan-300 underline decoration-cyan-400/50 underline-offset-4"
+                        >
+                          {section.relatedLink.label}
+                        </a>
+                      )}
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-cyan-400 shrink-0" />
+                  </div>
                 )}
 
                 {/* Metrics / Results Row */}
@@ -873,6 +994,22 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                   {renderRichText(para)}
                 </p>
               ))}
+          </div>
+        )}
+
+        {/* E-E-A-T Sources & Citations */}
+        {sources.length > 0 && (
+          <div className="rounded-2xl p-5 border border-white/10 bg-white/[0.02] space-y-2">
+            <div className="text-[11px] font-mono uppercase tracking-widest text-slate-400">
+              Sources &amp; References
+            </div>
+            <ul className="space-y-1 text-xs sm:text-sm text-slate-300">
+              {sources.map((src, sIdx) => (
+                <li key={sIdx} className="leading-relaxed">
+                  • {renderRichText(src)}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -1041,10 +1178,17 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
 };
 
 export const BlogPage = () => {
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get('tag') || searchParams.get('q') || '';
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialQuery);
   const [category, setCategory] = useState('All');
+
+  useEffect(() => {
+    const q = searchParams.get('tag') || searchParams.get('q') || '';
+    if (q) setSearch(q);
+  }, [searchParams]);
 
   useEffect(() => {
     let active = true;

@@ -178,6 +178,14 @@ const blogSectionSchema = new mongoose.Schema(
     image: { type: String, default: '' },
     imageAlt: { type: String, default: '' },
     imageCaption: { type: String, default: '' },
+    extraImages: {
+      type: [{ url: String, alt: String, caption: String }],
+      default: [],
+    },
+    relatedLink: {
+      label: { type: String, default: '' },
+      url: { type: String, default: '' },
+    },
     callout: { type: String, default: '' },
     code: { type: String, default: '' },
     metrics: {
@@ -194,6 +202,7 @@ const blogSchema = new mongoose.Schema(
     slug: { type: String, required: true, unique: true },
     category: { type: String, default: 'AI & Automation' },
     excerpt: { type: String, required: true },
+    quickAnswer: { type: String, default: '' },
     introduction: { type: String, default: '' },
     coverImage: { type: String, default: '' },
     coverAlt: { type: String, default: '' },
@@ -216,6 +225,7 @@ const blogSchema = new mongoose.Schema(
       default: [],
     },
     conclusion: { type: String, default: '' },
+    sources: { type: [String], default: [] },
     seoTitle: { type: String, default: '' },
     seoDescription: { type: String, default: '' },
     ctaHeading: { type: String, default: '' },
@@ -1657,6 +1667,20 @@ const sanitizeBlogPayload = (body = {}) => {
                 .filter((r) => r.some(Boolean))
             : [];
 
+          const extraImages = Array.isArray(s?.extraImages)
+            ? s.extraImages
+                .map((img) => ({
+                  url: String(img?.url || '').trim(),
+                  alt: String(img?.alt || '').trim(),
+                  caption: String(img?.caption || '').trim(),
+                }))
+                .filter((img) => img.url)
+            : [];
+          const relatedLink = {
+            label: String(s?.relatedLink?.label || '').trim(),
+            url: String(s?.relatedLink?.url || '').trim(),
+          };
+
           return {
             heading: String(s?.heading || '').trim(),
             body: String(s?.body || '').trim(),
@@ -1673,6 +1697,8 @@ const sanitizeBlogPayload = (body = {}) => {
             image: String(s?.image || '').trim(),
             imageAlt: String(s?.imageAlt || '').trim(),
             imageCaption: String(s?.imageCaption || '').trim(),
+            extraImages,
+            relatedLink,
             callout: String(s?.callout || '').trim(),
             code: String(s?.code || '').trim(),
             metrics: Array.isArray(s?.metrics)
@@ -1695,6 +1721,8 @@ const sanitizeBlogPayload = (body = {}) => {
             s.quote ||
             s.bulletPoints.length > 0 ||
             s.image ||
+            s.extraImages.length > 0 ||
+            (s.relatedLink && s.relatedLink.url) ||
             s.callout ||
             s.code ||
             s.metrics.length > 0
@@ -1735,6 +1763,7 @@ const sanitizeBlogPayload = (body = {}) => {
     slug: makeSlug(body.slug || body.title),
     category: String(body.category || 'AI & Automation').trim(),
     excerpt: String(body.excerpt || '').trim(),
+    quickAnswer: String(body.quickAnswer || '').trim(),
     introduction: String(body.introduction || '').trim(),
     coverImage: String(body.coverImage || '').trim(),
     coverAlt: String(body.coverAlt || '').trim(),
@@ -1748,6 +1777,12 @@ const sanitizeBlogPayload = (body = {}) => {
     faqs,
     internalLinks,
     conclusion: String(body.conclusion || '').trim(),
+    sources: Array.isArray(body.sources)
+      ? body.sources.map((src) => String(src || '').trim()).filter(Boolean)
+      : String(body.sources || '')
+          .split('\n')
+          .map((src) => src.trim())
+          .filter(Boolean),
     seoTitle: String(body.seoTitle || '').trim(),
     seoDescription: String(body.seoDescription || '').trim(),
     ctaHeading: String(body.ctaHeading || '').trim(),
