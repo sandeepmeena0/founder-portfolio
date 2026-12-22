@@ -65,8 +65,8 @@ const TrafficTrendChart = ({ data = [] }) => {
 
   return (
     <div className="space-y-3">
-      <div className="w-full overflow-x-auto">
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[460px] h-52">
+      <div className="w-full">
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-44 sm:h-52">
           <defs>
             <linearGradient id="agViewsGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.35" />
@@ -382,8 +382,8 @@ export const AdminAnalyticsTab = () => {
       </div>
 
       {/* World Map + Traffic Trend Graph */}
-      <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-6 glass-card rounded-3xl p-4 sm:p-6 border border-cyan-500/20 space-y-4">
+      <div className="grid lg:grid-cols-12 gap-6 min-w-0">
+        <div className="lg:col-span-6 min-w-0 glass-card rounded-3xl p-4 sm:p-6 border border-cyan-500/20 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-lg font-bold text-white">Live World Visitor Map</h2>
@@ -396,7 +396,7 @@ export const AdminAnalyticsTab = () => {
           <WorldVisitorMap points={data?.mapPoints || []} />
         </div>
 
-        <div className="lg:col-span-6 glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-4">
+        <div className="lg:col-span-6 min-w-0 glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-display text-lg font-bold text-white">Daily Traffic &amp; Visitor Graph</h2>
@@ -435,8 +435,51 @@ export const AdminAnalyticsTab = () => {
             No page visits recorded yet. Navigate across pages to start collecting live analytics.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[640px]">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden space-y-2.5">
+              {pageBreakdown.map((row) => {
+                const pct = Math.round((row.views / maxPageViews) * 100);
+                const active = selectedPage === row.path;
+                return (
+                  <button
+                    key={row.path}
+                    type="button"
+                    onClick={() => setSelectedPage(active ? '' : row.path)}
+                    className={`w-full text-left rounded-2xl p-3.5 border transition-colors cursor-pointer space-y-2 ${
+                      active
+                        ? 'bg-cyan-500/10 border-cyan-400/40'
+                        : 'bg-[#05070B]/60 border-white/10'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-cyan-300 truncate">
+                        {row.path}
+                      </span>
+                      <span className="font-mono text-xs font-bold text-white shrink-0">
+                        {row.views} views
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-400">
+                      <span>Unique: {row.uniqueVisitors}</span>
+                      <span className="text-emerald-300">Time: {formatDuration(row.avgTimeSec)}</span>
+                      <span>Mobile: {row.mobilePct}%</span>
+                      <span>{row.topCountry}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[640px]">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
                   <th className="py-2.5 pr-3">Page Route</th>
@@ -480,7 +523,8 @@ export const AdminAnalyticsTab = () => {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -551,8 +595,41 @@ export const AdminAnalyticsTab = () => {
         {(data?.recentVisitors || []).length === 0 ? (
           <p className="text-xs text-slate-400 py-4 text-center">No visitor records yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[740px]">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden space-y-2.5">
+              {data.recentVisitors.map((ev) => (
+                <div
+                  key={ev._id}
+                  className="rounded-2xl bg-[#05070B]/60 border border-white/10 p-3.5 space-y-1.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-cyan-300 truncate">{ev.path}</span>
+                    <span className="font-mono text-emerald-300 shrink-0">
+                      {formatDuration(Math.round((ev.durationMs || 0) / 1000))}
+                    </span>
+                  </div>
+                  <div className="text-slate-200">
+                    {[ev.city, ev.region, ev.country].filter(Boolean).join(', ') || 'Unknown'}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-400">
+                    <span>IP: {ev.ip || 'Local'}</span>
+                    <span>{ev.deviceType || 'Desktop'} • {ev.browser || 'Browser'}</span>
+                    <span>{ev.utmSource || ev.referrer || 'Direct'}</span>
+                  </div>
+                  {ev.isp && (
+                    <div className="text-[10px] font-mono text-slate-500 truncate">{ev.isp}</div>
+                  )}
+                  <div className="text-[10px] font-mono text-slate-500">
+                    {ev.createdAt ? new Date(ev.createdAt).toLocaleString('en-IN') : '—'}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[740px]">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
                   <th className="py-2 pr-3">Page</th>
@@ -591,7 +668,8 @@ export const AdminAnalyticsTab = () => {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
     </div>

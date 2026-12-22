@@ -128,8 +128,8 @@ export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
   return (
     <div className="space-y-6">
       {/* 1. Instant Lead Webhook Alerts + Full Backup */}
-      <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
+      <div className="grid lg:grid-cols-12 gap-6 min-w-0">
+        <div className="lg:col-span-8 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
           <div className="flex items-center gap-2.5">
             <BellRing className="w-5 h-5 text-cyan-400" />
             <div>
@@ -169,7 +169,7 @@ export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
           </form>
         </div>
 
-        <div className="lg:col-span-4 glass-card rounded-3xl p-5 sm:p-6 border border-white/10 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-4 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-white/10 flex flex-col justify-between gap-4">
           <div>
             <h2 className="font-display text-lg font-bold text-white">Full Site Backup</h2>
             <p className="text-xs text-slate-400 mt-1">
@@ -264,8 +264,29 @@ export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
             </span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[540px]">
+          <>
+            <div className="md:hidden space-y-2.5">
+              {auditLogs.map((log) => (
+                <div
+                  key={log._id}
+                  className="rounded-2xl bg-[#05070B]/60 border border-white/10 p-3.5 space-y-1 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-cyan-300 font-semibold">{log.action}</span>
+                    <span className="text-[10px] font-mono text-slate-400">
+                      {log.actorName} ({log.actorRole})
+                    </span>
+                  </div>
+                  <div className="text-slate-300 break-words">{log.target || '—'}</div>
+                  {log.details && <div className="text-slate-400 break-words">{log.details}</div>}
+                  <div className="text-[10px] font-mono text-slate-500">
+                    {log.createdAt ? new Date(log.createdAt).toLocaleString('en-IN') : '—'}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[540px]">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
                   <th className="py-2 pr-3">Actor</th>
@@ -291,7 +312,8 @@ export const AdminEnterpriseTab = ({ blogs = [], showNotice }) => {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
     </div>
