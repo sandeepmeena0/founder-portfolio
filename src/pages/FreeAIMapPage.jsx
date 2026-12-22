@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { submitLeadSubmission } from '../utils/tracker';
+import { submitLeadSubmission, buildWhatsAppUrl } from '../utils/tracker';
+import { useSiteContent } from '../context/SiteContentContext';
 import {
   ArrowRight,
   CheckCircle2,
@@ -87,6 +88,7 @@ const LEAKS = [
 ];
 
 export const FreeAIMapPage = () => {
+  const { siteContent } = useSiteContent();
   const [selectedId, setSelectedId] = useState('lead-followup');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -118,6 +120,13 @@ export const FreeAIMapPage = () => {
         details: payload.details,
       },
     });
+    const waUrl = buildWhatsAppUrl(
+      siteContent.settings,
+      `Free Growth Plan Request\nName: ${payload.name}\nBusiness: ${payload.businessType}\nPriority: ${activeLeak.title}`
+    );
+    if (siteContent.settings?.whatsappAutoOpen && waUrl) {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
@@ -275,6 +284,22 @@ export const FreeAIMapPage = () => {
                   >
                     Build This With Avinash →
                   </Link>
+                  {buildWhatsAppUrl(
+                    siteContent.settings,
+                    `Free Growth Plan\nName: ${generated.name}\nBusiness: ${generated.businessType}\nPriority: ${generated.leak.title}`
+                  ) && (
+                    <a
+                      href={buildWhatsAppUrl(
+                        siteContent.settings,
+                        `Free Growth Plan\nName: ${generated.name}\nBusiness: ${generated.businessType}\nPriority: ${generated.leak.title}`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-6 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold inline-flex items-center gap-2"
+                    >
+                      Send Plan on WhatsApp →
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={() => setGenerated(null)}

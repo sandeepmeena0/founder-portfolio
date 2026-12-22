@@ -206,6 +206,47 @@ function CustomPageView() {
   );
 }
 
+function SeoManager() {
+  const { pathname } = useLocation();
+  const { siteContent } = useSiteContent();
+
+  useEffect(() => {
+    if (pathname.startsWith('/admin')) {
+      document.title = 'Infotive Admin Panel';
+      return;
+    }
+    const seoMap = siteContent.seo || {};
+    const entry = seoMap[pathname] || seoMap['/'];
+    if (!entry) return;
+
+    if (entry.title) document.title = entry.title;
+
+    const setMeta = (selector, attrName, attrVal, content) => {
+      if (!content) return;
+      let el = document.querySelector(selector);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attrName, attrVal);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    if (entry.description) {
+      setMeta('meta[name="description"]', 'name', 'description', entry.description);
+      setMeta('meta[property="og:description"]', 'property', 'og:description', entry.description);
+    }
+    if (entry.title) {
+      setMeta('meta[property="og:title"]', 'property', 'og:title', entry.title);
+    }
+    if (entry.ogImage) {
+      setMeta('meta[property="og:image"]', 'property', 'og:image', entry.ogImage);
+    }
+  }, [pathname, siteContent.seo]);
+
+  return null;
+}
+
 function AnimatedRoutes() {
   const { pathname, search } = useLocation();
   const { lang } = useLang();
@@ -232,6 +273,7 @@ function AnimatedRoutes() {
 
   return (
     <div key={`${pathname}-${lang}`} className="animate-page-enter">
+      <SeoManager />
       <PageTracker />
       <AutoPageTranslator routeKey={`${pathname}${search}`} />
       <Routes>

@@ -404,3 +404,42 @@ export const deleteAdminLead = async (id) => {
   writeLocalList(LOCAL_LEADS_KEY, list);
   return { ok: true };
 };
+
+export const buildWhatsAppUrl = (settings = {}, summaryText = '') => {
+  const digits = String(settings?.whatsappNumber || '').replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  const baseMsg = String(settings?.whatsappPrefill || "Hi Avinash, I'd like to discuss a project.").trim();
+  const full = summaryText ? `${baseMsg}\n\n${summaryText}` : baseMsg;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(full)}`;
+};
+
+export const trackChatbotClick = async (question) => {
+  const q = String(question || '').trim();
+  if (!q) return;
+  try {
+    await fetch('/api/chatbot/click', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q }),
+    });
+  } catch {
+    // non-blocking
+  }
+};
+
+export const fetchChatbotStats = async () => {
+  const token = getStoredToken();
+  if (!token || token.startsWith('local-')) return [];
+  try {
+    const res = await fetch('/api/admin/chatbot-stats', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return data.stats || [];
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+};

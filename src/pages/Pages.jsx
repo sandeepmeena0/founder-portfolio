@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { submitLeadSubmission } from '../utils/tracker';
+import { submitLeadSubmission, buildWhatsAppUrl } from '../utils/tracker';
 import { useSiteContent } from '../context/SiteContentContext';
 import {
   Bot,
@@ -1043,6 +1043,11 @@ export const ContactPage = () => {
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
+  const whatsappUrl = buildWhatsAppUrl(
+    siteContent.settings,
+    `Name: ${name}\nEmail: ${email}\nInquiry: ${message}`
+  );
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     await submitLeadSubmission({
@@ -1053,6 +1058,9 @@ export const ContactPage = () => {
       payload: { message },
     });
     setSubmitted(true);
+    if (siteContent.settings?.whatsappAutoOpen && whatsappUrl) {
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
@@ -1089,6 +1097,18 @@ export const ContactPage = () => {
               <p className="text-sm text-slate-400">
                 Your inquiry has been saved. Avinash&apos;s team will reach out within 24 hours.
               </p>
+              {whatsappUrl && (
+                <div className="pt-2">
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors"
+                  >
+                    Chat Directly on WhatsApp →
+                  </a>
+                </div>
+              )}
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">

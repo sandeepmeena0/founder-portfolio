@@ -6,7 +6,10 @@ import {
   Download,
   History,
   Image as ImageIcon,
+  Mail,
+  MessageCircle,
   RefreshCw,
+  Save,
   Send,
   ShieldAlert,
 } from 'lucide-react';
@@ -92,14 +95,42 @@ export const AdminMediaTab = ({ blogs = [] }) => {
 export const AdminActivityTab = ({ blogs = [], showNotice }) => {
   const { siteContent, saveSiteContentSection } = useSiteContent();
   const [webhookUrl, setWebhookUrl] = useState(siteContent.settings?.webhookUrl || '');
+  const [alertEmail, setAlertEmail] = useState(siteContent.settings?.alertEmail || '');
+  const [autoReplyEnabled, setAutoReplyEnabled] = useState(
+    siteContent.settings?.autoReplyEnabled !== false
+  );
+  const [autoReplySubject, setAutoReplySubject] = useState(
+    siteContent.settings?.autoReplySubject || ''
+  );
+  const [autoReplyMessage, setAutoReplyMessage] = useState(
+    siteContent.settings?.autoReplyMessage || ''
+  );
+  const [whatsappNumber, setWhatsappNumber] = useState(
+    siteContent.settings?.whatsappNumber || ''
+  );
+  const [whatsappPrefill, setWhatsappPrefill] = useState(
+    siteContent.settings?.whatsappPrefill || ''
+  );
+  const [whatsappAutoOpen, setWhatsappAutoOpen] = useState(
+    Boolean(siteContent.settings?.whatsappAutoOpen)
+  );
   const [savingWebhook, setSavingWebhook] = useState(false);
+  const [savingComm, setSavingComm] = useState(false);
   const [testingWebhook, setTestingWebhook] = useState(false);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loadingAudit, setLoadingAudit] = useState(true);
 
   useEffect(() => {
-    setWebhookUrl(siteContent.settings?.webhookUrl || '');
-  }, [siteContent.settings?.webhookUrl]);
+    const s = siteContent.settings || {};
+    setWebhookUrl(s.webhookUrl || '');
+    setAlertEmail(s.alertEmail || '');
+    setAutoReplyEnabled(s.autoReplyEnabled !== false);
+    setAutoReplySubject(s.autoReplySubject || '');
+    setAutoReplyMessage(s.autoReplyMessage || '');
+    setWhatsappNumber(s.whatsappNumber || '');
+    setWhatsappPrefill(s.whatsappPrefill || '');
+    setWhatsappAutoOpen(Boolean(s.whatsappAutoOpen));
+  }, [siteContent.settings]);
 
   const loadAudit = async () => {
     setLoadingAudit(true);
@@ -135,6 +166,25 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
     setSavingWebhook(false);
     if (res.ok) showNotice('success', 'Instant Lead Webhook saved!');
     else showNotice('error', res.error || 'Could not save webhook.');
+  };
+
+  const handleSaveComm = async (e) => {
+    e.preventDefault();
+    setSavingComm(true);
+    const nextSettings = {
+      ...(siteContent.settings || {}),
+      alertEmail: alertEmail.trim(),
+      autoReplyEnabled,
+      autoReplySubject: autoReplySubject.trim(),
+      autoReplyMessage,
+      whatsappNumber: whatsappNumber.trim(),
+      whatsappPrefill: whatsappPrefill.trim(),
+      whatsappAutoOpen,
+    };
+    const res = await saveSiteContentSection('settings', nextSettings);
+    setSavingComm(false);
+    if (res.ok) showNotice('success', 'WhatsApp & Email Auto-Reply settings saved!');
+    else showNotice('error', res.error || 'Could not save settings.');
   };
 
   const handleTestWebhook = async () => {
@@ -245,6 +295,110 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
           </button>
         </div>
       </div>
+
+      {/* WhatsApp Direct Redirect + Email Auto-Reply */}
+      <form
+        onSubmit={handleSaveComm}
+        className="glass-card rounded-3xl p-5 sm:p-6 border border-emerald-500/20 space-y-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <MessageCircle className="w-5 h-5 text-emerald-400" />
+            <div>
+              <h2 className="font-display text-lg font-bold text-white">
+                WhatsApp Redirect &amp; Email Auto-Reply
+              </h2>
+              <p className="text-xs text-slate-400">
+                When someone submits Contact or Free Growth Plan, open/offer WhatsApp chat and send an automatic thank-you email (via Resend API or Webhook).
+              </p>
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={savingComm}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
+          >
+            <Save className="w-3.5 h-3.5" />
+            {savingComm ? 'Saving...' : 'Save Settings'}
+          </button>
+        </div>
+
+        <div className="grid lg:grid-cols-2 gap-6">
+          <div className="space-y-3 rounded-2xl bg-[#05070B]/60 border border-white/10 p-4">
+            <div className="text-xs font-mono uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Connect
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">WhatsApp Number (with country code, e.g., 9198XXXXXXXX)</label>
+              <input
+                type="text"
+                value={whatsappNumber}
+                onChange={(e) => setWhatsappNumber(e.target.value)}
+                placeholder="9198XXXXXXXX"
+                className="w-full bg-[#070B14] border border-white/15 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Pre-filled Greeting Message</label>
+              <input
+                type="text"
+                value={whatsappPrefill}
+                onChange={(e) => setWhatsappPrefill(e.target.value)}
+                placeholder="Hi Avinash, I'm interested in discussing a project."
+                className="w-full bg-[#070B14] border border-white/15 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none"
+              />
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={whatsappAutoOpen}
+                onChange={(e) => setWhatsappAutoOpen(e.target.checked)}
+                className="w-4 h-4 accent-emerald-400"
+              />
+              Auto-open WhatsApp immediately after form submit (in addition to button)
+            </label>
+          </div>
+
+          <div className="space-y-3 rounded-2xl bg-[#05070B]/60 border border-white/10 p-4">
+            <div className="text-xs font-mono uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5" /> Email Auto-Reply &amp; Alert
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Admin Alert Email (receives instant lead alerts if RESEND_API_KEY is set)</label>
+              <input
+                type="email"
+                value={alertEmail}
+                onChange={(e) => setAlertEmail(e.target.value)}
+                placeholder="avinash@infotivesolutions.com"
+                className="w-full bg-[#070B14] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
+              />
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoReplyEnabled}
+                onChange={(e) => setAutoReplyEnabled(e.target.checked)}
+                className="w-4 h-4 accent-cyan-400"
+              />
+              Enable automatic thank-you reply to visitor
+            </label>
+            <input
+              type="text"
+              value={autoReplySubject}
+              onChange={(e) => setAutoReplySubject(e.target.value)}
+              placeholder="Auto-reply Email Subject"
+              className="w-full bg-[#070B14] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
+            />
+            <textarea
+              rows={3}
+              value={autoReplyMessage}
+              onChange={(e) => setAutoReplyMessage(e.target.value)}
+              placeholder="Thank-you message (use {{name}} for visitor name)..."
+              className="w-full bg-[#070B14] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none"
+            />
+          </div>
+        </div>
+      </form>
 
       <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
         <div className="flex items-center justify-between">

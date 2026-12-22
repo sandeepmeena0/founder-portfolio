@@ -2,70 +2,23 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Bot, User, PhoneCall, ArrowUpRight } from 'lucide-react';
 import { useLang } from '../context/LanguageContext';
-
-const FAQ_ITEMS = [
-  {
-    q: 'What does Avinash Gour specialize in?',
-    a: 'Avinash Gour is the Founder of Infotive Solutions, specializing in AI Agents, End-to-End Business Automation (n8n, Make, APIs), and high-converting Webflow & custom web engineering.',
-  },
-  {
-    q: 'How does your team use AI and automation?',
-    a: 'We use AI and automation to simplify workflows, improve productivity, and reduce manual tasks.',
-  },
-  {
-    q: 'How do you connect Webflow with AI?',
-    a: 'We integrate Webflow with AI tools, APIs, and automated workflows to create smarter websites.',
-  },
-  {
-    q: 'What are AI agents, and how can businesses use them?',
-    a: 'AI agents perform intelligent tasks, handle queries, automate processes, and support business operations.',
-  },
-  {
-    q: 'Do you provide custom AI automation solutions?',
-    a: 'Yes, we develop customized automation solutions based on specific business needs and goals.',
-  },
-  {
-    q: 'How can AI automation help generate more leads?',
-    a: 'AI can capture leads, qualify prospects, automate follow-ups, and improve conversion opportunities.',
-  },
-  {
-    q: 'Can AI chatbots handle customer queries automatically?',
-    a: 'Yes, AI chatbots can provide instant responses, answer common questions, and support customers 24/7.',
-  },
-  {
-    q: 'What is n8n automation?',
-    a: 'n8n connects different applications and automates workflows with minimal manual intervention.',
-  },
-  {
-    q: 'Can you automate business sales processes?',
-    a: 'Yes, we can automate lead tracking, follow-ups, customer communication, and sales workflows.',
-  },
-  {
-    q: 'How can small businesses benefit from AI?',
-    a: 'AI helps small businesses save time, reduce operational costs, and improve overall efficiency.',
-  },
-  {
-    q: 'Do you build AI-powered websites?',
-    a: 'Yes, we combine modern website development with AI integrations to create intelligent digital experiences.',
-  },
-  {
-    q: 'Why should businesses choose Infotive Solutions?',
-    a: 'We focus on innovative technology, customized solutions, and practical strategies that support business growth.',
-  },
-  {
-    q: 'How can we work together?',
-    a: "Let's discuss your business goals and project requirements. Connect with us to explore the right solution.",
-  },
-];
-
-function getBotReply(query) {
-  const exact = FAQ_ITEMS.find((item) => item.q.toLowerCase() === query.toLowerCase());
-  if (exact) return exact.a;
-  return FAQ_ITEMS[0].a;
-}
+import { useSiteContent, DEFAULT_CHATBOT_FAQS } from '../context/SiteContentContext';
+import { trackChatbotClick } from '../utils/tracker';
 
 export const FounderChatbot = () => {
   const { t } = useLang();
+  const { siteContent } = useSiteContent();
+  const faqs =
+    Array.isArray(siteContent.chatbotFaqs) && siteContent.chatbotFaqs.length > 0
+      ? siteContent.chatbotFaqs
+      : DEFAULT_CHATBOT_FAQS;
+
+  const getBotReply = (query) => {
+    const exact = faqs.find((item) => item.q.toLowerCase() === query.toLowerCase());
+    if (exact) return exact.a;
+    return faqs[0]?.a || '';
+  };
+
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -94,6 +47,7 @@ export const FounderChatbot = () => {
   const sendMessage = (text) => {
     const trimmed = text.trim();
     if (!trimmed || typing) return;
+    trackChatbotClick(trimmed);
     setMessages((prev) => [...prev, { role: 'user', text: trimmed }]);
     setTyping(true);
     if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
@@ -184,7 +138,7 @@ export const FounderChatbot = () => {
               Select a question to ask
             </div>
             <div className="flex flex-wrap gap-2">
-              {FAQ_ITEMS.map((item) => (
+              {faqs.map((item) => (
                 <button
                   key={item.q}
                   type="button"

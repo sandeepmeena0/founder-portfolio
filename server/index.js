@@ -15,6 +15,7 @@ const VISITORS_FALLBACK_FILE = path.join(__dirname, 'visitors.json');
 const LEADS_FALLBACK_FILE = path.join(__dirname, 'leads.json');
 const SITE_CONTENT_FALLBACK_FILE = path.join(__dirname, 'site-content.json');
 const AUDIT_FALLBACK_FILE = path.join(__dirname, 'audit.json');
+const CHATBOT_STATS_FALLBACK_FILE = path.join(__dirname, 'chatbot-stats.json');
 
 dotenv.config({ path: './server/.env' });
 
@@ -316,6 +317,18 @@ const auditLogSchema = new mongoose.Schema(
 );
 const AuditLog = mongoose.models.AuditLog || mongoose.model('AuditLog', auditLogSchema);
 
+// MongoDB Chatbot Question Click Stats Schema
+const chatbotClickSchema = new mongoose.Schema(
+  {
+    question: { type: String, required: true, unique: true },
+    clicks: { type: Number, default: 0 },
+    lastClickedAt: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+const ChatbotClick =
+  mongoose.models.ChatbotClick || mongoose.model('ChatbotClick', chatbotClickSchema);
+
 const readSiteContentStore = async () => {
   if (dbConnected) {
     try {
@@ -375,19 +388,70 @@ const recordAuditLog = async (actor, action, target = '', details = '') => {
 const triggerLeadWebhook = async (lead) => {
   try {
     const content = await readSiteContentStore();
-    const webhookUrl = String(content?.settings?.webhookUrl || '').trim();
-    if (!webhookUrl || !/^https?:\/\//i.test(webhookUrl)) return;
+    const settings = content?.settings || {};
+    const webhookUrl = String(settings.webhookUrl || '').trim();
     const summaryText = `New ${lead.formType} on ${lead.sourcePage} | ${lead.name || 'Visitor'} ${lead.email ? `(${lead.email})` : ''} ${lead.targetUrl || ''} | Location: ${[lead.city, lead.country].filter(Boolean).join(', ') || 'Unknown'}`;
-    await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: summaryText,
-        content: summaryText,
-        event: 'new_lead',
-        lead,
-      }),
-    }).catch(() => {});
+
+    const autoReplyConfig = {
+      enabled: Boolean(settings.autoReplyEnabled),
+      subject:
+        settings.autoReplySubject || 'Thanks for reaching out to Avinash Gour • Infotive Solutions',
+      message:
+        settings.autoReplyMessage ||
+        `Hi ${lead.name || 'there'},\n\nThank you for connecting with Infotive Solutions! We have received your inquiry and our team will reach back to you within 24 hours.\n\nBest regards,\nAvinash Gour`,
+      recipientEmail: lead.email || '',
+    };
+
+    if (webhookUrl && /^https?:\/\//i.test(webhookUrl)) {
+      await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: summaryText,
+          content: summaryText,
+          event: 'new_lead',
+          lead,
+          autoReply: autoReplyConfig,
+        }),
+      }).catch(() => {});
+    }
+
+    // Optional direct email auto-reply + admin alert via Resend REST API (if RESEND_API_KEY env var is set)
+    const resendKey = process.env.RESEND_API_KEY || '';
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'Infotive Solutions <onboarding@resend.dev>';
+    if (resendKey) {
+      if (autoReplyConfig.enabled && lead.email) {
+        await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${resendKey}`,
+          },
+          body: JSON.stringify({
+            from: fromEmail,
+            to: [lead.email],
+            subject: autoReplyConfig.subject,
+            text: autoReplyConfig.message.replace(/\{\{name\}\}/gi, lead.name || 'there'),
+          }),
+        }).catch(() => {});
+      }
+      const alertEmail = String(settings.alertEmail || '').trim();
+      if (alertEmail) {
+        await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${resendKey}`,
+          },
+          body: JSON.stringify({
+            from: fromEmail,
+            to: [alertEmail],
+            subject: `[New Lead] ${lead.formType} from ${lead.name || lead.email || 'Visitor'}`,
+            text: summaryText,
+          }),
+        }).catch(() => {});
+      }
+    }
   } catch {
     // non-blocking
   }
@@ -1283,6 +1347,49 @@ app.post('/api/admin/test-webhook', requireAdmin, async (req, res) => {
     return res.json({ ok: true });
   } catch (err) {
     return res.status(400).json({ error: err.message || 'Webhook request failed.' });
+  }
+});
+
+// ---------- CHATBOT QUESTION CLICK ANALYTICS ROUTES ----------
+app.post('/api/chatbot/click', async (req, res) => {
+  const question = String(req.body?.question || '').trim().slice(0, 260);
+  if (!question) return res.status(400).json({ error: 'Question required.' });
+  try {
+    if (dbConnected) {
+      await ChatbotClick.findOneAndUpdate(
+        { question },
+        { $inc: { clicks: 1 }, $set: { lastClickedAt: new Date() } },
+        { upsert: true }
+      );
+      return res.json({ ok: true });
+    }
+    const list = readLocalJson(CHATBOT_STATS_FALLBACK_FILE);
+    const idx = list.findIndex((x) => x.question === question);
+    if (idx === -1) {
+      list.unshift({ question, clicks: 1, lastClickedAt: new Date().toISOString() });
+    } else {
+      list[idx].clicks = (list[idx].clicks || 0) + 1;
+      list[idx].lastClickedAt = new Date().toISOString();
+    }
+    writeLocalJson(CHATBOT_STATS_FALLBACK_FILE, list);
+    return res.json({ ok: true });
+  } catch {
+    return res.json({ ok: false });
+  }
+});
+
+app.get('/api/admin/chatbot-stats', requireAdmin, async (_req, res) => {
+  try {
+    if (dbConnected) {
+      const stats = await ChatbotClick.find().sort({ clicks: -1 }).lean();
+      return res.json({ stats });
+    }
+    const stats = readLocalJson(CHATBOT_STATS_FALLBACK_FILE).sort(
+      (a, b) => (b.clicks || 0) - (a.clicks || 0)
+    );
+    return res.json({ stats });
+  } catch {
+    return res.status(500).json({ error: 'Failed to load chatbot stats.' });
   }
 });
 

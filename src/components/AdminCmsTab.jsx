@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Bot,
   Briefcase,
   ExternalLink,
   Eye,
@@ -12,11 +13,13 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Search,
   Trash2,
   User,
 } from 'lucide-react';
-import { useSiteContent } from '../context/SiteContentContext';
+import { useSiteContent, DEFAULT_SEO_PAGES } from '../context/SiteContentContext';
 import { COVER_PRESETS, slugify } from '../data/blogData';
+import { fetchChatbotStats } from '../utils/tracker';
 
 const PAGE_CARDS = [
   {
@@ -74,6 +77,24 @@ const PAGE_CARDS = [
     icon: Mail,
   },
   {
+    id: 'seo',
+    badge: 'Global SEO',
+    title: 'SEO & OG Tags Manager',
+    desc: 'Set Meta Title, Description & Social Share thumbnail for every page.',
+    liveUrl: '/',
+    image: COVER_PRESETS[2].url,
+    icon: Search,
+  },
+  {
+    id: 'chatbot',
+    badge: 'AI Chatbot',
+    title: 'Chatbot FAQ & Analytics',
+    desc: 'Edit AI Chatbot questions/answers & see most-clicked questions.',
+    liveUrl: '/#ai-chatbot',
+    image: COVER_PRESETS[0].url,
+    icon: Bot,
+  },
+  {
     id: 'visibility',
     badge: 'Site Controls',
     title: 'Page Visibility',
@@ -113,6 +134,10 @@ export const AdminCmsTab = ({ showNotice }) => {
   const [aiLabItems, setAiLabItems] = useState(siteContent.aiLabItems);
   const [customPages, setCustomPages] = useState(siteContent.customPages || []);
   const [activeCustomId, setActiveCustomId] = useState('');
+  const [seoMap, setSeoMap] = useState(siteContent.seo || DEFAULT_SEO_PAGES);
+  const [activeSeoRoute, setActiveSeoRoute] = useState('/');
+  const [chatbotFaqs, setChatbotFaqs] = useState(siteContent.chatbotFaqs || []);
+  const [chatbotStats, setChatbotStats] = useState([]);
   const [settings, setSettings] = useState(siteContent.settings);
 
   useEffect(() => {
@@ -124,8 +149,16 @@ export const AdminCmsTab = ({ showNotice }) => {
     setCaseStudies(siteContent.caseStudies);
     setAiLabItems(siteContent.aiLabItems);
     setCustomPages(siteContent.customPages || []);
+    setSeoMap(siteContent.seo || DEFAULT_SEO_PAGES);
+    setChatbotFaqs(siteContent.chatbotFaqs || []);
     setSettings(siteContent.settings);
   }, [siteContent]);
+
+  useEffect(() => {
+    if (subTab === 'chatbot') {
+      fetchChatbotStats().then(setChatbotStats);
+    }
+  }, [subTab]);
 
   const handleCreateNewPage = () => {
     const id = `cp-${Date.now()}`;
@@ -969,6 +1002,241 @@ export const AdminCmsTab = ({ showNotice }) => {
                 />
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* 4B. GLOBAL SEO & OG TAGS MANAGER */}
+      {subTab === 'seo' && (() => {
+        const seoRoutes = [
+          { path: '/', label: 'Home (/)' },
+          { path: '/about', label: 'About (/about)' },
+          { path: '/expertise', label: 'Expertise (/expertise)' },
+          { path: '/portfolio', label: 'Portfolio (/portfolio)' },
+          { path: '/ai-lab', label: 'AI Lab (/ai-lab)' },
+          { path: '/blog', label: 'Blog (/blog)' },
+          { path: '/ai-map', label: 'Free Growth Plan (/ai-map)' },
+          { path: '/contact', label: 'Contact (/contact)' },
+        ];
+        const currentSeo = seoMap[activeSeoRoute] || { title: '', description: '', ogImage: '' };
+        const updateSeoField = (field, val) =>
+          setSeoMap((prev) => ({
+            ...prev,
+            [activeSeoRoute]: { ...(prev[activeSeoRoute] || {}), [field]: val },
+          }));
+
+        return (
+          <div className="glass-card rounded-3xl p-5 sm:p-7 border border-cyan-500/20 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">
+                  Global SEO &amp; Social Share (OG) Manager
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Set custom Meta Title, Description &amp; OG Thumbnail Image for each page.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSaveSection('seo', seoMap, 'SEO & OG Settings')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
+              >
+                <Save className="w-3.5 h-3.5" /> Save All SEO
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {seoRoutes.map((rt) => (
+                <button
+                  key={rt.path}
+                  type="button"
+                  onClick={() => setActiveSeoRoute(rt.path)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-mono cursor-pointer ${
+                    activeSeoRoute === rt.path
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                      : 'bg-white/[0.04] text-slate-400 border border-white/10 hover:text-white'
+                  }`}
+                >
+                  {rt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs text-slate-300">Meta Title ({activeSeoRoute})</label>
+                  <input
+                    type="text"
+                    value={currentSeo.title || ''}
+                    onChange={(e) => updateSeoField('title', e.target.value)}
+                    placeholder="Page Title shown in Google & Browser Tab..."
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-slate-300">Meta Description (140–160 chars recommended)</label>
+                  <textarea
+                    rows={3}
+                    value={currentSeo.description || ''}
+                    onChange={(e) => updateSeoField('description', e.target.value)}
+                    placeholder="Short summary shown in Google search results and WhatsApp/LinkedIn share..."
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs text-slate-300">Social Share Thumbnail URL (og:image)</label>
+                  <input
+                    type="url"
+                    value={currentSeo.ogImage || ''}
+                    onChange={(e) => updateSeoField('ogImage', e.target.value)}
+                    placeholder="https://... (1200x630 banner image URL)"
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-xs font-mono text-cyan-300 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 rounded-2xl bg-[#05070B]/80 border border-white/10 p-4 space-y-3">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-400">
+                  Google &amp; Social Preview
+                </div>
+                {currentSeo.ogImage && (
+                  <div className="aspect-[16/9] rounded-xl overflow-hidden border border-white/10">
+                    <img
+                      src={currentSeo.ogImage}
+                      alt="OG Preview"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+                <div className="text-xs font-mono text-emerald-400 truncate">
+                  {activeSeoRoute}
+                </div>
+                <div className="text-sm font-semibold text-blue-400 leading-snug">
+                  {currentSeo.title || 'Page Title'}
+                </div>
+                <p className="text-xs text-slate-400 line-clamp-3">
+                  {currentSeo.description || 'Meta description will appear here.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* 4C. CHATBOT FAQ EDITOR & QUESTION CLICK ANALYTICS */}
+      {subTab === 'chatbot' && (
+        <div className="space-y-6">
+          {/* Question Click Popularity */}
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">
+                  Most-Clicked Chatbot Questions
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Live click counts from visitors interacting with your AI Twin Chatbot.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => fetchChatbotStats().then(setChatbotStats)}
+                className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-cyan-300 cursor-pointer"
+              >
+                Refresh Stats
+              </button>
+            </div>
+            {chatbotStats.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                No chatbot clicks recorded yet. Click any question in the Home Chatbot to see live popularity here.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {chatbotStats.slice(0, 8).map((st) => {
+                  const maxClicks = Math.max(1, chatbotStats[0]?.clicks || 1);
+                  const w = Math.round((st.clicks / maxClicks) * 100);
+                  return (
+                    <div key={st.question} className="relative rounded-xl bg-white/[0.03] overflow-hidden px-3.5 py-2 flex items-center justify-between gap-3 text-xs">
+                      <div className="absolute inset-y-0 left-0 bg-cyan-500/15 pointer-events-none" style={{ width: `${w}%` }} />
+                      <span className="relative z-10 text-slate-200 truncate">{st.question}</span>
+                      <span className="relative z-10 font-mono font-bold text-cyan-300 shrink-0">
+                        {st.clicks} clicks
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* FAQ Editor */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">
+                  Chatbot Questions &amp; Answers ({chatbotFaqs.length})
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Add, edit, or delete questions shown in the Home AI Chatbot.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setChatbotFaqs((p) => [{ q: 'New Question?', a: 'Write exact bot reply here.' }, ...p])
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/15 text-xs text-cyan-300 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Question
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSaveSection('chatbotFaqs', chatbotFaqs, 'Chatbot FAQs')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" /> Save Chatbot FAQs
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {chatbotFaqs.map((item, idx) => (
+                <div key={idx} className="glass-card rounded-2xl p-4 border border-white/10 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-mono text-cyan-400">FAQ #{idx + 1}</span>
+                    <button
+                      type="button"
+                      onClick={() => setChatbotFaqs((p) => p.filter((_, i) => i !== idx))}
+                      className="text-slate-400 hover:text-rose-300 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={item.q || ''}
+                    onChange={(e) =>
+                      setChatbotFaqs((p) => p.map((x, i) => (i === idx ? { ...x, q: e.target.value } : x)))
+                    }
+                    placeholder="Question text..."
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none"
+                  />
+                  <textarea
+                    rows={2}
+                    value={item.a || ''}
+                    onChange={(e) =>
+                      setChatbotFaqs((p) => p.map((x, i) => (i === idx ? { ...x, a: e.target.value } : x)))
+                    }
+                    placeholder="Bot reply..."
+                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
