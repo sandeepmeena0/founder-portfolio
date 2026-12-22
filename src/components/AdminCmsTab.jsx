@@ -8,6 +8,7 @@ import {
   FlaskConical,
   Globe,
   Layers,
+  Mail,
   Plus,
   RotateCcw,
   Save,
@@ -21,10 +22,19 @@ const PAGE_CARDS = [
   {
     id: 'founder',
     badge: 'Home & Global',
-    title: 'Home & Branding',
-    desc: 'Founder name, title, photo, email, and footer tagline across the site.',
+    title: 'Home Page & Branding',
+    desc: 'Hero headline, CTA buttons, founder photo, name, title & footer.',
     liveUrl: '/',
     image: COVER_PRESETS[0].url,
+    icon: User,
+  },
+  {
+    id: 'about',
+    badge: 'About Page',
+    title: 'About Founder & Story',
+    desc: 'Edit /about headline, founder bio story & digital philosophy quote.',
+    liveUrl: '/about',
+    image: COVER_PRESETS[1].url,
     icon: User,
   },
   {
@@ -40,7 +50,7 @@ const PAGE_CARDS = [
     id: 'caseStudies',
     badge: 'Portfolio Page',
     title: 'Portfolio Case Studies',
-    desc: 'Add, edit, or delete client projects, impact metrics, and tech stack tags.',
+    desc: 'Add, edit, or delete client projects, impact metrics, and photos.',
     liveUrl: '/portfolio',
     image: COVER_PRESETS[2].url,
     icon: Briefcase,
@@ -55,10 +65,19 @@ const PAGE_CARDS = [
     icon: FlaskConical,
   },
   {
+    id: 'contact',
+    badge: 'Contact Page',
+    title: 'Contact / Strategy Call',
+    desc: 'Edit /contact heading, subtitle, office location & response note.',
+    liveUrl: '/contact',
+    image: COVER_PRESETS[4].url,
+    icon: Mail,
+  },
+  {
     id: 'visibility',
     badge: 'Site Controls',
     title: 'Page Visibility',
-    desc: 'Show or hide specific website pages cleanly without touching code.',
+    desc: 'Show or hide specific website pages in header & routes.',
     liveUrl: '/',
     image: COVER_PRESETS[4].url,
     icon: Globe,
@@ -86,6 +105,9 @@ export const AdminCmsTab = ({ showNotice }) => {
   const [saving, setSaving] = useState(false);
 
   const [founder, setFounder] = useState(siteContent.founder);
+  const [home, setHome] = useState(siteContent.home || {});
+  const [about, setAbout] = useState(siteContent.about || {});
+  const [contact, setContact] = useState(siteContent.contact || {});
   const [ventures, setVentures] = useState(siteContent.ventures);
   const [caseStudies, setCaseStudies] = useState(siteContent.caseStudies);
   const [aiLabItems, setAiLabItems] = useState(siteContent.aiLabItems);
@@ -95,6 +117,9 @@ export const AdminCmsTab = ({ showNotice }) => {
 
   useEffect(() => {
     setFounder(siteContent.founder);
+    setHome(siteContent.home || {});
+    setAbout(siteContent.about || {});
+    setContact(siteContent.contact || {});
     setVentures(siteContent.ventures);
     setCaseStudies(siteContent.caseStudies);
     setAiLabItems(siteContent.aiLabItems);
@@ -113,6 +138,7 @@ export const AdminCmsTab = ({ showNotice }) => {
       body: 'Write your full page content here. Separate paragraphs with a blank line.',
       ctaText: 'Book Strategy Call',
       ctaUrl: '/contact',
+      showInNav: true,
       visible: true,
     };
     setCustomPages((prev) => [newPg, ...prev]);
@@ -423,32 +449,54 @@ export const AdminCmsTab = ({ showNotice }) => {
                 className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 outline-none"
               />
             </div>
+
+            <div className="flex flex-wrap items-center gap-6 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pg.showInNav !== false}
+                  onChange={(e) => updatePg({ showInNav: e.target.checked })}
+                  className="w-4 h-4 accent-cyan-400"
+                />
+                Show in Website Navbar (Insights/Res menu)
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pg.visible !== false}
+                  onChange={(e) => updatePg({ visible: e.target.checked })}
+                  className="w-4 h-4 accent-cyan-400"
+                />
+                Page Published &amp; Visible
+              </label>
+            </div>
           </div>
         );
       })()}
 
-      {/* 1. GLOBAL & BRANDING */}
+      {/* 1. HOME PAGE & GLOBAL BRANDING */}
       {subTab === 'founder' && (
-        <div className="glass-card rounded-3xl p-5 sm:p-7 border border-white/10 space-y-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-lg font-bold text-white">
-                Global Branding &amp; Founder Identity
-              </h2>
-              <p className="text-xs text-slate-400">
-                Updates Hero badge, photo, name, title, and Footer description site-wide.
-              </p>
+        <div className="space-y-6">
+          <div className="glass-card rounded-3xl p-5 sm:p-7 border border-white/10 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">
+                  Global Branding &amp; Founder Identity
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Appears in Website Header, Home Hero Photo Card, About Page &amp; Footer.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSaveSection('founder', founder, 'Global Branding')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
+              >
+                <Save className="w-3.5 h-3.5" />
+                Save Branding
+              </button>
             </div>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => handleSaveSection('founder', founder, 'Global Branding')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
-            >
-              <Save className="w-3.5 h-3.5" />
-              Save Branding
-            </button>
-          </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -496,6 +544,209 @@ export const AdminCmsTab = ({ showNotice }) => {
               value={founder.tagline || ''}
               onChange={(e) => setFounder((p) => ({ ...p, tagline: e.target.value }))}
               className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Home Hero Section Overrides */}
+        <div className="glass-card rounded-3xl p-5 sm:p-7 border border-cyan-500/20 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold text-white">
+                Home Page Hero Section (Live URL: /)
+              </h2>
+              <p className="text-xs text-slate-400">
+                Leave blank to keep default translated text, or type custom text to override immediately.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSaveSection('home', home, 'Home Hero')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
+            >
+              <Save className="w-3.5 h-3.5" />
+              Save Home Hero
+            </button>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Top Status Badge</label>
+              <input
+                type="text"
+                value={home.badge || ''}
+                onChange={(e) => setHome((p) => ({ ...p, badge: e.target.value }))}
+                placeholder="e.g., AI Automation & Full-Stack Systems"
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Primary Headline Part 1</label>
+              <input
+                type="text"
+                value={home.h1a || ''}
+                onChange={(e) => setHome((p) => ({ ...p, h1a: e.target.value }))}
+                placeholder="Default: Designing"
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Highlighted Gradient Headline</label>
+              <input
+                type="text"
+                value={home.h1b || ''}
+                onChange={(e) => setHome((p) => ({ ...p, h1b: e.target.value }))}
+                placeholder="Default: Autonomous AI"
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-cyan-300 placeholder:text-slate-500 outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Primary Headline Part 3</label>
+              <input
+                type="text"
+                value={home.h1c || ''}
+                onChange={(e) => setHome((p) => ({ ...p, h1c: e.target.value }))}
+                placeholder="Default: & Growth Systems."
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs text-slate-300">Hero Subheadline</label>
+            <textarea
+              rows={2}
+              value={home.subheadline || ''}
+              onChange={(e) => setHome((p) => ({ ...p, subheadline: e.target.value }))}
+              placeholder="Custom intro paragraph under your Home H1 headline..."
+              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
+            />
+          </div>
+        </div>
+        </div>
+      )}
+
+      {/* 1B. ABOUT PAGE */}
+      {subTab === 'about' && (
+        <div className="glass-card rounded-3xl p-5 sm:p-7 border border-white/10 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold text-white">About Page (Live URL: /about)</h2>
+              <p className="text-xs text-slate-400">Directly edits your About page headline, bio, and philosophy quote.</p>
+            </div>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSaveSection('about', about, 'About Page')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
+            >
+              <Save className="w-3.5 h-3.5" /> Save About Page
+            </button>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Top Eyebrow Label</label>
+              <input
+                type="text"
+                value={about.eyebrow || ''}
+                onChange={(e) => setAbout((p) => ({ ...p, eyebrow: e.target.value }))}
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-cyan-300 outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">About Headline (H1)</label>
+              <input
+                type="text"
+                value={about.headline || ''}
+                onChange={(e) => setAbout((p) => ({ ...p, headline: e.target.value }))}
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white outline-none"
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs text-slate-300">Founder Bio Paragraph (leave blank for default)</label>
+            <textarea
+              rows={3}
+              value={about.bio || ''}
+              onChange={(e) => setAbout((p) => ({ ...p, bio: e.target.value }))}
+              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-slate-200 outline-none"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs text-slate-300">Digital Philosophy Quote</label>
+            <textarea
+              rows={2}
+              value={about.philosophy || ''}
+              onChange={(e) => setAbout((p) => ({ ...p, philosophy: e.target.value }))}
+              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-slate-200 outline-none"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 1C. CONTACT PAGE */}
+      {subTab === 'contact' && (
+        <div className="glass-card rounded-3xl p-5 sm:p-7 border border-white/10 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold text-white">Contact Page (Live URL: /contact)</h2>
+              <p className="text-xs text-slate-400">Edits the Strategy Call heading, subtitle, and office details.</p>
+            </div>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSaveSection('contact', contact, 'Contact Page')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
+            >
+              <Save className="w-3.5 h-3.5" /> Save Contact Page
+            </button>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Top Label</label>
+              <input
+                type="text"
+                value={contact.eyebrow || ''}
+                onChange={(e) => setContact((p) => ({ ...p, eyebrow: e.target.value }))}
+                className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3.5 py-2 text-sm text-cyan-300 outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Heading (H1)</label>
+              <input
+                type="text"
+                value={contact.heading || ''}
+                onChange={(e) => setContact((p) => ({ ...p, heading: e.target.value }))}
+                className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3.5 py-2 text-sm text-white outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Location Line</label>
+              <input
+                type="text"
+                value={contact.location || ''}
+                onChange={(e) => setContact((p) => ({ ...p, location: e.target.value }))}
+                className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3.5 py-2 text-sm text-white outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-300">Response Time Note</label>
+              <input
+                type="text"
+                value={contact.responseNote || ''}
+                onChange={(e) => setContact((p) => ({ ...p, responseNote: e.target.value }))}
+                className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3.5 py-2 text-sm text-white outline-none"
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs text-slate-300">Subheading</label>
+            <textarea
+              rows={2}
+              value={contact.subheading || ''}
+              onChange={(e) => setContact((p) => ({ ...p, subheading: e.target.value }))}
+              className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3.5 py-2 text-sm text-slate-200 outline-none"
             />
           </div>
         </div>
@@ -621,14 +872,15 @@ export const AdminCmsTab = ({ showNotice }) => {
                 type="button"
                 onClick={() =>
                   setCaseStudies((p) => [
-                    ...p,
                     {
                       title: 'New Case Study',
-                      category: 'AI Agents & Automation',
-                      impact: '+3x ROI',
-                      summary: '',
-                      stack: ['AI Agents', 'n8n'],
+                      client: 'Global Client',
+                      category: 'AI Agents + n8n',
+                      metric: '+3x ROI',
+                      description: 'Describe the problem solved and measurable results achieved.',
+                      image: COVER_PRESETS[2].url,
                     },
+                    ...p,
                   ])
                 }
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/15 text-xs text-cyan-300 cursor-pointer"
@@ -659,7 +911,7 @@ export const AdminCmsTab = ({ showNotice }) => {
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="grid sm:grid-cols-3 gap-2.5">
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                   <input
                     type="text"
                     value={cs.title || ''}
@@ -668,6 +920,15 @@ export const AdminCmsTab = ({ showNotice }) => {
                     }
                     placeholder="Project Title"
                     className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={cs.client || ''}
+                    onChange={(e) =>
+                      setCaseStudies((p) => p.map((x, i) => (i === idx ? { ...x, client: e.target.value } : x)))
+                    }
+                    placeholder="Client (e.g., US B2B SaaS)"
+                    className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none"
                   />
                   <input
                     type="text"
@@ -680,36 +941,30 @@ export const AdminCmsTab = ({ showNotice }) => {
                   />
                   <input
                     type="text"
-                    value={cs.impact || ''}
+                    value={cs.metric ?? cs.impact ?? ''}
                     onChange={(e) =>
-                      setCaseStudies((p) => p.map((x, i) => (i === idx ? { ...x, impact: e.target.value } : x)))
+                      setCaseStudies((p) => p.map((x, i) => (i === idx ? { ...x, metric: e.target.value } : x)))
                     }
-                    placeholder="Impact Metric"
+                    placeholder="Impact Metric (e.g., 4.1x ROAS)"
                     className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-emerald-300 outline-none"
                   />
                 </div>
                 <textarea
                   rows={2}
-                  value={cs.summary || ''}
+                  value={cs.description ?? cs.summary ?? ''}
                   onChange={(e) =>
-                    setCaseStudies((p) => p.map((x, i) => (i === idx ? { ...x, summary: e.target.value } : x)))
+                    setCaseStudies((p) => p.map((x, i) => (i === idx ? { ...x, description: e.target.value } : x)))
                   }
-                  placeholder="Project summary..."
+                  placeholder="Project description shown on /portfolio..."
                   className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none"
                 />
                 <input
                   type="text"
-                  value={Array.isArray(cs.stack) ? cs.stack.join(', ') : cs.stack || ''}
+                  value={cs.image || ''}
                   onChange={(e) =>
-                    setCaseStudies((p) =>
-                      p.map((x, i) =>
-                        i === idx
-                          ? { ...x, stack: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) }
-                          : x
-                      )
-                    )
+                    setCaseStudies((p) => p.map((x, i) => (i === idx ? { ...x, image: e.target.value } : x)))
                   }
-                  placeholder="Tech stack (comma separated: n8n, OpenAI, Webflow)"
+                  placeholder="Cover Image URL (optional — leave blank for auto image)"
                   className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-slate-300 outline-none"
                 />
               </div>

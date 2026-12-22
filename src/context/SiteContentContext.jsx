@@ -16,6 +16,30 @@ export const DEFAULT_SITE_CONTENT = {
   howIWork: HOW_I_WORK.map((h) => ({ ...h })),
   caseStudies: CASE_STUDIES.map((c) => ({ ...c })),
   aiLabItems: AI_LAB_ITEMS.map((a) => ({ ...a })),
+  home: {
+    badge: '',
+    h1a: '',
+    h1b: '',
+    h1c: '',
+    subheadline: '',
+    btn1: '',
+    btn2: '',
+  },
+  about: {
+    eyebrow: 'About The Founder & Team',
+    headline: 'Building the AI-First Operating System for Modern Businesses.',
+    bio: '',
+    philosophy:
+      'Technology builds speed. Trust builds longevity. When AI and automation are designed with human judgment and transparency, businesses scale without losing their soul.',
+  },
+  contact: {
+    eyebrow: "Let's Build Together",
+    heading: 'Book a Strategy Call',
+    subheading:
+      'Tell Avinash Gour & the Infotive Solutions team what you want to automate, build, or scale.',
+    location: 'India • Serving Global Enterprises',
+    responseNote: 'Response within 24 hours',
+  },
   customPages: [],
   settings: {
     announcementBanner: '',
@@ -47,6 +71,9 @@ const mergeSiteContent = (overrides = {}) => ({
   aiLabItems: Array.isArray(overrides.aiLabItems)
     ? overrides.aiLabItems
     : DEFAULT_SITE_CONTENT.aiLabItems,
+  home: { ...DEFAULT_SITE_CONTENT.home, ...(overrides.home || {}) },
+  about: { ...DEFAULT_SITE_CONTENT.about, ...(overrides.about || {}) },
+  contact: { ...DEFAULT_SITE_CONTENT.contact, ...(overrides.contact || {}) },
   customPages: Array.isArray(overrides.customPages)
     ? overrides.customPages
     : DEFAULT_SITE_CONTENT.customPages,

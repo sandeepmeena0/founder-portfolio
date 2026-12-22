@@ -3,9 +3,11 @@ import { NavLink, Link, useLocation } from 'react-router-dom';
 import { Menu, X, ArrowUpRight, ChevronDown, Sun, Moon } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { useLang } from '../context/LanguageContext';
+import { useSiteContent } from '../context/SiteContentContext';
 
 export const Navbar = () => {
   const { lang, setLang, t } = useLang();
+  const { siteContent, isPageHidden } = useSiteContent();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [resOpen, setResOpen] = useState(false);
@@ -19,19 +21,28 @@ export const Navbar = () => {
     { label: t.nav.expertise, to: '/expertise' },
     { label: t.nav.portfolio, to: '/portfolio' },
     { label: t.nav.aiLab, to: '/ai-lab' },
-  ];
+  ].filter((item) => !isPageHidden(item.to));
+
+  const customNavItems = (siteContent.customPages || [])
+    .filter((p) => p.visible !== false && p.showInNav)
+    .map((p) => ({
+      title: p.title,
+      desc: p.subtitle || p.badge || 'Custom Page',
+      to: `/p/${p.slug}`,
+    }));
 
   const RESOURCE_MENU = {
     learn: [
       { title: t.nav.useCases, desc: t.nav.useCasesDesc, to: '/use-cases' },
       { title: t.nav.businessAi, desc: t.nav.businessAiDesc, to: '/business-ai' },
       { title: t.nav.blog, desc: t.nav.blogDesc, to: '/blog' },
-    ],
+      ...customNavItems,
+    ].filter((item) => !isPageHidden(item.to)),
     tools: [
       { title: t.nav.seo, desc: t.nav.seoDesc, to: '/tools/seo-checker' },
       { title: t.nav.acc, desc: t.nav.accDesc, to: '/tools/accessibility-checker' },
       { title: t.nav.hosts, desc: t.nav.hostsDesc, to: '/tools/who-hosts-my-website' },
-    ],
+    ].filter((item) => !isPageHidden(item.to)),
   };
 
   useEffect(() => {
@@ -98,7 +109,7 @@ export const Navbar = () => {
         <Link to="/" className="flex items-center gap-2 group shrink-0">
           <BrandLogo className="w-9 h-7 sm:w-11 sm:h-8 group-hover:scale-105 transition-transform" />
           <span className="font-display font-bold text-white tracking-tight text-base sm:text-lg whitespace-nowrap">
-            Avinash Gour
+            {siteContent.founder?.name || 'Avinash Gour'}
           </span>
         </Link>
 

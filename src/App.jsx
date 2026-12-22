@@ -209,6 +209,27 @@ function CustomPageView() {
 function AnimatedRoutes() {
   const { pathname, search } = useLocation();
   const { lang } = useLang();
+  const { isPageHidden } = useSiteContent();
+
+  if (!pathname.startsWith('/admin') && isPageHidden(pathname)) {
+    return (
+      <div className="pt-36 pb-28 px-4 text-center max-w-xl mx-auto space-y-5">
+        <div className="inline-flex items-center px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-xs font-mono text-amber-300">
+          Page Hidden
+        </div>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
+          This page is currently unavailable
+        </h1>
+        <Link
+          to="/"
+          className="inline-block px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white"
+        >
+          Back to Home
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div key={`${pathname}-${lang}`} className="animate-page-enter">
       <PageTracker />

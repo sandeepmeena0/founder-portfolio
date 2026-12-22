@@ -92,24 +92,35 @@ export const HomePage = () => {
   );
 };
 
-export const AboutPage = () => (
+export const AboutPage = () => {
+  const { siteContent } = useSiteContent();
+  const founder = siteContent.founder || FOUNDER_INFO;
+  const about = siteContent.about || {};
+
+  return (
   <div className="pt-32 pb-24">
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
       {/* Editorial Hero */}
       <div className="grid lg:grid-cols-12 gap-12 items-center">
         <div className="lg:col-span-7 space-y-6">
           <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
-            About The Founder &amp; Team
+            {about.eyebrow || 'About The Founder & Team'}
           </span>
           <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-white leading-[1.06]">
-            Building the AI-First Operating System for Modern Businesses.
+            {about.headline || 'Building the AI-First Operating System for Modern Businesses.'}
           </h1>
           <p className="text-slate-300 leading-relaxed text-base sm:text-lg max-w-2xl">
-            I&apos;m <strong className="text-white">{FOUNDER_INFO.name}</strong>, Founder &amp; CEO of{' '}
-            <strong className="text-white">Infotive Solutions</strong> and Founder &amp; Managing Director of{' '}
-            <strong className="text-white">Code of School</strong>. Alongside my specialized team of AI
-            Engineers, Automation Architects, Web Developers, Digital Marketers, and Video Creators,
-            we help ambitious brands turn messy manual work into calm, autonomous systems.
+            {about.bio ? (
+              about.bio
+            ) : (
+              <>
+                I&apos;m <strong className="text-white">{founder.name}</strong>, Founder &amp; CEO of{' '}
+                <strong className="text-white">Infotive Solutions</strong> and Founder &amp; Managing Director of{' '}
+                <strong className="text-white">Code of School</strong>. Alongside my specialized team of AI
+                Engineers, Automation Architects, Web Developers, Digital Marketers, and Video Creators,
+                we help ambitious brands turn messy manual work into calm, autonomous systems.
+              </>
+            )}
           </p>
 
           {/* Clean inline stats (no card boxes) */}
@@ -276,11 +287,11 @@ export const AboutPage = () => (
           04 • My Digital Philosophy
         </span>
         <p className="font-display text-2xl sm:text-3xl font-medium text-slate-100 leading-snug">
-          Technology builds speed. Trust builds longevity. When AI and automation are designed with
-          human judgment and transparency, businesses scale without losing their soul.
+          {about.philosophy ||
+            'Technology builds speed. Trust builds longevity. When AI and automation are designed with human judgment and transparency, businesses scale without losing their soul.'}
         </p>
         <div className="text-xs font-mono text-slate-400 uppercase tracking-widest pt-1">
-          — Avinash Gour, Technology &amp; Trust Philosophy
+          — {founder.name || 'Avinash Gour'}, Technology &amp; Trust Philosophy
         </div>
       </div>
 
@@ -340,7 +351,8 @@ export const AboutPage = () => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export const ExpertisePage = () => {
   const [searchParams] = useSearchParams();
@@ -615,10 +627,12 @@ export const PortfolioPage = () => {
   };
   const { siteContent } = useSiteContent();
   const caseStudies = siteContent.caseStudies;
+  const dynamicCategories = ['All', ...Array.from(new Set(caseStudies.map((c) => c.category).filter(Boolean)))];
   const filtered =
     filter === 'All' ? caseStudies : caseStudies.filter((c) => c.category === filter);
   const featured = filter === 'All' ? filtered[0] : null;
   const rest = filter === 'All' ? filtered.slice(1) : filtered;
+  const fallbackImg = 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fm=webp&fit=crop&w=1400&q=82';
 
   return (
     <div className="pt-32 pb-24">
@@ -640,7 +654,7 @@ export const PortfolioPage = () => {
           </div>
 
           <div className="flex flex-wrap gap-2 pt-4 border-t border-white/10">
-            {categories.map((cat) => (
+            {dynamicCategories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setFilter(cat)}
@@ -660,7 +674,7 @@ export const PortfolioPage = () => {
           <div className="glass-card glass-card-hover rounded-3xl overflow-hidden grid lg:grid-cols-12 border border-cyan-500/25">
             <div className="lg:col-span-7 h-72 lg:h-auto min-h-[340px] overflow-hidden bg-slate-900">
               <img
-                src={PROJECT_IMAGES[featured.title]}
+                src={featured.image || PROJECT_IMAGES[featured.title] || fallbackImg}
                 alt={featured.title}
                 className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
               />
@@ -678,13 +692,15 @@ export const PortfolioPage = () => {
                 </h2>
                 <p className="text-xs font-mono text-slate-400 mt-1.5">{featured.client}</p>
                 <p className="text-sm text-slate-300 mt-4 leading-relaxed">
-                  {featured.description}
+                  {featured.description || featured.summary}
                 </p>
               </div>
               <div className="pt-5 border-t border-white/10 flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono uppercase text-slate-400">Impact</div>
-                  <div className="font-display text-xl font-bold text-emerald-400">{featured.metric}</div>
+                  <div className="font-display text-xl font-bold text-emerald-400">
+                    {featured.metric || featured.impact}
+                  </div>
                 </div>
                 <Link
                   to="/contact"
@@ -703,13 +719,13 @@ export const PortfolioPage = () => {
             const isWide = idx === 0 || idx === 3;
             return (
               <div
-                key={cs.title}
+                key={`${cs.title}-${idx}`}
                 className={`glass-card glass-card-hover rounded-3xl overflow-hidden flex flex-col justify-between ${isWide ? 'lg:col-span-7' : 'lg:col-span-5'
                   }`}
               >
                 <div className={`${isWide ? 'h-56' : 'h-48'} overflow-hidden bg-slate-900`}>
                   <img
-                    src={PROJECT_IMAGES[cs.title]}
+                    src={cs.image || PROJECT_IMAGES[cs.title] || fallbackImg}
                     alt={cs.title}
                     loading="lazy"
                     className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
@@ -725,10 +741,14 @@ export const PortfolioPage = () => {
                     </div>
                     <h3 className="font-display text-xl sm:text-2xl font-bold text-white">{cs.title}</h3>
                     <p className="text-xs font-mono text-slate-400 mt-1">{cs.client}</p>
-                    <p className="text-sm text-slate-300 mt-3 leading-relaxed">{cs.description}</p>
+                    <p className="text-sm text-slate-300 mt-3 leading-relaxed">
+                      {cs.description || cs.summary}
+                    </p>
                   </div>
                   <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
-                    <span className="text-sm font-display font-bold text-emerald-400">{cs.metric}</span>
+                    <span className="text-sm font-display font-bold text-emerald-400">
+                      {cs.metric || cs.impact}
+                    </span>
                     <Link to="/use-cases" className="text-xs font-semibold text-cyan-300 hover:underline">
                       Related blueprint →
                     </Link>
@@ -1016,6 +1036,8 @@ export const InsightsPage = () => (
 );
 
 export const ContactPage = () => {
+  const { siteContent } = useSiteContent();
+  const contact = siteContent.contact || {};
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -1038,22 +1060,23 @@ export const ContactPage = () => {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-8">
         <div className="lg:col-span-5 space-y-6">
           <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-            Let&apos;s Build Together
+            {contact.eyebrow || "Let's Build Together"}
           </span>
           <h1 className="font-display text-4xl font-bold text-white">
-            Book a Strategy Call
+            {contact.heading || 'Book a Strategy Call'}
           </h1>
           <p className="text-sm text-slate-400 leading-relaxed">
-            Tell Avinash Gour &amp; the Infotive Solutions team what you want to automate, build, or scale.
+            {contact.subheading ||
+              "Tell Avinash Gour & the Infotive Solutions team what you want to automate, build, or scale."}
           </p>
           <div className="space-y-3 pt-2 text-sm text-slate-300">
             <div className="flex items-center gap-3">
               <MapPin className="w-4 h-4 text-cyan-400" />
-              India • Serving Global Enterprises
+              {contact.location || 'India • Serving Global Enterprises'}
             </div>
             <div className="flex items-center gap-3">
               <Clock className="w-4 h-4 text-cyan-400" />
-              Response within 24 hours
+              {contact.responseNote || 'Response within 24 hours'}
             </div>
           </div>
         </div>

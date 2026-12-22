@@ -8,6 +8,7 @@ export const Hero = () => {
   const { siteContent } = useSiteContent();
   const founder = siteContent.founder;
   const ventures = siteContent.ventures;
+  const home = siteContent.home || {};
   return (
     <section id="home" className="relative pt-24 pb-20 lg:pt-28 lg:pb-24 overflow-hidden">
       {/* Hero-only subtle faded grid */}
@@ -22,19 +23,19 @@ export const Hero = () => {
           <div className="lg:col-span-7 space-y-8">
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] border border-cyan-500/30 text-cyan-300 text-xs font-mono tracking-wider shadow-inner">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              {t.hero.badge}
+              {home.badge || t.hero.badge}
             </div>
 
             <h1 className="font-display text-4xl sm:text-6xl lg:text-[64px] font-bold tracking-tight text-white leading-[1.04]">
-              {t.hero.h1a}{' '}
+              {home.h1a || t.hero.h1a}{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-400">
-                {t.hero.h1b}
+                {home.h1b || t.hero.h1b}
               </span>{' '}
-              {t.hero.h1c}
+              {home.h1c || t.hero.h1c}
             </h1>
 
             <p className="text-base sm:text-lg text-slate-300/90 max-w-2xl leading-relaxed font-normal">
-              {t.hero.sub}
+              {home.subheadline || t.hero.sub}
             </p>
 
             {/* Dual CTAs */}
@@ -43,7 +44,7 @@ export const Hero = () => {
                 href="#systems-3d"
                 className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full font-semibold text-sm bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 hover:from-cyan-300 hover:to-blue-500 shadow-[0_0_30px_rgba(34,211,238,0.35)] transition-all duration-300"
               >
-                {t.hero.btn1}
+                {home.btn1 || t.hero.btn1}
                 <ArrowRight className="w-4 h-4" />
               </a>
               <a
@@ -51,7 +52,7 @@ export const Hero = () => {
                 className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full font-semibold text-sm bg-white/[0.04] hover:bg-white/[0.09] border border-white/15 text-slate-100 backdrop-blur-md transition-all duration-300"
               >
                 <Bot className="w-4 h-4 text-cyan-400" />
-                {t.hero.btn2}
+                {home.btn2 || t.hero.btn2}
               </a>
             </div>
 
