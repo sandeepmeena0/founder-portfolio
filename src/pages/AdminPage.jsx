@@ -3325,18 +3325,17 @@ export const AdminPage = () => {
                           </div>
                         </div>
 
-                        <div className="space-y-3 pt-3 border-t border-white/10">
-                          <div className="space-y-1 text-[11px] font-mono text-slate-400">
-                            <div className="text-cyan-300">
+                        <div className="space-y-2.5 pt-3 border-t border-white/10">
+                          <div className="rounded-xl bg-white/[0.025] border border-white/[0.07] p-2.5 space-y-1 text-[11px] font-mono text-slate-400">
+                            <div className="text-cyan-300 truncate">
                               Uploaded by: {blog.uploadedBy || 'Avinash Gour'}
                               {blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? ' (Editor)' : ' (Admin)'}
                             </div>
-                            <div className="text-slate-300 break-all">
+                            <div className="text-slate-300 truncate" title={`/blog/${blog.slug}`}>
                               /blog/{blog.slug}
                             </div>
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-slate-400">
-                              <span>Published: {blog.publishedAt}</span>
-                              <span>Views: {blog.views || 0}</span>
+                            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-400">
+                              <span>Pub: {blog.publishedAt}</span>
                               {blog.updatedAt && (
                                 <span>
                                   Saved: {new Date(blog.updatedAt).toLocaleDateString('en-IN')}
@@ -3345,66 +3344,72 @@ export const AdminPage = () => {
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleStatus(blog)}
-                              className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
-                            >
-                              {blog.status === 'published' ? 'Move to Draft' : 'Publish'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingId(blog._id);
-                                setSlugTouched(true);
-                                setForm(blogToForm(blog));
-                                setActiveTab('preview');
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
-                            >
-                              <Eye className="w-3.5 h-3.5 text-cyan-400" /> Preview
-                            </button>
-                            <Link
-                              to={`/blog/${blog.slug}`}
-                              target="_blank"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-cyan-300"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" /> View
-                            </Link>
-                            <button
-                              type="button"
-                              onClick={() => startEdit(blog)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" /> Edit
-                            </button>
+                          {/* Symmetrical 2-Row Action Grid (Zero orphan buttons) */}
+                          <div className="space-y-1.5">
+                            <div className="grid grid-cols-3 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => startEdit(blog)}
+                                className="inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" /> Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingId(blog._id);
+                                  setSlugTouched(true);
+                                  setForm(blogToForm(blog));
+                                  setActiveTab('preview');
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                                className="inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5 text-cyan-400" /> Preview
+                              </button>
+                              <Link
+                                to={`/blog/${blog.slug}`}
+                                target="_blank"
+                                className="inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-cyan-300"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" /> View
+                              </Link>
+                            </div>
+
                             {confirmDeleteId === blog._id ? (
-                              <div className="flex items-center gap-1 ml-auto">
+                              <div className="grid grid-cols-2 gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => handleDelete(blog._id)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                                  className="py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer"
                                 >
-                                  Confirm
+                                  Confirm Delete
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="px-2 py-1.5 rounded-lg bg-white/10 text-xs text-slate-300 cursor-pointer"
+                                  className="py-1.5 rounded-lg bg-white/10 text-xs text-slate-300 cursor-pointer"
                                 >
                                   Cancel
                                 </button>
                               </div>
                             ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(blog._id)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-xs text-rose-300 cursor-pointer ml-auto"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" /> Delete
-                              </button>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleStatus(blog)}
+                                  className="py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
+                                >
+                                  {blog.status === 'published' ? 'Move to Draft' : 'Publish'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(blog._id)}
+                                  className="inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-xs text-rose-300 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                                </button>
+                              </div>
                             )}
                           </div>
                         </div>
