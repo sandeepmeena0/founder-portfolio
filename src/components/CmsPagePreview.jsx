@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowRight,
   Bot,
@@ -440,90 +441,103 @@ export const CmsPagePreview = ({
       </div>
 
       {/* Preview Body */}
-      <div className={`p-4 sm:p-5 overflow-y-auto ${isModal ? 'max-h-[75vh]' : 'max-h-[540px]'}`}>
+      <div
+        data-lenis-prevent
+        className={`p-4 sm:p-5 overflow-y-auto overscroll-contain ${
+          isModal ? 'max-h-[75vh]' : 'max-h-[calc(100vh-14rem)] min-h-[320px]'
+        }`}
+      >
         {renderPreviewBody()}
       </div>
     </div>
   );
 
   return (
-    <div className="glass-card rounded-3xl p-4 sm:p-5 border border-cyan-500/25 space-y-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-cyan-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Live Page Preview
+    <>
+      <div className="glass-card rounded-3xl p-4 sm:p-5 border border-cyan-500/25 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-cyan-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live Page Preview
+            </div>
+            <p className="text-[10px] text-slate-400 mt-0.5">
+              Instant preview as you edit — click Save to publish live.
+            </p>
           </div>
-          <p className="text-[10px] text-slate-400 mt-0.5">
-            Instant preview as you edit — click Save to publish live.
-          </p>
+
+          <div className="flex items-center gap-1.5">
+            <div className="inline-flex rounded-lg bg-white/[0.04] border border-white/10 p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewport('desktop')}
+                className={`p-1.5 rounded-md cursor-pointer ${
+                  viewport === 'desktop' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-white'
+                }`}
+                title="Desktop preview"
+              >
+                <Monitor className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewport('mobile')}
+                className={`p-1.5 rounded-md cursor-pointer ${
+                  viewport === 'mobile' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-white'
+                }`}
+                title="Mobile preview"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="p-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-slate-300 hover:text-cyan-300 cursor-pointer"
+              title="Expand full preview"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <div className="inline-flex rounded-lg bg-white/[0.04] border border-white/10 p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewport('desktop')}
-              className={`p-1.5 rounded-md cursor-pointer ${
-                viewport === 'desktop' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-white'
-              }`}
-              title="Desktop preview"
-            >
-              <Monitor className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewport('mobile')}
-              className={`p-1.5 rounded-md cursor-pointer ${
-                viewport === 'mobile' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-white'
-              }`}
-              title="Mobile preview"
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            className="p-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-slate-300 hover:text-cyan-300 cursor-pointer"
-            title="Expand full preview"
-          >
-            <Maximize2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        {browserFrame(false)}
       </div>
 
-      {browserFrame(false)}
-
-      {expanded && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md p-4 sm:p-8 flex items-center justify-center">
-          <div className="w-full max-w-5xl space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2 font-mono text-cyan-300">
-                <Sparkles className="w-4 h-4" />
-                Full Interactive Preview ({viewport})
+      {expanded &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            data-lenis-prevent
+            className="fixed inset-0 z-[90] bg-black/80 backdrop-blur-md p-4 sm:p-8 flex items-center justify-center overflow-y-auto overscroll-contain"
+          >
+            <div className="w-full max-w-5xl space-y-3 my-auto">
+              <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2 font-mono text-cyan-300">
+                  <Sparkles className="w-4 h-4" />
+                  Full Interactive Preview ({viewport})
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setViewport((v) => (v === 'desktop' ? 'mobile' : 'desktop'))}
+                    className="px-3 py-1.5 rounded-xl bg-white/[0.08] border border-white/15 text-slate-200 hover:text-white cursor-pointer"
+                  >
+                    Switch to {viewport === 'desktop' ? 'Mobile' : 'Desktop'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpanded(false)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500/35 text-rose-200 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" /> Close
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setViewport((v) => (v === 'desktop' ? 'mobile' : 'desktop'))}
-                  className="px-3 py-1.5 rounded-xl bg-white/[0.08] border border-white/15 text-slate-200 hover:text-white cursor-pointer"
-                >
-                  Switch to {viewport === 'desktop' ? 'Mobile' : 'Desktop'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExpanded(false)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500/35 text-rose-200 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" /> Close
-                </button>
-              </div>
+              {browserFrame(true)}
             </div>
-            {browserFrame(true)}
-          </div>
-        </div>
-      )}
-    </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 };

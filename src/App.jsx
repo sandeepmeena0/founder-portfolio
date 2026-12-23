@@ -457,6 +457,43 @@ function AppShell() {
   );
 }
 
+function SmoothScrollController({ lenisRef }) {
+  const { pathname } = useLocation();
+  const isAdmin = pathname.startsWith('/admin');
+
+  useEffect(() => {
+    if (isAdmin) {
+      if (lenisRef.current) {
+        lenisRef.current.destroy();
+        lenisRef.current = null;
+      }
+      return;
+    }
+
+    const lenis = new Lenis({
+      lerp: 0.08,
+      smoothWheel: true,
+      wheelMultiplier: 0.9,
+    });
+    lenisRef.current = lenis;
+
+    let rafId;
+    function raf(time) {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    }
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [isAdmin, lenisRef]);
+
+  return null;
+}
+
 export function App() {
   const cursorGlowRef = useRef(null);
   const lenisRef = useRef(null);
@@ -480,32 +517,12 @@ export function App() {
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
-  useEffect(() => {
-    const lenis = new Lenis({
-      lerp: 0.08,
-      smoothWheel: true,
-      wheelMultiplier: 0.9,
-    });
-    lenisRef.current = lenis;
-
-    let rafId;
-    function raf(time) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-    };
-  }, []);
-
   return (
     <LanguageProvider>
       <SiteContentProvider>
       <BrowserRouter>
       <ScrollProgressBar />
+      <SmoothScrollController lenisRef={lenisRef} />
       <ScrollToTop lenisRef={lenisRef} />
       <div className="min-h-screen bg-obsidian-base text-slate-100 selection:bg-cyan-500/30 relative overflow-x-clip flex flex-col">
         {/* Zero-lag radial-gradient ambient glows + gentle cursor glow (no heavy CSS blur filters) */}
