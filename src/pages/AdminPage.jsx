@@ -3239,28 +3239,23 @@ export const AdminPage = () => {
                 </button>
               </div>
             ) : historyViewMode === 'cards' ? (
-              <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {filteredHistory.map((blog) => {
-                  const secCount = Array.isArray(blog.sections) ? blog.sections.length : 0;
-                  const faqCount = Array.isArray(blog.faqs) ? blog.faqs.length : 0;
-                  const tagCount = Array.isArray(blog.tags) ? blog.tags.length : 0;
-                  const hasSeo = Boolean(blog.seoTitle || blog.seoDescription || tagCount > 0);
-                  return (
+              <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {filteredHistory.map((blog) => (
                     <div
                       key={blog._id || blog.slug}
-                      className="glass-card rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/35 transition-colors flex flex-col"
+                      className="glass-card rounded-2xl overflow-hidden border border-white/10 hover:border-cyan-400/35 transition-colors flex flex-col"
                     >
-                      {/* Visual Cover Preview */}
-                      <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-white/10 bg-[#070B14]">
+                      {/* Compact Cover Preview */}
+                      <div className="relative h-36 w-full overflow-hidden border-b border-white/10 bg-[#070B14]">
                         <BlogCover
                           src={blog.coverImage}
                           alt={blog.title}
                           category={blog.category}
                           fitMode="smart"
                         />
-                        <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                        <div className="absolute top-2.5 left-2.5 z-20 flex flex-wrap items-center gap-1 text-[10px] font-mono">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full border backdrop-blur-md ${
+                            className={`px-2 py-0.5 rounded-full border backdrop-blur-md ${
                               blog.status === 'published'
                                 ? 'bg-emerald-500/25 border-emerald-400/40 text-emerald-200'
                                 : blog.status === 'scheduled'
@@ -3280,77 +3275,59 @@ export const AdminPage = () => {
                             </span>
                           )}
                         </div>
-                        <div className="absolute top-3 right-3 z-20 px-2.5 py-0.5 rounded-full bg-black/65 border border-white/15 text-[10px] font-mono text-cyan-200 backdrop-blur-md inline-flex items-center gap-1">
+                        <div className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-full bg-black/65 border border-white/15 text-[10px] font-mono text-cyan-200 backdrop-blur-md inline-flex items-center gap-1">
                           <Eye className="w-3 h-3 text-cyan-400" />
                           {blog.views || 0}
                         </div>
                       </div>
 
-                      {/* Card Body */}
-                      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                        <div className="space-y-2.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-                            <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 truncate max-w-[60%]">
+                      {/* Compact Card Body */}
+                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                            <span className="text-cyan-300 truncate">
                               {blog.category || 'AI & Automation'}
                             </span>
-                            <span className="text-slate-400">{blog.readTime || '5 min read'}</span>
+                            <span className="text-slate-400 shrink-0">{blog.readTime || '5 min read'}</span>
                           </div>
 
-                          <h3 className="font-display text-lg font-bold text-white leading-snug line-clamp-2">
+                          <h3
+                            className="font-display text-base font-bold text-white leading-snug line-clamp-2"
+                            title={`/blog/${blog.slug}`}
+                          >
                             {blog.title}
                           </h3>
 
-                          {blog.excerpt && (
-                            <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">
-                              {blog.excerpt}
-                            </p>
-                          )}
-
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] font-mono">
-                            <span className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/10 text-slate-300">
-                              {secCount} Sections
-                            </span>
-                            <span className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/10 text-slate-300">
-                              {faqCount} FAQs
-                            </span>
-                            <span
-                              className={`px-2 py-0.5 rounded-md border ${
-                                hasSeo
-                                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-                                  : 'bg-amber-500/10 border-amber-500/25 text-amber-300'
-                              }`}
-                            >
-                              {hasSeo ? 'SEO Ready' : 'Add SEO'}
-                            </span>
+                          <div className="text-[11px] font-mono text-slate-400 truncate">
+                            {blog.uploadedBy || 'Avinash Gour'} ({blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? 'Editor' : 'Admin'}) • {blog.publishedAt}
                           </div>
                         </div>
 
-                        <div className="space-y-2.5 pt-3 border-t border-white/10">
-                          <div className="rounded-xl bg-white/[0.025] border border-white/[0.07] p-2.5 space-y-1 text-[11px] font-mono text-slate-400">
-                            <div className="text-cyan-300 truncate">
-                              Uploaded by: {blog.uploadedBy || 'Avinash Gour'}
-                              {blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? ' (Editor)' : ' (Admin)'}
+                        {/* Single-Row Compact Actions */}
+                        <div className="pt-2.5 border-t border-white/10">
+                          {confirmDeleteId === blog._id ? (
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(blog._id)}
+                                className="py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                              >
+                                Confirm Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="py-1.5 rounded-lg bg-white/10 text-xs text-slate-300 cursor-pointer"
+                              >
+                                Cancel
+                              </button>
                             </div>
-                            <div className="text-slate-300 truncate" title={`/blog/${blog.slug}`}>
-                              /blog/{blog.slug}
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] text-slate-400">
-                              <span>Pub: {blog.publishedAt}</span>
-                              {blog.updatedAt && (
-                                <span>
-                                  Saved: {new Date(blog.updatedAt).toLocaleDateString('en-IN')}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Symmetrical 2-Row Action Grid (Zero orphan buttons) */}
-                          <div className="space-y-1.5">
-                            <div className="grid grid-cols-3 gap-1.5">
+                          ) : (
+                            <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => startEdit(blog)}
-                                className="inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
+                                className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-cyan-500/15 border border-cyan-400/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
                               >
                                 <Edit3 className="w-3.5 h-3.5" /> Edit
                               </button>
@@ -3363,60 +3340,40 @@ export const AdminPage = () => {
                                   setActiveTab('preview');
                                   window.scrollTo({ top: 0, behavior: 'smooth' });
                                 }}
-                                className="inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
+                                title="Preview Full Article"
                               >
-                                <Eye className="w-3.5 h-3.5 text-cyan-400" /> Preview
+                                <Eye className="w-3.5 h-3.5 text-cyan-400" />
                               </button>
                               <Link
                                 to={`/blog/${blog.slug}`}
                                 target="_blank"
-                                className="inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-cyan-300"
+                                className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-cyan-300"
+                                title={`Open /blog/${blog.slug}`}
                               >
-                                <ExternalLink className="w-3.5 h-3.5" /> View
+                                <ExternalLink className="w-3.5 h-3.5" />
                               </Link>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleStatus(blog)}
+                                className="py-1.5 px-2.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-[11px] text-slate-200 cursor-pointer shrink-0"
+                              >
+                                {blog.status === 'published' ? 'Draft' : 'Publish'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(blog._id)}
+                                className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-rose-300 cursor-pointer shrink-0"
+                                title="Delete blog"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
                             </div>
-
-                            {confirmDeleteId === blog._id ? (
-                              <div className="grid grid-cols-2 gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(blog._id)}
-                                  className="py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer"
-                                >
-                                  Confirm Delete
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(null)}
-                                  className="py-1.5 rounded-lg bg-white/10 text-xs text-slate-300 cursor-pointer"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="grid grid-cols-2 gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleStatus(blog)}
-                                  className="py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
-                                >
-                                  {blog.status === 'published' ? 'Move to Draft' : 'Publish'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteId(blog._id)}
-                                  className="inline-flex items-center justify-center gap-1 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-xs text-rose-300 cursor-pointer"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" /> Delete
-                                </button>
-                              </div>
-                            )}
-                          </div>
+                          )}
                         </div>
                       </div>
                     </div>
-                  );
-                })}
+                ))}
               </div>
             ) : (
               <div className="space-y-3">
