@@ -271,14 +271,23 @@ html.light-mode [class*="text-indigo-200"] {
   color: #4338CA;
 }
 html.light-mode [class*="text-emerald-400"],
-html.light-mode [class*="text-emerald-300"] {
+html.light-mode [class*="text-emerald-300"],
+html.light-mode [class*="text-emerald-200"] {
   color: #047857;
 }
 html.light-mode [class*="text-amber-400"],
-html.light-mode [class*="text-amber-300"] {
+html.light-mode [class*="text-amber-300"],
+html.light-mode [class*="text-amber-200"] {
   color: #B45309;
 }
-html.light-mode [class*="text-rose-400"] {
+html.light-mode [class*="text-purple-400"],
+html.light-mode [class*="text-purple-300"],
+html.light-mode [class*="text-purple-200"] {
+  color: #6D28D9;
+}
+html.light-mode [class*="text-rose-400"],
+html.light-mode [class*="text-rose-300"],
+html.light-mode [class*="text-rose-200"] {
   color: #BE123C;
 }
 
@@ -374,10 +383,11 @@ html.light-mode .admin-map-grid {
   stroke: rgba(15, 23, 42, 0.08);
 }
 
-/* Keep white text inside gradient CTA buttons */
+/* Keep white text inside gradient CTA buttons & dark image overlay badges */
 html.light-mode a[class*="from-cyan-500"],
 html.light-mode button[class*="from-cyan-500"],
-html.light-mode .bg-gradient-to-r.from-cyan-600 {
+html.light-mode .bg-gradient-to-r.from-cyan-600,
+html.light-mode [class*="bg-black/65"] {
   color: #FFFFFF !important;
 }
 

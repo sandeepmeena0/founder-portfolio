@@ -3323,13 +3323,13 @@ export const AdminPage = () => {
                               </button>
                             </div>
                           ) : (
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => startEdit(blog)}
-                                className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-cyan-500/15 border border-cyan-400/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 hover:bg-cyan-500/25 text-[11px] font-semibold text-cyan-200 cursor-pointer"
                               >
-                                <Edit3 className="w-3.5 h-3.5" /> Edit
+                                <Edit3 className="w-3 h-3" /> Edit
                               </button>
                               <button
                                 type="button"
@@ -3340,31 +3340,32 @@ export const AdminPage = () => {
                                   setActiveTab('preview');
                                   window.scrollTo({ top: 0, behavior: 'smooth' });
                                 }}
-                                className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-[11px] text-slate-200 cursor-pointer"
                                 title="Preview Full Article"
                               >
-                                <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                                <Eye className="w-3 h-3 text-cyan-400" /> Preview
                               </button>
                               <Link
                                 to={`/blog/${blog.slug}`}
                                 target="_blank"
-                                className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-cyan-300"
+                                className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-[11px] text-cyan-300"
                                 title={`Open /blog/${blog.slug}`}
                               >
-                                <ExternalLink className="w-3.5 h-3.5" />
+                                <ExternalLink className="w-3 h-3" /> Live
                               </Link>
                               <button
                                 type="button"
                                 onClick={() => handleToggleStatus(blog)}
-                                className="py-1.5 px-2.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-[11px] text-slate-200 cursor-pointer shrink-0"
+                                className="py-1.5 px-2.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-[11px] text-slate-200 cursor-pointer"
                               >
                                 {blog.status === 'published' ? 'Draft' : 'Publish'}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(blog._id)}
-                                className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-rose-300 cursor-pointer shrink-0"
+                                className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-rose-300 cursor-pointer ml-auto"
                                 title="Delete blog"
+                                aria-label="Delete blog"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
