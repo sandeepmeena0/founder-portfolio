@@ -1828,6 +1828,7 @@ export const AdminPage = () => {
                   alt={form.title || 'Blog Cover Preview'}
                   category={form.category}
                   priority
+                  fitMode="smart"
                 />
               </div>
 

@@ -63,9 +63,56 @@ export const detectBlogCategory = (text = '') => {
   return bestCat;
 };
 
+export const isLikelyImageUrl = (raw = '') => {
+  const s = String(raw || '').trim();
+  if (!/^https?:\/\/[^\s]+$/i.test(s) && !s.startsWith('data:image/')) return false;
+  if (s.startsWith('data:image/')) return true;
+  if (/\.(?:jpg|jpeg|png|webp|avif|gif|svg)(?:[?#][^\s]*)?$/i.test(s)) return true;
+  if (/images\.pexels\.com|pexels\.com\/photo\//i.test(s)) return true;
+  if (/images\.unsplash\.com/i.test(s)) return true;
+  if (/res\.cloudinary\.com\/[^/]+\/image\//i.test(s)) return true;
+  if (/lh\d*\.googleusercontent\.com|drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?)/i.test(s)) return true;
+  if (/cdn\.pixabay\.com|images\.ctfassets\.net|uploads-ssl\.webflow\.com|cdn\.prod\.website-files\.com/i.test(s)) {
+    return true;
+  }
+  return false;
+};
+
+export const extractImageFromLine = (line = '') => {
+  const trimmed = String(line || '').trim();
+  if (!trimmed) return null;
+
+  const mdImg = trimmed.match(/^!\[([^\]]*)\]\((https?:\/\/[^\s)]+|data:image\/[^\s)]+)\)$/i);
+  if (mdImg) return { url: mdImg[2].trim(), alt: mdImg[1].trim() };
+
+  const htmlImg = trimmed.match(/^<img\b[^>]*src=["']([^"']+)["'][^>]*>$/i);
+  if (htmlImg) {
+    const altAttr = trimmed.match(/alt=["']([^"']*)["']/i);
+    return { url: htmlImg[1].trim(), alt: altAttr ? altAttr[1].trim() : '' };
+  }
+
+  const labelImg = trimmed.match(
+    /^(?:\*\*)?(?:image|photo|visual|screenshot|image\s*url|photo\s*url)(?:\*\*)?\s*:\s*(https?:\/\/[^\s]+)$/i
+  );
+  if (labelImg) return { url: labelImg[1].trim(), alt: '' };
+
+  if (isLikelyImageUrl(trimmed)) {
+    return { url: trimmed, alt: '' };
+  }
+  return null;
+};
+
 export const optimizeImageUrl = (url, width = 960, quality = 82) => {
-  const raw = String(url || '').trim();
+  let raw = String(url || '').trim();
   if (!raw) return '';
+
+  // Clean accidental markdown or <img> wrappers pasted straight into a URL box
+  const wrappedMd = raw.match(/^!\[[^\]]*\]\(([^)\s]+)\)$/i);
+  if (wrappedMd) raw = wrappedMd[1].trim();
+  const wrappedHtml = raw.match(/src=["']([^"']+)["']/i);
+  if (wrappedHtml && !raw.startsWith('http') && !raw.startsWith('/') && !raw.startsWith('data:')) {
+    raw = wrappedHtml[1].trim();
+  }
 
   // Auto-convert Pexels photo webpage URL -> direct Pexels CDN image
   const pexelsPageMatch = raw.match(/pexels\.com\/photo\/[^/]*-(\d+)\/?/i);
@@ -74,10 +121,24 @@ export const optimizeImageUrl = (url, width = 960, quality = 82) => {
     return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${width}`;
   }
 
-  // Auto-convert Google Drive share links -> direct lh3 image
-  const driveMatch = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+  // Auto-convert Google Drive share links (/file/d/ID, ?id=ID) -> direct lh3 image
+  const driveMatch =
+    raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) ||
+    raw.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
   if (driveMatch) {
     return `https://lh3.googleusercontent.com/d/${driveMatch[1]}=w${width}`;
+  }
+
+  // Auto-convert Dropbox shared links -> raw image
+  if (raw.includes('dropbox.com/')) {
+    try {
+      const parsed = new URL(raw);
+      parsed.searchParams.set('raw', '1');
+      parsed.searchParams.delete('dl');
+      return parsed.toString();
+    } catch {
+      return raw;
+    }
   }
 
   if (raw.includes('images.pexels.com')) {
@@ -251,6 +312,13 @@ const htmlToNormalizedMarkdown = (raw = '') => {
     .replace(/<\/(?:p|div|section|article|ul|ol)>/gi, '\n\n')
     .replace(/<(?:p|div|section|article|ul|ol)[^>]*>/gi, '\n');
 
+  // Convert HTML images <img src="..." alt="..."> -> Markdown ![alt](src) before stripping tags
+  text = text.replace(/<img\b[^>]*>/gi, (tag) => {
+    const srcMatch = tag.match(/src=["']([^"']+)["']/i);
+    if (!srcMatch) return '';
+    const altMatch = tag.match(/alt=["']([^"']*)["']/i);
+    return `\n![${altMatch ? altMatch[1].trim() : ''}](${srcMatch[1].trim()})\n`;
+  });
   // Convert <a href="...">text</a> anywhere else
   text = text.replace(
     /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
@@ -404,6 +472,10 @@ export const parseRawBlogContent = (rawInput = '') => {
     code: '',
     tableTitle: '',
     tableText: '',
+    image: '',
+    imageAlt: '',
+    imageCaption: '',
+    extraImages: [],
   });
 
   const flushTable = () => {
@@ -451,7 +523,9 @@ export const parseRawBlogContent = (rawInput = '') => {
         currentSection.quote ||
         currentSection.callout ||
         currentSection.code ||
-        currentSection.tableText;
+        currentSection.tableText ||
+        currentSection.image ||
+        (currentSection.extraImages && currentSection.extraImages.length > 0);
       if (hasContent) {
         sections.push({
           heading: currentSection.isPlaceholder ? '' : currentSection.heading,
@@ -461,9 +535,10 @@ export const parseRawBlogContent = (rawInput = '') => {
           tableText: currentSection.tableText || '',
           bulletText: currentSection.bullets.join('\n'),
           quote: currentSection.quote || '',
-          image: '',
-          imageAlt: '',
-          imageCaption: '',
+          image: currentSection.image || '',
+          imageAlt: currentSection.imageAlt || '',
+          imageCaption: currentSection.imageCaption || '',
+          extraImages: currentSection.extraImages || [],
           callout: currentSection.callout || '',
           code: currentSection.code || '',
           metricsText: '',
@@ -600,6 +675,12 @@ export const parseRawBlogContent = (rawInput = '') => {
         coverAlt = stripTagsPreserveLinks(altMatch[1]);
         continue;
       }
+      const extractedCover = extractImageFromLine(trimmed);
+      if (extractedCover && !trimmed.toLowerCase().includes('image prompt')) {
+        coverImage = extractedCover.url;
+        if (!coverAlt && extractedCover.alt) coverAlt = extractedCover.alt;
+        continue;
+      }
       const urlMatch = trimmed.match(/https?:\/\/[^\s)>"']+/i);
       if (urlMatch && !trimmed.toLowerCase().includes('image prompt')) {
         coverImage = urlMatch[0];
@@ -607,6 +688,44 @@ export const parseRawBlogContent = (rawInput = '') => {
       }
       // Skip "Image Prompt:" lines cleanly
       continue;
+    }
+
+    // Handle inline images inside an article section
+    if (mode === 'section' && currentSection) {
+      const secAltMatch = trimmed.match(/^(?:\*\*)?(?:image\s+)?alt(?:\s+text)?(?:\*\*)?\s*:\s*(.+)$/i);
+      if (secAltMatch) {
+        const val = stripTagsPreserveLinks(secAltMatch[1]);
+        if (currentSection.extraImages.length > 0) {
+          currentSection.extraImages[currentSection.extraImages.length - 1].alt = val;
+        } else {
+          currentSection.imageAlt = val;
+        }
+        continue;
+      }
+      const secCapMatch = trimmed.match(/^(?:\*\*)?(?:image\s+)?caption(?:\*\*)?\s*:\s*(.+)$/i);
+      if (secCapMatch) {
+        const val = stripTagsPreserveLinks(secCapMatch[1]);
+        if (currentSection.extraImages.length > 0) {
+          currentSection.extraImages[currentSection.extraImages.length - 1].caption = val;
+        } else {
+          currentSection.imageCaption = val;
+        }
+        continue;
+      }
+      const extractedImg = extractImageFromLine(trimmed);
+      if (extractedImg) {
+        if (!currentSection.image) {
+          currentSection.image = extractedImg.url;
+          currentSection.imageAlt = extractedImg.alt || '';
+        } else {
+          currentSection.extraImages.push({
+            url: extractedImg.url,
+            alt: extractedImg.alt || '',
+            caption: '',
+          });
+        }
+        continue;
+      }
     }
 
     // Handle Featured toggle section

@@ -17,10 +17,13 @@ import {
   Share2,
   Sparkles,
   Tag,
+  X,
+  ZoomIn,
 } from 'lucide-react';
 import {
   BLOG_CATEGORIES,
   buildImageSrcSet,
+  extractImageFromLine,
   fetchBlogBySlug,
   fetchPublishedBlogs,
   optimizeImageUrl,
@@ -33,12 +36,15 @@ export const BlogCover = ({
   category,
   className = '',
   priority = false,
+  fitMode = 'cover',
+  onImageClick,
   sizes = '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 420px',
 }) => {
   const isInstantLocal =
     String(src || '').startsWith('/') || String(src || '').startsWith('data:');
   const [imgError, setImgError] = useState(false);
   const [loaded, setLoaded] = useState(isInstantLocal);
+  const [isPortraitLike, setIsPortraitLike] = useState(false);
 
   const optimizedSrc = useMemo(
     () => optimizeImageUrl(src, priority ? 1280 : 900, 82),
@@ -49,31 +55,84 @@ export const BlogCover = ({
   useEffect(() => {
     setImgError(false);
     setLoaded(isInstantLocal);
+    setIsPortraitLike(false);
     if (!isInstantLocal && src) {
       const timer = setTimeout(() => setLoaded(true), 3000);
       return () => clearTimeout(timer);
     }
   }, [src, isInstantLocal]);
 
+  const handleImgLoad = (e) => {
+    setLoaded(true);
+    if (fitMode === 'smart') {
+      const { naturalWidth, naturalHeight } = e.currentTarget || {};
+      if (naturalWidth > 0 && naturalHeight > 0) {
+        const ratio = naturalWidth / naturalHeight;
+        setIsPortraitLike(ratio < 1.12);
+      }
+    }
+  };
+
   if (src && !imgError) {
+    const useAmbientContain =
+      fitMode === 'contain' || (fitMode === 'smart' && isPortraitLike);
+
     return (
-      <div className="relative w-full h-full bg-[#0B1220] overflow-hidden">
+      <div
+        onClick={onImageClick ? () => onImageClick(optimizedSrc, alt) : undefined}
+        className={`relative w-full h-full bg-[#0B1220] overflow-hidden group/img ${
+          onImageClick ? 'cursor-zoom-in' : ''
+        }`}
+      >
         {!loaded && (
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1220] via-[#16233B] to-[#0B1220] animate-pulse" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1220] via-[#16233B] to-[#0B1220] animate-pulse z-20" />
         )}
-        <img
-          src={optimizedSrc}
-          srcSet={srcSet}
-          sizes={sizes}
-          alt={alt || 'Blog cover'}
-          loading={priority ? 'eager' : 'lazy'}
-          decoding="async"
-          referrerPolicy="no-referrer"
-          fetchPriority={priority ? 'high' : 'auto'}
-          onLoad={() => setLoaded(true)}
-          onError={() => setImgError(true)}
-          className={`relative z-10 w-full h-full object-cover ${className}`}
-        />
+        {useAmbientContain ? (
+          <>
+            <img
+              src={optimizedSrc}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-40 brightness-75 pointer-events-none"
+            />
+            <div className="relative z-10 w-full h-full flex items-center justify-center p-2 sm:p-3">
+              <img
+                src={optimizedSrc}
+                srcSet={srcSet}
+                sizes={sizes}
+                alt={alt || 'Blog image'}
+                loading={priority ? 'eager' : 'lazy'}
+                decoding="async"
+                referrerPolicy="no-referrer"
+                fetchPriority={priority ? 'high' : 'auto'}
+                onLoad={handleImgLoad}
+                onError={() => setImgError(true)}
+                className={`max-w-full max-h-full w-auto h-auto object-contain rounded-xl shadow-2xl ${className}`}
+              />
+            </div>
+          </>
+        ) : (
+          <img
+            src={optimizedSrc}
+            srcSet={srcSet}
+            sizes={sizes}
+            alt={alt || 'Blog cover'}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
+            referrerPolicy="no-referrer"
+            fetchPriority={priority ? 'high' : 'auto'}
+            onLoad={handleImgLoad}
+            onError={() => setImgError(true)}
+            className={`relative z-10 w-full h-full object-cover object-center ${className}`}
+          />
+        )}
+        {onImageClick && (
+          <span className="pointer-events-none absolute bottom-3 right-3 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65 border border-white/15 text-[10px] font-mono text-white opacity-0 group-hover/img:opacity-100 transition-opacity backdrop-blur-md">
+            <ZoomIn className="w-3 h-3 text-cyan-300" />
+            Zoom
+          </span>
+        )}
       </div>
     );
   }
@@ -159,6 +218,121 @@ const renderRichText = (text) => {
 };
 
 /**
+ * Renders body text while auto-converting any pasted Markdown image ![alt](url)
+ * or standalone image URL lines into responsive, properly framed visual cards
+ * so external image URLs never break or clutter the blog layout.
+ */
+const renderBodyBlocks = (
+  text,
+  {
+    category = '',
+    paragraphClassName = 'text-slate-300 text-[16px] sm:text-[17px] leading-[1.9]',
+    onImageClick,
+  } = {}
+) => {
+  const raw = String(text ?? '');
+  if (!raw.trim()) return null;
+
+  const lines = raw.split('\n');
+  const blocks = [];
+  let textLines = [];
+  let imageBatch = [];
+
+  const flushText = () => {
+    const joined = textLines.join('\n').trim();
+    if (joined) {
+      joined
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .forEach((para) => blocks.push({ type: 'text', para }));
+    }
+    textLines = [];
+  };
+
+  const flushImages = () => {
+    if (imageBatch.length > 0) {
+      blocks.push({ type: 'images', items: imageBatch });
+      imageBatch = [];
+    }
+  };
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushImages();
+      textLines.push('');
+      continue;
+    }
+    const imgMatch = extractImageFromLine(trimmed);
+    if (imgMatch) {
+      flushText();
+      imageBatch.push(imgMatch);
+    } else {
+      flushImages();
+      textLines.push(line);
+    }
+  }
+  flushImages();
+  flushText();
+
+  return blocks.map((blk, bIdx) => {
+    if (blk.type === 'text') {
+      return (
+        <p key={`txt-${bIdx}`} className={paragraphClassName}>
+          {renderRichText(blk.para)}
+        </p>
+      );
+    }
+    const items = blk.items;
+    const isMulti = items.length > 1;
+    const isOddMulti = isMulti && items.length % 2 === 1;
+    return (
+      <div
+        key={`imgs-${bIdx}`}
+        className={isMulti ? 'grid sm:grid-cols-2 gap-4 py-2' : 'py-2'}
+      >
+        {items.map((imgItem, iIdx) => {
+          const spanFull = isOddMulti && iIdx === 0;
+          return (
+            <figure
+              key={iIdx}
+              className={`space-y-2 ${spanFull ? 'sm:col-span-2' : ''}`}
+            >
+              <div
+                className={`${
+                  isMulti && !spanFull
+                    ? 'h-48 sm:h-56'
+                    : 'h-56 sm:h-72 lg:h-[340px]'
+                } w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl`}
+              >
+                <BlogCover
+                  src={imgItem.url}
+                  alt={imgItem.alt || 'Article visual'}
+                  category={category}
+                  fitMode="smart"
+                  onImageClick={onImageClick}
+                  sizes={
+                    isMulti && !spanFull
+                      ? '(max-width: 768px) 100vw, 480px'
+                      : '(max-width: 1024px) 100vw, 900px'
+                  }
+                />
+              </div>
+              {imgItem.alt && (
+                <figcaption className="text-xs font-mono text-slate-400 text-center">
+                  {imgItem.alt}
+                </figcaption>
+              )}
+            </figure>
+          );
+        })}
+      </div>
+    );
+  });
+};
+
+/**
  * Fixed reusable article template.
  * Used on BOTH /blog/:slug and the Admin Panel's Live Preview
  * so every uploaded blog has the exact same consistent UI.
@@ -169,6 +343,21 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
   const [openFaq, setOpenFaq] = useState(0);
   const [activeId, setActiveId] = useState('blog-intro');
   const [readPct, setReadPct] = useState(0);
+  const [zoomedImg, setZoomedImg] = useState(null);
+
+  useEffect(() => {
+    if (!zoomedImg) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setZoomedImg(null);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [zoomedImg]);
+
+  const openLightbox = (url, alt = '') => {
+    if (!url) return;
+    setZoomedImg({ url, alt });
+  };
 
   useEffect(() => {
     if (previewMode) return;
@@ -395,13 +584,15 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           )}
         </header>
 
-        {/* Fixed Cover Image (Balanced Editorial Height) */}
+        {/* Fixed Cover Image (Balanced Adaptive Editorial Frame) */}
         <div className="h-56 sm:h-72 lg:h-[380px] w-full rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
           <BlogCover
             src={blog.coverImage}
             alt={blog.coverAlt || blog.title}
             category={blog.category}
             priority
+            fitMode="smart"
+            onImageClick={openLightbox}
             sizes="(max-width: 1024px) 100vw, 1024px"
           />
         </div>
@@ -607,18 +798,11 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 id="blog-intro"
                 className="border-l-2 border-cyan-400/60 pl-5 sm:pl-6 space-y-4 scroll-mt-28"
               >
-                {blog.introduction
-                  .split(/\n{2,}/)
-                  .map((p) => p.trim())
-                  .filter(Boolean)
-                  .map((para, i) => (
-                    <p
-                      key={i}
-                      className="text-slate-200 text-[16px] sm:text-[18px] leading-[1.85] font-normal"
-                    >
-                      {renderRichText(para)}
-                    </p>
-                  ))}
+                {renderBodyBlocks(blog.introduction, {
+                  category: blog.category,
+                  paragraphClassName: 'text-slate-200 text-[16px] sm:text-[18px] leading-[1.85] font-normal',
+                  onImageClick: openLightbox,
+                })}
               </div>
             )}
 
@@ -665,18 +849,11 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 )}
 
                 {section.body &&
-                  section.body
-                    .split(/\n{2,}/)
-                    .map((para) => para.trim())
-                    .filter(Boolean)
-                    .map((para, pIdx) => (
-                      <p
-                        key={pIdx}
-                        className="text-slate-300 text-[16px] sm:text-[17px] leading-[1.9]"
-                      >
-                        {renderRichText(para)}
-                      </p>
-                    ))}
+                  renderBodyBlocks(section.body, {
+                    category: blog.category,
+                    paragraphClassName: 'text-slate-300 text-[16px] sm:text-[17px] leading-[1.9]',
+                    onImageClick: openLightbox,
+                  })}
 
                 {/* H3 Subsections */}
                 {Array.isArray(section.subSections) &&
@@ -694,18 +871,11 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                             </h3>
                           )}
                           {sub.body &&
-                            sub.body
-                              .split(/\n{2,}/)
-                              .map((p) => p.trim())
-                              .filter(Boolean)
-                              .map((para, pIdx) => (
-                                <p
-                                  key={pIdx}
-                                  className="text-slate-300 text-[15px] sm:text-base leading-[1.8]"
-                                >
-                                  {renderRichText(para)}
-                                </p>
-                              ))}
+                            renderBodyBlocks(sub.body, {
+                              category: blog.category,
+                              paragraphClassName: 'text-slate-300 text-[15px] sm:text-base leading-[1.8]',
+                              onImageClick: openLightbox,
+                            })}
                         </div>
                       ))}
                     </div>
@@ -801,6 +971,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                       String(img?.url || '').trim()
                     ),
                   ];
+                  const isOddMulti =
+                    allSectionImgs.length > 1 && allSectionImgs.length % 2 === 1;
                   return (
                     <div
                       className={
@@ -809,29 +981,41 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                           : 'pt-2'
                       }
                     >
-                      {allSectionImgs.map((imgItem, imgIdx) => (
-                        <figure key={imgIdx} className="space-y-2">
-                          <div
-                            className={`${
-                              allSectionImgs.length > 1
-                                ? 'h-48 sm:h-56'
-                                : 'h-52 sm:h-64 lg:h-[320px]'
-                            } w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl`}
+                      {allSectionImgs.map((imgItem, imgIdx) => {
+                        const spanFull = isOddMulti && imgIdx === 0;
+                        return (
+                          <figure
+                            key={imgIdx}
+                            className={`space-y-2 ${spanFull ? 'sm:col-span-2' : ''}`}
                           >
-                            <BlogCover
-                              src={imgItem.url}
-                              alt={imgItem.alt || imgItem.caption || section.heading || 'Article visual'}
-                              category={blog.category}
-                              sizes={allSectionImgs.length > 1 ? '(max-width: 768px) 100vw, 480px' : '(max-width: 1024px) 100vw, 960px'}
-                            />
-                          </div>
-                          {imgItem.caption && (
-                            <figcaption className="text-xs font-mono text-slate-400 text-center">
-                              {imgItem.caption}
-                            </figcaption>
-                          )}
-                        </figure>
-                      ))}
+                            <div
+                              className={`${
+                                allSectionImgs.length > 1 && !spanFull
+                                  ? 'h-48 sm:h-56'
+                                  : 'h-56 sm:h-72 lg:h-[340px]'
+                              } w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl`}
+                            >
+                              <BlogCover
+                                src={imgItem.url}
+                                alt={imgItem.alt || imgItem.caption || section.heading || 'Article visual'}
+                                category={blog.category}
+                                fitMode="smart"
+                                onImageClick={openLightbox}
+                                sizes={
+                                  allSectionImgs.length > 1 && !spanFull
+                                    ? '(max-width: 768px) 100vw, 480px'
+                                    : '(max-width: 1024px) 100vw, 960px'
+                                }
+                              />
+                            </div>
+                            {imgItem.caption && (
+                              <figcaption className="text-xs font-mono text-slate-400 text-center">
+                                {imgItem.caption}
+                              </figcaption>
+                            )}
+                          </figure>
+                        );
+                      })}
                     </div>
                   );
                 })()}
@@ -981,18 +1165,11 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
             <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
               Conclusion
             </div>
-            {blog.conclusion
-              .split(/\n{2,}/)
-              .map((p) => p.trim())
-              .filter(Boolean)
-              .map((para, i) => (
-                <p
-                  key={i}
-                  className="text-slate-200 text-[16px] sm:text-[17px] leading-[1.85]"
-                >
-                  {renderRichText(para)}
-                </p>
-              ))}
+            {renderBodyBlocks(blog.conclusion, {
+              category: blog.category,
+              paragraphClassName: 'text-slate-200 text-[16px] sm:text-[17px] leading-[1.85]',
+              onImageClick: openLightbox,
+            })}
           </div>
         )}
 
@@ -1169,6 +1346,34 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 </Link>
               ))}
             </div>
+          </div>
+        )}
+        {/* Sources & References end -> Lightbox modal below */}
+        {zoomedImg && (
+          <div
+            onClick={() => setZoomedImg(null)}
+            className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-8"
+          >
+            <button
+              type="button"
+              onClick={() => setZoomedImg(null)}
+              className="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 border border-white/20 text-white hover:bg-white/20 cursor-pointer"
+              aria-label="Close image preview"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <img
+              src={zoomedImg.url}
+              alt={zoomedImg.alt || 'Expanded article visual'}
+              onClick={(e) => e.stopPropagation()}
+              referrerPolicy="no-referrer"
+              className="max-w-full max-h-[84vh] w-auto h-auto rounded-2xl shadow-2xl border border-white/10 object-contain"
+            />
+            {zoomedImg.alt && (
+              <p className="mt-3 text-xs sm:text-sm font-mono text-slate-300 text-center max-w-2xl">
+                {zoomedImg.alt}
+              </p>
+            )}
           </div>
         )}
       </div>
