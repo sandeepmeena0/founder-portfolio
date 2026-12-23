@@ -576,8 +576,9 @@ export const SiteContentProvider = ({ children }) => {
 
   const siteContent = useMemo(() => mergeSiteContent(overrides), [overrides]);
 
-  const saveSiteContentSection = async (sectionKey, value) => {
-    const nextOverrides = { ...overrides, [sectionKey]: value };
+  const saveSiteContentBundle = async (updatesObj) => {
+    if (!updatesObj || typeof updatesObj !== 'object') return { ok: true };
+    const nextOverrides = { ...overrides, ...updatesObj };
     setOverrides(nextOverrides);
     try {
       localStorage.setItem(LOCAL_CMS_KEY, JSON.stringify(nextOverrides));
@@ -600,7 +601,7 @@ export const SiteContentProvider = ({ children }) => {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ data: { [sectionKey]: value } }),
+          body: JSON.stringify({ data: updatesObj }),
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
@@ -617,11 +618,14 @@ export const SiteContentProvider = ({ children }) => {
           };
         }
       } catch {
-        // local saved
+        return { ok: false, error: 'Backend server unreachable. Changes not saved to database.' };
       }
     }
     return { ok: true };
   };
+
+  const saveSiteContentSection = async (sectionKey, value) =>
+    saveSiteContentBundle({ [sectionKey]: value });
 
   const resetAllSiteContent = async () => {
     setOverrides({});
@@ -651,7 +655,13 @@ export const SiteContentProvider = ({ children }) => {
 
   return (
     <SiteContentContext.Provider
-      value={{ siteContent, saveSiteContentSection, resetAllSiteContent, isPageHidden }}
+      value={{
+        siteContent,
+        saveSiteContentSection,
+        saveSiteContentBundle,
+        resetAllSiteContent,
+        isPageHidden,
+      }}
     >
       {children}
     </SiteContentContext.Provider>

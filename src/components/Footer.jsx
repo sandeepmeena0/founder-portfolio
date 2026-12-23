@@ -5,6 +5,8 @@ import { BrandLogo } from './BrandLogo';
 import { useLang } from '../context/LanguageContext';
 import { useSiteContent } from '../context/SiteContentContext';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export const Footer = () => {
   const { t } = useLang();
   const { siteContent } = useSiteContent();
@@ -81,7 +83,7 @@ export const Footer = () => {
         <div className="mt-12 pt-6 border-t border-white/10 text-center text-xs text-slate-500 font-mono">
           <span>
             {settings?.footerCopyright ||
-              `© ${new Date().getFullYear()} ${founder.name || 'Avinash Gour'} • Infotive Solutions. All rights reserved.`}
+              `© ${CURRENT_YEAR} ${founder.name || 'Avinash Gour'} • Infotive Solutions. All rights reserved.`}
           </span>
         </div>
       </div>

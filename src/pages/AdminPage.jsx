@@ -30,8 +30,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  ChevronDown,
-  ChevronUp,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -753,10 +751,22 @@ export const AdminPage = () => {
     const onBlogsEvent = () => {
       if (getStoredToken()) loadHistory(false);
     };
+    const onLeadsEvent = () => {
+      if (!getStoredToken()) return;
+      fetchAdminLeads(false)
+        .then((leadsList) => {
+          if (Array.isArray(leadsList)) {
+            setNewLeadsCount(leadsList.filter((l) => !l.status || l.status === 'new').length);
+          }
+        })
+        .catch(() => {});
+    };
     window.addEventListener('ag-blogs-updated', onBlogsEvent);
+    window.addEventListener('ag-leads-updated', onLeadsEvent);
     return () => {
       active = false;
       window.removeEventListener('ag-blogs-updated', onBlogsEvent);
+      window.removeEventListener('ag-leads-updated', onLeadsEvent);
     };
   }, []);
 
@@ -821,7 +831,6 @@ export const AdminPage = () => {
           : [res.blog, ...prev.filter((b) => b._id !== res.blog._id)]
       );
     }
-    loadHistory();
     showNotice(
       'success',
       editingId
@@ -1955,7 +1964,6 @@ export const AdminPage = () => {
               </div>
 
                 {form.sections.map((section, idx) => {
-                  const showExtra = Boolean(openExtras[idx] || section.bulletText || section.quote);
                   return (
                     <div
                       key={idx}

@@ -920,6 +920,17 @@ const readLocalStore = () => {
 const BLOG_TTL_MS = 60 * 1000;
 const blogClientCache = new Map();
 const blogInflight = new Map();
+let teamUsersClientCache = null;
+let teamUsersInflight = null;
+
+const fetchWithServerRetry = async (url, options = {}) => {
+  let res = await fetch(url, options);
+  if (res.status >= 502 && res.status <= 504) {
+    await new Promise((r) => setTimeout(r, 700));
+    res = await fetch(url, options);
+  }
+  return res;
+};
 
 const getClientBlogCache = (key, maxAgeMs = BLOG_TTL_MS) => {
   const entry = blogClientCache.get(key);
@@ -1000,27 +1011,61 @@ export const fetchAllBlogsAdmin = async (force = false) => {
   const inflightKey = force ? 'admin-all:force' : 'admin-all';
   if (blogInflight.has(inflightKey)) return blogInflight.get(inflightKey);
 
-  const reqPromise = (async () => {
-    try {
-      const res = await fetch(force ? '/api/blogs?all=true&fresh=1' : '/api/blogs?all=true', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
-        cacheLocalStore(serverBlogs);
-        const result = { blogs: serverBlogs, source: data.storageMode || 'server' };
-        blogClientCache.set('admin-all', { val: result, ts: Date.now() });
-        return result;
+  if (token && !token.startsWith('local-')) {
+    const reqPromise = (async () => {
+      try {
+        const res = await fetchWithServerRetry(force ? '/api/blogs?all=true&fresh=1' : '/api/blogs?all=true', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
+          cacheLocalStore(serverBlogs);
+          const result = { blogs: serverBlogs, source: data.storageMode || 'server' };
+          blogClientCache.set('admin-all', { val: result, ts: Date.now() });
+          return result;
+        }
+        if (res.status === 401) {
+          return { blogs: [], unauthorized: true, source: 'server' };
+        }
+        return { blogs: [], serverError: true, error: `Server returned HTTP ${res.status}`, source: 'server' };
+      } catch {
+        // 1x network retry for cold starts
+        try {
+          await new Promise((r) => setTimeout(r, 700));
+          const res = await fetch(force ? '/api/blogs?all=true&fresh=1' : '/api/blogs?all=true', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const serverBlogs = Array.isArray(data.blogs) ? data.blogs : [];
+            cacheLocalStore(serverBlogs);
+            const result = { blogs: serverBlogs, source: data.storageMode || 'server' };
+            blogClientCache.set('admin-all', { val: result, ts: Date.now() });
+            return result;
+          }
+        } catch {
+          // still unreachable
+        }
+        return {
+          blogs: [],
+          serverError: true,
+          error: 'Backend server unreachable. Could not load live blogs.',
+          source: 'server',
+        };
       }
-      if (res.status === 401 && token && !token.startsWith('local-')) {
-        return { blogs: [], unauthorized: true, source: 'server' };
-      }
-    } catch {
-      // fallback below only when backend is unreachable
-    }
-    return { blogs: readLocalStore(), source: 'local' };
-  })().finally(() => {
+    })().finally(() => {
+      blogInflight.delete(inflightKey);
+    });
+
+    blogInflight.set(inflightKey, reqPromise);
+    return reqPromise;
+  }
+
+  const reqPromise = (async () => ({
+    blogs: readLocalStore(),
+    source: 'local',
+  }))().finally(() => {
     blogInflight.delete(inflightKey);
   });
 
@@ -1318,24 +1363,39 @@ export const updateMyEmail = async ({ newEmail, newName, currentPassword }) => {
   return { ok: true, admin: updatedProfile };
 };
 
-export const fetchTeamUsers = async () => {
+export const fetchTeamUsers = async (force = false) => {
   const token = getStoredToken();
   if (token && !token.startsWith('local-')) {
-    try {
-      const res = await fetch('/api/admin/users', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        return { ok: true, users: data.users || [] };
-      }
-      const errData = await res.json().catch(() => ({}));
-      return { ok: false, error: errData.error || 'Could not load users.', users: [] };
-    } catch {
-      // fall through
+    if (!force && teamUsersClientCache && Date.now() - teamUsersClientCache.ts < 45 * 1000) {
+      return teamUsersClientCache.val;
     }
+    if (teamUsersInflight && !force) return teamUsersInflight;
+
+    const p = (async () => {
+      try {
+        const res = await fetchWithServerRetry(
+          force ? '/api/admin/users?fresh=1' : '/api/admin/users',
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const result = { ok: true, users: data.users || [] };
+          teamUsersClientCache = { val: result, ts: Date.now() };
+          return result;
+        }
+        const errData = await res.json().catch(() => ({}));
+        return { ok: false, error: errData.error || 'Could not load users.', users: [] };
+      } catch {
+        return { ok: false, error: 'Backend server unreachable.', users: [] };
+      }
+    })().finally(() => {
+      teamUsersInflight = null;
+    });
+
+    teamUsersInflight = p;
+    return p;
   }
-  const users = getLocalUsers().map(({ password, ...safe }) => safe);
+  const users = getLocalUsers().map(({ password: _pw, ...safe }) => safe);
   return { ok: true, users };
 };
 
@@ -1352,10 +1412,13 @@ export const createTeamUser = async ({ name, email, password, role = 'editor' })
         body: JSON.stringify({ name, email, password, role }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) return { ok: true, user: data.user };
+      if (res.ok) {
+        teamUsersClientCache = null;
+        return { ok: true, user: data.user };
+      }
       return { ok: false, error: data.error || 'Failed to create user.' };
     } catch {
-      // fall through
+      return { ok: false, error: 'Backend server unreachable.' };
     }
   }
 
@@ -1391,10 +1454,13 @@ export const deleteTeamUser = async (id) => {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) return { ok: true };
+      if (res.ok) {
+        teamUsersClientCache = null;
+        return { ok: true };
+      }
       return { ok: false, error: data.error || 'Failed to delete user.' };
     } catch {
-      // fall through
+      return { ok: false, error: 'Backend server unreachable.' };
     }
   }
   const users = getLocalUsers();
@@ -1435,13 +1501,30 @@ export const saveBlogPost = async (blog, editingId = null) => {
         const next = editingId
           ? current.map((b) => (b._id === editingId || b._id === saved._id ? saved : b))
           : [saved, ...current.filter((b) => b._id !== saved._id)];
-        writeLocalStore(next);
-        return { ok: true, blog: saved, storageMode: data.storageMode || 'server' };
+        cacheLocalStore(next);
+        invalidateClientBlogCache();
+        const mode = data.storageMode || 'server';
+        blogClientCache.set('admin-all', { val: { blogs: next, source: mode }, ts: Date.now() });
+        blogClientCache.set('published', {
+          val: { blogs: next.filter((b) => b.status === 'published'), source: mode },
+          ts: Date.now(),
+        });
+        try {
+          window.dispatchEvent(new Event('ag-blogs-updated'));
+          if (typeof BroadcastChannel !== 'undefined') {
+            const ch = new BroadcastChannel('ag_blogs_sync');
+            ch.postMessage({ type: 'updated', ts: Date.now() });
+            ch.close();
+          }
+        } catch {
+          // ignore broadcast errors
+        }
+        return { ok: true, blog: saved, storageMode: mode };
       }
       const errData = await res.json().catch(() => ({}));
       return { ok: false, error: errData.error || 'Failed to save blog.' };
     } catch {
-      // fall through to local save
+      return { ok: false, error: 'Backend server unreachable. Blog was not saved to database.' };
     }
   }
 
@@ -1506,8 +1589,27 @@ export const deleteBlogPost = async (id) => {
         const errData = await res.json().catch(() => ({}));
         return { ok: false, error: errData.error || 'Failed to delete blog.' };
       }
+      const next = readLocalStore().filter((b) => b._id !== id);
+      cacheLocalStore(next);
+      invalidateClientBlogCache();
+      blogClientCache.set('admin-all', { val: { blogs: next, source: 'server' }, ts: Date.now() });
+      blogClientCache.set('published', {
+        val: { blogs: next.filter((b) => b.status === 'published'), source: 'server' },
+        ts: Date.now(),
+      });
+      try {
+        window.dispatchEvent(new Event('ag-blogs-updated'));
+        if (typeof BroadcastChannel !== 'undefined') {
+          const ch = new BroadcastChannel('ag_blogs_sync');
+          ch.postMessage({ type: 'updated', ts: Date.now() });
+          ch.close();
+        }
+      } catch {
+        // ignore
+      }
+      return { ok: true };
     } catch {
-      // fall through to local delete
+      return { ok: false, error: 'Backend server unreachable. Could not delete blog from database.' };
     }
   }
   const next = readLocalStore().filter((b) => b._id !== id);

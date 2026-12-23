@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { COVER_PRESETS, getStoredToken } from '../data/blogData';
 import { useSiteContent } from '../context/SiteContentContext';
-import { fetchAdminLeads } from '../utils/tracker';
+import { fetchAdminAuditLogs, fetchAdminLeads } from '../utils/tracker';
 
 export const AdminMediaTab = ({ blogs = [] }) => {
   const { siteContent } = useSiteContent();
@@ -135,30 +135,15 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
     setWhatsappAutoOpen(Boolean(s.whatsappAutoOpen));
   }, [siteContent.settings]);
 
-  const loadAudit = async () => {
+  const loadAudit = async (force = false) => {
     setLoadingAudit(true);
-    const token = getStoredToken();
-    if (token && !token.startsWith('local-')) {
-      try {
-        const res = await fetch('/api/admin/audit', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setAuditLogs(data.logs || []);
-          setLoadingAudit(false);
-          return;
-        }
-      } catch {
-        // ignore
-      }
-    }
-    setAuditLogs([]);
+    const logs = await fetchAdminAuditLogs(force);
+    setAuditLogs(Array.isArray(logs) ? logs : []);
     setLoadingAudit(false);
   };
 
   useEffect(() => {
-    loadAudit();
+    loadAudit(false);
   }, []);
 
   const handleSaveWebhook = async (e) => {
@@ -209,7 +194,7 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         showNotice('success', 'Test alert sent to your webhook!');
-        loadAudit();
+        loadAudit(true);
       } else {
         showNotice('error', data.error || 'Webhook test failed.');
       }
@@ -243,7 +228,7 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
     await resetAllSiteContent();
     setResetting(false);
     setConfirmReset(false);
-    loadAudit();
+    loadAudit(true);
     showNotice('success', 'Website CMS pages, SEO & settings restored to factory defaults.');
   };
 
@@ -489,7 +474,7 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
           </div>
           <button
             type="button"
-            onClick={loadAudit}
+            onClick={() => loadAudit(true)}
             disabled={loadingAudit}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white cursor-pointer"
           >

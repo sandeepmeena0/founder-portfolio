@@ -131,7 +131,7 @@ const SITE_PAGES_LIST = [
 ];
 
 export const AdminCmsTab = ({ showNotice }) => {
-  const { siteContent, saveSiteContentSection } = useSiteContent();
+  const { siteContent, saveSiteContentSection, saveSiteContentBundle } = useSiteContent();
   const [subTab, setSubTab] = useState('grid');
   const [saving, setSaving] = useState(false);
 
@@ -206,14 +206,16 @@ export const AdminCmsTab = ({ showNotice }) => {
 
   const handleSaveMultiple = async (pairs, label) => {
     setSaving(true);
-    let lastRes = { ok: true };
+    const bundle = {};
     for (const [key, data] of pairs) {
-      lastRes = await saveSiteContentSection(key, data);
-      if (!lastRes.ok) break;
+      bundle[key] = data;
     }
+    const res = saveSiteContentBundle
+      ? await saveSiteContentBundle(bundle)
+      : { ok: false, error: 'Bundle save unavailable.' };
     setSaving(false);
-    if (lastRes.ok) showNotice('success', `${label} saved & updated across the live site!`);
-    else showNotice('error', lastRes.error || `Failed to save ${label}.`);
+    if (res.ok) showNotice('success', `${label} saved & updated across the live site!`);
+    else showNotice('error', res.error || `Failed to save ${label}.`);
   };
 
   const isPreviewableTab = [
@@ -1952,7 +1954,7 @@ export const AdminCmsTab = ({ showNotice }) => {
               </div>
               <button
                 type="button"
-                onClick={() => fetchChatbotStats().then(setChatbotStats)}
+                onClick={() => fetchChatbotStats(true).then(setChatbotStats)}
                 className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-cyan-300 cursor-pointer"
               >
                 Refresh Stats

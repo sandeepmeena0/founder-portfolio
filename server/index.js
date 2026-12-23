@@ -54,13 +54,6 @@ const verifyToken = (token) => {
   }
 };
 
-const safeEqualStr = (a, b) => {
-  const bufA = Buffer.from(String(a || ''));
-  const bufB = Buffer.from(String(b || ''));
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
-};
-
 const extractBearer = (req) => {
   const auth = req.headers.authorization || '';
   return auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
@@ -385,11 +378,13 @@ const recordAuditLog = async (actor, action, target = '', details = '') => {
   try {
     if (dbConnected) {
       await AuditLog.create(entry);
+      invalidateServerCache('audit:');
       return;
     }
     const list = readLocalJson(AUDIT_FALLBACK_FILE);
     list.unshift({ _id: crypto.randomUUID(), ...entry, createdAt: new Date().toISOString() });
     writeLocalJson(AUDIT_FALLBACK_FILE, list.slice(0, 400));
+    invalidateServerCache('audit:');
   } catch {
     // ignore audit errors
   }
@@ -1470,14 +1465,23 @@ app.post('/api/site-content/reset', requireAdmin, async (_req, res) => {
   }
 });
 
-app.get('/api/admin/audit', requireAdmin, async (_req, res) => {
+app.get('/api/admin/audit', requireAdmin, async (req, res) => {
+  const forceFresh = req.query.fresh === '1';
+  if (!forceFresh) {
+    const cached = getServerCache('audit:all');
+    if (cached) return res.json(cached);
+  }
   try {
     if (dbConnected) {
       const logs = await AuditLog.find().sort({ createdAt: -1 }).limit(150).lean();
-      return res.json({ logs });
+      const payload = { logs };
+      setServerCache('audit:all', payload, 30 * 1000);
+      return res.json(payload);
     }
     const logs = readLocalJson(AUDIT_FALLBACK_FILE);
-    return res.json({ logs });
+    const payload = { logs };
+    setServerCache('audit:all', payload, 30 * 1000);
+    return res.json(payload);
   } catch {
     return res.status(500).json({ error: 'Failed to load audit logs.' });
   }
@@ -1514,6 +1518,7 @@ app.post('/api/chatbot/click', async (req, res) => {
         { $inc: { clicks: 1 }, $set: { lastClickedAt: new Date() } },
         { upsert: true }
       );
+      invalidateServerCache('chatbot-stats:');
       return res.json({ ok: true });
     }
     const list = readLocalJson(CHATBOT_STATS_FALLBACK_FILE);
@@ -1525,22 +1530,32 @@ app.post('/api/chatbot/click', async (req, res) => {
       list[idx].lastClickedAt = new Date().toISOString();
     }
     writeLocalJson(CHATBOT_STATS_FALLBACK_FILE, list);
+    invalidateServerCache('chatbot-stats:');
     return res.json({ ok: true });
   } catch {
     return res.json({ ok: false });
   }
 });
 
-app.get('/api/admin/chatbot-stats', requireAdmin, async (_req, res) => {
+app.get('/api/admin/chatbot-stats', requireAdmin, async (req, res) => {
+  const forceFresh = req.query.fresh === '1';
+  if (!forceFresh) {
+    const cached = getServerCache('chatbot-stats:all');
+    if (cached) return res.json(cached);
+  }
   try {
     if (dbConnected) {
       const stats = await ChatbotClick.find().sort({ clicks: -1 }).lean();
-      return res.json({ stats });
+      const payload = { stats };
+      setServerCache('chatbot-stats:all', payload, 30 * 1000);
+      return res.json(payload);
     }
     const stats = readLocalJson(CHATBOT_STATS_FALLBACK_FILE).sort(
       (a, b) => (b.clicks || 0) - (a.clicks || 0)
     );
-    return res.json({ stats });
+    const payload = { stats };
+    setServerCache('chatbot-stats:all', payload, 30 * 1000);
+    return res.json(payload);
   } catch {
     return res.status(500).json({ error: 'Failed to load chatbot stats.' });
   }
@@ -1664,6 +1679,7 @@ app.post('/api/admin/update-email', requireAdmin, async (req, res) => {
       user.email = newEmail;
       if (newName) user.name = newName;
       await user.save();
+      invalidateServerCache('users:');
       const updatedProfile = {
         id: String(user._id),
         email: user.email,
@@ -1685,6 +1701,7 @@ app.post('/api/admin/update-email', requireAdmin, async (req, res) => {
     users[idx].email = newEmail;
     if (newName) users[idx].name = newName;
     writeLocalUsers(users);
+    invalidateServerCache('users:');
     const updatedProfile = {
       id: String(users[idx]._id),
       email: users[idx].email,
@@ -1698,15 +1715,24 @@ app.post('/api/admin/update-email', requireAdmin, async (req, res) => {
   }
 });
 
-app.get('/api/admin/users', requireAdmin, requireSuperAdmin, async (_req, res) => {
+app.get('/api/admin/users', requireAdmin, requireSuperAdmin, async (req, res) => {
+  const forceFresh = req.query.fresh === '1';
+  if (!forceFresh) {
+    const cached = getServerCache('users:all');
+    if (cached) return res.json(cached);
+  }
   try {
     if (dbConnected) {
       await ensurePrimaryAdminMongo();
       const users = await AdminUser.find({}, '-passwordHash').sort({ createdAt: 1 }).lean();
-      return res.json({ users });
+      const payload = { users };
+      setServerCache('users:all', payload, 30 * 1000);
+      return res.json(payload);
     }
-    const users = ensurePrimaryAdminLocal().map(({ passwordHash, ...rest }) => rest);
-    return res.json({ users });
+    const users = ensurePrimaryAdminLocal().map(({ passwordHash: _pw, ...rest }) => rest);
+    const payload = { users };
+    setServerCache('users:all', payload, 30 * 1000);
+    return res.json(payload);
   } catch {
     return res.status(500).json({ error: 'Failed to load users.' });
   }
@@ -1733,6 +1759,7 @@ app.post('/api/admin/users', requireAdmin, requireSuperAdmin, async (req, res) =
         role,
         isPrimary: false,
       });
+      invalidateServerCache('users:');
       return res.status(201).json({
         user: { _id: created._id, name: created.name, email: created.email, role: created.role, createdAt: created.createdAt },
       });
@@ -1753,7 +1780,8 @@ app.post('/api/admin/users', requireAdmin, requireSuperAdmin, async (req, res) =
     };
     users.push(created);
     writeLocalUsers(users);
-    const { passwordHash, ...safeUser } = created;
+    invalidateServerCache('users:');
+    const { passwordHash: _pw, ...safeUser } = created;
     return res.status(201).json({ user: safeUser });
   } catch {
     return res.status(500).json({ error: 'Failed to create user.' });
@@ -1770,6 +1798,7 @@ app.delete('/api/admin/users/:id', requireAdmin, requireSuperAdmin, async (req, 
         return res.status(400).json({ error: 'Primary Admin account cannot be deleted.' });
       }
       await AdminUser.findByIdAndDelete(id);
+      invalidateServerCache('users:');
       return res.json({ success: true, id });
     }
 
@@ -1780,6 +1809,7 @@ app.delete('/api/admin/users/:id', requireAdmin, requireSuperAdmin, async (req, 
       return res.status(400).json({ error: 'Primary Admin account cannot be deleted.' });
     }
     writeLocalUsers(users.filter((u) => u._id !== id));
+    invalidateServerCache('users:');
     return res.json({ success: true, id });
   } catch {
     return res.status(500).json({ error: 'Failed to delete user.' });

@@ -7,11 +7,32 @@ const LOCAL_LEADS_KEY = 'ag_local_leads_v1';
 const CLIENT_CACHE_TTL = 45 * 1000;
 const analyticsClientCache = new Map();
 let leadsClientCache = null;
+let chatbotStatsClientCache = null;
+let auditClientCache = null;
 const trackerInflight = new Map();
 
 const invalidateTrackerCaches = () => {
   analyticsClientCache.clear();
   leadsClientCache = null;
+  chatbotStatsClientCache = null;
+  auditClientCache = null;
+};
+
+const fetchWithServerRetry = async (url, options = {}) => {
+  let res = await fetch(url, options);
+  if (res.status >= 502 && res.status <= 504) {
+    await new Promise((r) => setTimeout(r, 700));
+    res = await fetch(url, options);
+  }
+  return res;
+};
+
+const notifyLeadsUpdated = () => {
+  try {
+    window.dispatchEvent(new Event('ag-leads-updated'));
+  } catch {
+    // ignore
+  }
 };
 
 const getSessionId = () => {
@@ -236,25 +257,95 @@ export const fetchAdminAnalytics = async (range = '30d', page = '', force = fals
           ...(page ? { page } : {}),
           ...(force ? { fresh: '1' } : {}),
         });
-        const res = await fetch(`/api/admin/analytics?${qs.toString()}`, {
+        const res = await fetchWithServerRetry(`/api/admin/analytics?${qs.toString()}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
           const val = await res.json();
+          try {
+            localStorage.removeItem(LOCAL_VISITORS_KEY);
+          } catch {
+            // ignore
+          }
           analyticsClientCache.set(cacheKey, { val, ts: Date.now() });
           return val;
         }
+        if (res.status === 401) {
+          return {
+            unauthorized: true,
+            serverError: true,
+            kpis: {
+              totalViews: 0,
+              uniqueVisitors: 0,
+              avgTimeSec: 0,
+              totalLeads: 0,
+              conversionRate: 0,
+              onlineNow: 0,
+              viewsLast30Min: 0,
+              visitorsLast30Min: 0,
+              topPage: '/',
+              topCountry: '—',
+            },
+            dailyTrend: [],
+            pageBreakdown: [],
+            countryBreakdown: [],
+            deviceBreakdown: [],
+            sourceBreakdown: [],
+            mapPoints: [],
+            recentVisitors: [],
+          };
+        }
       } catch {
-        // fall through to local browser analytics fallback
+        // retry once on transient cold-start/network failure
+        try {
+          await new Promise((r) => setTimeout(r, 700));
+          const qs = new URLSearchParams({
+            range,
+            tz: String(new Date().getTimezoneOffset()),
+            ...(page ? { page } : {}),
+            ...(force ? { fresh: '1' } : {}),
+          });
+          const res = await fetch(`/api/admin/analytics?${qs.toString()}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const val = await res.json();
+            analyticsClientCache.set(cacheKey, { val, ts: Date.now() });
+            return val;
+          }
+        } catch {
+          // still unreachable
+        }
       }
-      return null;
+      return {
+        serverError: true,
+        errorMessage: 'Live server analytics could not be loaded right now.',
+        kpis: {
+          totalViews: 0,
+          uniqueVisitors: 0,
+          avgTimeSec: 0,
+          totalLeads: 0,
+          conversionRate: 0,
+          onlineNow: 0,
+          viewsLast30Min: 0,
+          visitorsLast30Min: 0,
+          topPage: '/',
+          topCountry: '—',
+        },
+        dailyTrend: [],
+        pageBreakdown: [],
+        countryBreakdown: [],
+        deviceBreakdown: [],
+        sourceBreakdown: [],
+        mapPoints: [],
+        recentVisitors: [],
+      };
     })().finally(() => {
       trackerInflight.delete(inflightKey);
     });
 
     trackerInflight.set(inflightKey, p);
-    const serverVal = await p;
-    if (serverVal) return serverVal;
+    return p;
   }
 
   // Local fallback aggregation
@@ -394,26 +485,43 @@ export const fetchAdminLeads = async (force = false) => {
 
     const p = (async () => {
       try {
-        const res = await fetch(force ? '/api/admin/leads?fresh=1' : '/api/admin/leads', {
+        const res = await fetchWithServerRetry(force ? '/api/admin/leads?fresh=1' : '/api/admin/leads', {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
           const data = await res.json();
           const list = data.leads || [];
+          try {
+            localStorage.removeItem(LOCAL_LEADS_KEY);
+          } catch {
+            // ignore
+          }
           leadsClientCache = { val: list, ts: Date.now() };
           return list;
         }
       } catch {
-        // fall through
+        try {
+          await new Promise((r) => setTimeout(r, 700));
+          const res = await fetch(force ? '/api/admin/leads?fresh=1' : '/api/admin/leads', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const list = data.leads || [];
+            leadsClientCache = { val: list, ts: Date.now() };
+            return list;
+          }
+        } catch {
+          // still unreachable
+        }
       }
-      return null;
+      return [];
     })().finally(() => {
       trackerInflight.delete(inflightKey);
     });
 
     trackerInflight.set(inflightKey, p);
-    const serverLeads = await p;
-    if (serverLeads) return serverLeads;
+    return p;
   }
   return readLocalList(LOCAL_LEADS_KEY);
 };
@@ -431,15 +539,22 @@ export const updateAdminLead = async (id, updates) => {
         },
         body: JSON.stringify(updates),
       });
-      if (res.ok) return await res.json();
+      if (res.ok) {
+        const data = await res.json();
+        notifyLeadsUpdated();
+        return data;
+      }
+      const errData = await res.json().catch(() => ({}));
+      return { ok: false, error: errData.error || 'Failed to update lead on server.' };
     } catch {
-      // fall through
+      return { ok: false, error: 'Backend server unreachable. Lead not updated.' };
     }
   }
   const list = readLocalList(LOCAL_LEADS_KEY).map((l) =>
     l._id === id ? { ...l, ...updates, updatedAt: new Date().toISOString() } : l
   );
   writeLocalList(LOCAL_LEADS_KEY, list);
+  notifyLeadsUpdated();
   return { ok: true };
 };
 
@@ -452,13 +567,19 @@ export const deleteAdminLead = async (id) => {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) return { ok: true };
+      if (res.ok) {
+        notifyLeadsUpdated();
+        return { ok: true };
+      }
+      const errData = await res.json().catch(() => ({}));
+      return { ok: false, error: errData.error || 'Failed to delete lead on server.' };
     } catch {
-      // fall through
+      return { ok: false, error: 'Backend server unreachable. Lead not deleted.' };
     }
   }
   const list = readLocalList(LOCAL_LEADS_KEY).filter((l) => l._id !== id);
   writeLocalList(LOCAL_LEADS_KEY, list);
+  notifyLeadsUpdated();
   return { ok: true };
 };
 
@@ -484,19 +605,68 @@ export const trackChatbotClick = async (question) => {
   }
 };
 
-export const fetchChatbotStats = async () => {
+export const fetchChatbotStats = async (force = false) => {
   const token = getStoredToken();
   if (!token || token.startsWith('local-')) return [];
-  try {
-    const res = await fetch('/api/admin/chatbot-stats', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return data.stats || [];
-    }
-  } catch {
-    // ignore
+  if (!force && chatbotStatsClientCache && Date.now() - chatbotStatsClientCache.ts < CLIENT_CACHE_TTL) {
+    return chatbotStatsClientCache.val;
   }
-  return [];
+  const inflightKey = `chatbot:${force ? '1' : '0'}`;
+  if (trackerInflight.has(inflightKey)) return trackerInflight.get(inflightKey);
+
+  const p = (async () => {
+    try {
+      const res = await fetchWithServerRetry(
+        force ? '/api/admin/chatbot-stats?fresh=1' : '/api/admin/chatbot-stats',
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const stats = data.stats || [];
+        chatbotStatsClientCache = { val: stats, ts: Date.now() };
+        return stats;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  })().finally(() => {
+    trackerInflight.delete(inflightKey);
+  });
+
+  trackerInflight.set(inflightKey, p);
+  return p;
+};
+
+export const fetchAdminAuditLogs = async (force = false) => {
+  const token = getStoredToken();
+  if (!token || token.startsWith('local-')) return [];
+  if (!force && auditClientCache && Date.now() - auditClientCache.ts < CLIENT_CACHE_TTL) {
+    return auditClientCache.val;
+  }
+  const inflightKey = `audit:${force ? '1' : '0'}`;
+  if (trackerInflight.has(inflightKey)) return trackerInflight.get(inflightKey);
+
+  const p = (async () => {
+    try {
+      const res = await fetchWithServerRetry(
+        force ? '/api/admin/audit?fresh=1' : '/api/admin/audit',
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const logs = data.logs || [];
+        auditClientCache = { val: logs, ts: Date.now() };
+        return logs;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  })().finally(() => {
+    trackerInflight.delete(inflightKey);
+  });
+
+  trackerInflight.set(inflightKey, p);
+  return p;
 };

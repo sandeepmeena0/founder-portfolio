@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowRight,
-  Bot,
-  CheckCircle2,
   ExternalLink,
   FlaskConical,
   Mail,
