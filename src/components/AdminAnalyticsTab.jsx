@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   Activity,
+  Bot,
   Clock,
   Download,
   FilePlus2,
@@ -1061,11 +1062,19 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
                   className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 text-xs"
                 >
                   <div className="min-w-0">
-                    <div className="font-medium text-white truncate">
-                      {[ev.city, ev.country].filter(Boolean).join(', ') || 'Visitor'}
+                    <div className="font-medium text-white truncate flex items-center gap-1.5">
+                      <span className="truncate">
+                        {[ev.city, ev.country].filter(Boolean).join(', ') || 'Visitor'}
+                      </span>
+                      {(ev.isReturning || Number(ev.visitCount) > 1) && (
+                        <span className="px-1.5 py-0.2 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-[9px] font-mono text-indigo-300 shrink-0">
+                          #{ev.visitCount || 2}
+                        </span>
+                      )}
                     </div>
                     <div className="text-[10px] font-mono text-cyan-300 truncate">
                       {ev.path || '/'} • {ev.deviceType || 'Desktop'}
+                      {Number(ev.scrollDepthPct) > 0 ? ` • ${ev.scrollDepthPct}% read` : ''}
                     </div>
                   </div>
                   <span className="text-[10px] font-mono text-slate-400 shrink-0">
@@ -1077,6 +1086,91 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
           )}
         </div>
       </div>
+
+      {/* AI Twin Bot: Most Asked Client Questions */}
+      {(() => {
+        const botList = data?.topChatbotQuestions || [];
+        const totalBotClicks = botList.reduce((acc, q) => acc + (q.clicks || 0), 0);
+        const topBot = botList[0];
+        return (
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                  <Bot className="w-4 h-4 text-cyan-400" />
+                </div>
+                <div>
+                  <h2 className="font-display text-base sm:text-lg font-bold text-white">
+                    AI Bot — Most Asked Client Questions
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    {totalBotClicks > 0
+                      ? `${totalBotClicks} total client question clicks tracked across ${botList.length} prompts`
+                      : 'Live tracking active — question clicks from Home AI Twin Chatbot appear here'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('cms')}
+                className="text-xs font-mono text-cyan-300 hover:text-white cursor-pointer shrink-0"
+              >
+                Edit Bot FAQs →
+              </button>
+            </div>
+
+            {botList.length === 0 ? (
+              <div className="rounded-2xl bg-white/[0.02] border border-white/10 p-5 text-center text-xs text-slate-400">
+                No AI Bot question clicks recorded yet. Ask or click a question in the Home page AI Chatbot to see live client demand here.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {topBot && (
+                  <div className="rounded-2xl bg-cyan-500/[0.07] border border-cyan-400/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 block">
+                        #1 Most Asked Client Question
+                      </span>
+                      <span className="text-sm font-semibold text-white break-words">
+                        {topBot.question}
+                      </span>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-xs font-mono font-bold text-cyan-200 shrink-0">
+                      {topBot.clicks} clicks
+                    </span>
+                  </div>
+                )}
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {botList.map((item, idx) => {
+                    const maxC = Math.max(1, topBot?.clicks || 1);
+                    const w = Math.max(8, Math.round(((item.clicks || 0) / maxC) * 100));
+                    return (
+                      <div
+                        key={item.question || idx}
+                        className="relative rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div
+                          className="absolute inset-y-0 left-0 bg-cyan-500/12 pointer-events-none"
+                          style={{ width: `${w}%` }}
+                        />
+                        <div className="relative z-10 min-w-0 flex items-center gap-2">
+                          <span className="font-mono text-[11px] text-slate-400 shrink-0">
+                            #{idx + 1}
+                          </span>
+                          <span className="text-slate-100 truncate">{item.question}</span>
+                        </div>
+                        <span className="relative z-10 font-mono text-cyan-300 font-semibold shrink-0">
+                          {item.clicks}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 };

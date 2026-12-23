@@ -1346,6 +1346,15 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       }))
       .sort((a, b) => b.views - a.views);
 
+    let chatbotStats = [];
+    if (dbConnected) {
+      chatbotStats = await ChatbotClick.find().sort({ clicks: -1 }).limit(8).lean();
+    } else {
+      chatbotStats = readLocalJson(CHATBOT_STATS_FALLBACK_FILE)
+        .sort((a, b) => (b.clicks || 0) - (a.clicks || 0))
+        .slice(0, 8);
+    }
+
     const analyticsPayload = {
       kpis: {
         totalViews,
@@ -1360,6 +1369,8 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
         visitorsLast30Min,
         topPage: pageBreakdown[0]?.path || '/',
         topCountry: countryBreakdown[0]?.country || 'Unknown',
+        topBotQuestion: chatbotStats[0]?.question || '',
+        topBotClicks: chatbotStats[0]?.clicks || 0,
       },
       dailyTrend,
       pageBreakdown,
@@ -1368,6 +1379,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       sourceBreakdown,
       mapPoints,
       recentVisitors,
+      topChatbotQuestions: chatbotStats,
     };
     setServerCache(cacheKey, analyticsPayload, 30 * 1000);
     return res.json(analyticsPayload);
@@ -1613,6 +1625,7 @@ app.post('/api/chatbot/click', async (req, res) => {
         { upsert: true }
       );
       invalidateServerCache('chatbot-stats:');
+      invalidateServerCache('analytics:');
       return res.json({ ok: true });
     }
     const list = readLocalJson(CHATBOT_STATS_FALLBACK_FILE);
@@ -1625,6 +1638,7 @@ app.post('/api/chatbot/click', async (req, res) => {
     }
     writeLocalJson(CHATBOT_STATS_FALLBACK_FILE, list);
     invalidateServerCache('chatbot-stats:');
+    invalidateServerCache('analytics:');
     return res.json({ ok: true });
   } catch {
     return res.json({ ok: false });
