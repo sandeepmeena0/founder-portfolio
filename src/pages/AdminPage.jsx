@@ -8,7 +8,6 @@ import {
   ArrowUp,
   CalendarClock,
   CheckCircle2,
-  Database,
   Edit3,
   ExternalLink,
   Eye,
@@ -362,7 +361,6 @@ const formToPayload = (form, statusOverride) => {
 export const AdminPage = () => {
   const [authChecking, setAuthChecking] = useState(true);
   const [admin, setAdmin] = useState(null);
-  const [storageMode, setStorageMode] = useState('local');
 
   // Login state
   const [email, setEmail] = useState('');
@@ -733,7 +731,6 @@ export const AdminPage = () => {
       showNotice('error', res.error || 'Could not load blogs from backend server.');
     } else {
       setBlogs(res.blogs || []);
-      if (res.source) setStorageMode(res.source);
     }
     if (Array.isArray(leadsList)) {
       setNewLeadsCount(leadsList.filter((l) => !l.status || l.status === 'new').length);
@@ -747,7 +744,6 @@ export const AdminPage = () => {
       if (!active) return;
       if (res.valid) {
         setAdmin(res.admin);
-        setStorageMode(res.storageMode || 'local');
         loadHistory(false);
       }
       setAuthChecking(false);
@@ -785,7 +781,6 @@ export const AdminPage = () => {
       return;
     }
     setAdmin(res.admin);
-    setStorageMode(res.storageMode || 'local');
     setPassword('');
     loadHistory();
   };
@@ -827,7 +822,6 @@ export const AdminPage = () => {
       return;
     }
 
-    if (res.storageMode) setStorageMode(res.storageMode);
     if (res.blog) {
       setBlogs((prev) =>
         editingId
@@ -960,13 +954,6 @@ export const AdminPage = () => {
 
   const previewBlog = useMemo(() => formToPayload(form), [form]);
 
-  const storageLabel =
-    storageMode === 'mongodb'
-      ? 'MongoDB Live'
-      : storageMode === 'local-json'
-      ? 'Server JSON DB'
-      : 'Browser Local Sync';
-
   if (authChecking) {
     return (
       <div className="pt-40 pb-24 text-center">
@@ -986,7 +973,7 @@ export const AdminPage = () => {
               <Lock className="w-5 h-5 text-cyan-400" />
             </div>
             <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-400">
-              Admin Command Center
+              Admin Panel
             </span>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
               Admin Login
@@ -1138,9 +1125,9 @@ export const AdminPage = () => {
               <div className="font-display font-bold text-sm text-white leading-tight truncate">
                 Infotive Admin
               </div>
-              <div className="text-[10px] font-mono text-cyan-400 flex items-center gap-1 truncate">
-                <Database className="w-2.5 h-2.5 shrink-0" />
-                {storageLabel}
+              <div className="text-[10px] font-mono text-emerald-400 flex items-center gap-1.5 truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                Live Workspace
               </div>
             </div>
           </Link>
@@ -1284,7 +1271,7 @@ export const AdminPage = () => {
               </button>
               <div className="min-w-0">
                 <div className="text-[10px] font-mono uppercase tracking-widest text-cyan-400">
-                  Admin Command Center
+                  Admin Panel
                 </div>
                 <h1 className="font-display text-lg sm:text-xl font-bold text-white truncate">
                   {activeNavTitle}
@@ -1373,7 +1360,6 @@ export const AdminPage = () => {
           <AdminDashboardOverview
             blogStats={stats}
             blogs={blogs}
-            storageMode={storageMode}
             newLeadsCount={newLeadsCount}
             onNavigate={handleSelectTab}
           />

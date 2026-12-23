@@ -791,7 +791,6 @@ const WorldVisitorMap = ({ points = [], countryBreakdown = [] }) => {
 export const AdminDashboardOverview = ({
   blogStats,
   blogs = [],
-  storageMode = 'server',
   newLeadsCount,
   onNavigate,
 }) => {
@@ -1433,9 +1432,9 @@ export const AdminDashboardOverview = ({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
             <div className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5">
-              <div className="text-slate-400 text-[10px]">DATABASE</div>
+              <div className="text-slate-400 text-[10px]">STATUS</div>
               <div className="text-emerald-300 font-semibold mt-0.5 truncate">
-                {storageMode === 'mongodb' ? 'MongoDB Live' : storageMode}
+                Live &amp; Synced
               </div>
             </div>
             <div className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5">
