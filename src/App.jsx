@@ -87,13 +87,23 @@ function ScrollToTop({ lenisRef }) {
 function PageTracker() {
   const { pathname } = useLocation();
   const { lang } = useLang();
-  const activeVisitRef = useRef({ ids: null, startedAt: Date.now() });
+  const activeVisitRef = useRef({
+    ids: null,
+    startedAt: Date.now(),
+    maxScrollPct: 0,
+    clickCount: 0,
+    lastClickedCta: '',
+  });
 
   useEffect(() => {
     let cancelled = false;
     const prev = activeVisitRef.current;
     if (prev.ids) {
-      trackPageDuration(prev.ids, Date.now() - prev.startedAt);
+      trackPageDuration(prev.ids, Date.now() - prev.startedAt, {
+        scrollDepthPct: prev.maxScrollPct,
+        clickCount: prev.clickCount,
+        lastClickedCta: prev.lastClickedCta,
+      });
     }
 
     const theme =
@@ -101,7 +111,41 @@ function PageTracker() {
         ? 'light'
         : 'dark';
     const startedAt = Date.now();
-    activeVisitRef.current = { ids: null, startedAt };
+    activeVisitRef.current = {
+      ids: null,
+      startedAt,
+      maxScrollPct: 0,
+      clickCount: 0,
+      lastClickedCta: '',
+    };
+
+    const updateScrollDepth = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - doc.clientHeight;
+      const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / total) * 100))) : 100;
+      if (pct > activeVisitRef.current.maxScrollPct) {
+        activeVisitRef.current.maxScrollPct = pct;
+      }
+    };
+
+    const trackInteraction = (e) => {
+      activeVisitRef.current.clickCount += 1;
+      const target = e.target?.closest?.('a, button');
+      if (target) {
+        const label = (
+          target.getAttribute('aria-label') ||
+          target.textContent ||
+          ''
+        )
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 75);
+        if (label) activeVisitRef.current.lastClickedCta = label;
+      }
+    };
+
+    window.addEventListener('scroll', updateScrollDepth, { passive: true });
+    document.addEventListener('click', trackInteraction, { capture: true });
 
     trackPageView({
       path: pathname || '/',
@@ -110,27 +154,32 @@ function PageTracker() {
       theme,
     }).then((ids) => {
       if (!cancelled && ids) {
-        activeVisitRef.current = { ids, startedAt };
+        activeVisitRef.current.ids = ids;
+        activeVisitRef.current.startedAt = startedAt;
       }
     });
 
-    const handleBeforeUnload = () => {
+    const flushEngagement = () => {
       if (activeVisitRef.current.ids) {
         trackPageDuration(
           activeVisitRef.current.ids,
-          Date.now() - activeVisitRef.current.startedAt
+          Date.now() - activeVisitRef.current.startedAt,
+          {
+            scrollDepthPct: activeVisitRef.current.maxScrollPct,
+            clickCount: activeVisitRef.current.clickCount,
+            lastClickedCta: activeVisitRef.current.lastClickedCta,
+          }
         );
       }
     };
-    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('beforeunload', flushEngagement);
     return () => {
       cancelled = true;
-      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('scroll', updateScrollDepth);
+      document.removeEventListener('click', trackInteraction, { capture: true });
+      window.removeEventListener('beforeunload', flushEngagement);
       if (activeVisitRef.current.ids) {
-        trackPageDuration(
-          activeVisitRef.current.ids,
-          Date.now() - activeVisitRef.current.startedAt
-        );
+        flushEngagement();
         activeVisitRef.current.ids = null;
       }
     };

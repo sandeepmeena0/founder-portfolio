@@ -816,7 +816,9 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
             <strong className="text-cyan-300">{kpis.viewsLast30Min || 0}</strong> views in last 30m
           </span>
           <span className="hidden md:inline text-slate-400 font-mono">
-            Avg. Time: <strong className="text-slate-200">{formatDuration(kpis.avgTimeSec)}</strong> • Conv:{' '}
+            Avg. Time: <strong className="text-slate-200">{formatDuration(kpis.avgTimeSec)}</strong> • Scroll:{' '}
+            <strong className="text-cyan-300">{kpis.avgScrollPct || 0}%</strong> • Returning:{' '}
+            <strong className="text-indigo-300">{kpis.returningPct || 0}%</strong> • Conv:{' '}
             <strong className="text-emerald-300">{kpis.conversionRate || 0}%</strong>
           </span>
         </div>
@@ -1120,18 +1122,66 @@ export const AdminVisitorsView = () => {
         onExport={() =>
           downloadCsv(
             `visitors-${range}.csv`,
-            ['Page', 'IP', 'City', 'Region', 'Country', 'ISP', 'Device', 'Browser', 'Source', 'Duration (s)', 'Time'],
+            [
+              'Page',
+              'Previous Page',
+              'Landing Page',
+              'Visit #',
+              'Returning',
+              'IP',
+              'City',
+              'Region',
+              'Country',
+              'ISP',
+              'Timezone',
+              'Connection',
+              'Device',
+              'Browser',
+              'OS',
+              'Screen',
+              'Viewport',
+              'Language',
+              'Theme',
+              'Source',
+              'Referrer',
+              'Ad Platform',
+              'UTM Source',
+              'UTM Campaign',
+              'Duration (s)',
+              'Scroll %',
+              'Clicks',
+              'Last CTA',
+              'Time',
+            ],
             visitors.map((v) => [
               v.path,
+              v.previousPath || '',
+              v.landingPage || '',
+              v.visitCount || 1,
+              v.isReturning ? 'Returning' : 'New',
               v.ip || 'Local',
               v.city || '',
               v.region || '',
               v.country || 'Unknown',
               v.isp || '',
+              v.timezone || '',
+              v.connectionType || '',
               v.deviceType || 'Desktop',
               v.browser || '',
+              v.os || '',
+              v.screenResolution || '',
+              v.viewport || '',
+              v.language || 'en',
+              v.theme || 'dark',
               classifySourceChannel(v),
+              v.referrer || 'Direct',
+              v.adPlatform || '',
+              v.utmSource || '',
+              v.utmCampaign || '',
               Math.round((v.durationMs || 0) / 1000),
+              v.scrollDepthPct || 0,
+              v.clickCount || 0,
+              v.lastClickedCta || '',
               v.createdAt || '',
             ])
           )
@@ -1202,33 +1252,68 @@ export const AdminVisitorsView = () => {
               {visitors.map((ev) => (
                 <div key={ev._id} className="rounded-2xl bg-[#05070B]/60 border border-white/10 p-3.5 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-semibold text-cyan-300 truncate">{ev.path}</span>
-                    <span className="font-mono text-emerald-300 shrink-0">
-                      {formatDuration(Math.round((ev.durationMs || 0) / 1000))}
-                    </span>
+                    <div className="min-w-0">
+                      <span className="font-mono font-semibold text-cyan-300 truncate block">{ev.path}</span>
+                      {ev.previousPath && (
+                        <span className="text-[10px] font-mono text-slate-500 truncate block">
+                          from {ev.previousPath}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 font-mono">
+                      {Number(ev.scrollDepthPct) > 0 && (
+                        <span className="text-cyan-300 text-[11px]">{ev.scrollDepthPct}% read</span>
+                      )}
+                      <span className="text-emerald-300">
+                        {formatDuration(Math.round((ev.durationMs || 0) / 1000))}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-slate-200">
-                    {[ev.city, ev.region, ev.country].filter(Boolean).join(', ') || 'Unknown'}
+                  <div className="text-slate-200 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span>{[ev.city, ev.region, ev.country].filter(Boolean).join(', ') || 'Unknown'}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono border ${
+                        ev.isReturning || Number(ev.visitCount) > 1
+                          ? 'bg-indigo-500/15 border-indigo-400/30 text-indigo-300'
+                          : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
+                      }`}
+                    >
+                      {ev.isReturning || Number(ev.visitCount) > 1
+                        ? `Returning • Visit #${ev.visitCount || 2}`
+                        : 'New Visitor'}
+                    </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-400">
                     <span>IP: {ev.ip || 'Local'}</span>
-                    <span>{ev.deviceType || 'Desktop'} • {ev.browser || 'Browser'}</span>
+                    <span>
+                      {ev.deviceType || 'Desktop'} • {ev.browser || 'Browser'}
+                      {ev.os && ev.os !== 'Other' ? ` • ${ev.os}` : ''}
+                      {ev.screenResolution ? ` • ${ev.screenResolution}` : ''}
+                    </span>
+                    {ev.timezone && <span>{ev.timezone}</span>}
+                    {ev.connectionType && <span className="uppercase">{ev.connectionType}</span>}
                     <span>{classifySourceChannel(ev)}</span>
+                    {ev.adPlatform && <span className="text-amber-300">{ev.adPlatform}</span>}
                     <span>{formatRelativeTime(ev.createdAt)}</span>
                   </div>
+                  {ev.lastClickedCta && (
+                    <div className="text-[10px] font-mono text-amber-300/90 truncate">
+                      Clicked CTA: &ldquo;{ev.lastClickedCta}&rdquo; ({ev.clickCount || 1} clicks)
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
 
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[740px]">
+              <table className="w-full text-left border-collapse min-w-[860px]">
                 <thead>
                   <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
-                    <th className="py-2.5 pr-3">IP &amp; Network</th>
-                    <th className="py-2.5 px-3">Location</th>
-                    <th className="py-2.5 px-3">Device / Browser</th>
-                    <th className="py-2.5 px-3">Page &amp; Duration</th>
-                    <th className="py-2.5 px-3">Source</th>
+                    <th className="py-2.5 pr-3">IP, Network &amp; TZ</th>
+                    <th className="py-2.5 px-3">Location &amp; Visit</th>
+                    <th className="py-2.5 px-3">Device, OS &amp; Screen</th>
+                    <th className="py-2.5 px-3">Journey, Scroll &amp; CTA</th>
+                    <th className="py-2.5 px-3">Source / UTM</th>
                     <th className="py-2.5 pl-3">When</th>
                   </tr>
                 </thead>
@@ -1237,24 +1322,79 @@ export const AdminVisitorsView = () => {
                     <tr key={ev._id} className="hover:bg-white/[0.02]">
                       <td className="py-2.5 pr-3 font-mono text-[11px] text-slate-200">
                         <div>{ev.ip || 'Local'}</div>
-                        {ev.isp && <div className="text-[10px] text-slate-500 truncate max-w-[160px]">{ev.isp}</div>}
+                        {ev.isp && <div className="text-[10px] text-slate-500 truncate max-w-[170px]">{ev.isp}</div>}
+                        {(ev.timezone || ev.connectionType) && (
+                          <div className="text-[10px] text-slate-500">
+                            {[ev.timezone, ev.connectionType ? ev.connectionType.toUpperCase() : '']
+                              .filter(Boolean)
+                              .join(' • ')}
+                          </div>
+                        )}
                       </td>
                       <td className="py-2.5 px-3 text-slate-200">
-                        {[ev.city, ev.region, ev.country].filter(Boolean).join(', ') || 'Unknown'}
+                        <div>{[ev.city, ev.region, ev.country].filter(Boolean).join(', ') || 'Unknown'}</div>
+                        <span
+                          className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-mono border ${
+                            ev.isReturning || Number(ev.visitCount) > 1
+                              ? 'bg-indigo-500/15 border-indigo-400/30 text-indigo-300'
+                              : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
+                          }`}
+                        >
+                          {ev.isReturning || Number(ev.visitCount) > 1
+                            ? `Returning #${ev.visitCount || 2}`
+                            : 'New Visitor'}
+                        </span>
                       </td>
                       <td className="py-2.5 px-3 text-slate-300">
-                        {ev.deviceType || 'Desktop'} • {ev.browser || 'Browser'}
+                        <div>
+                          {ev.deviceType || 'Desktop'} • {ev.browser || 'Browser'}
+                          {ev.os && ev.os !== 'Other' ? ` (${ev.os})` : ''}
+                        </div>
+                        {(ev.screenResolution || ev.deviceMemory) && (
+                          <div className="text-[10px] font-mono text-slate-500">
+                            {[
+                              ev.screenResolution,
+                              ev.deviceMemory,
+                              ev.cpuCores ? `${ev.cpuCores}c` : '',
+                              ev.theme ? `${ev.theme} mode` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' • ')}
+                          </div>
+                        )}
                       </td>
                       <td className="py-2.5 px-3 font-mono">
-                        <span className="text-cyan-300">{ev.path}</span>{' '}
-                        <span className="text-emerald-300 text-[11px]">
-                          {formatDuration(Math.round((ev.durationMs || 0) / 1000))}
-                        </span>
+                        <div>
+                          <span className="text-cyan-300">{ev.path}</span>{' '}
+                          <span className="text-emerald-300 text-[11px]">
+                            {formatDuration(Math.round((ev.durationMs || 0) / 1000))}
+                          </span>
+                          {Number(ev.scrollDepthPct) > 0 && (
+                            <span className="ml-1.5 text-cyan-300/90 text-[10px]">
+                              • {ev.scrollDepthPct}% scroll
+                            </span>
+                          )}
+                        </div>
+                        {ev.previousPath && (
+                          <div className="text-[10px] text-slate-500 truncate max-w-[220px]">
+                            from {ev.previousPath}
+                          </div>
+                        )}
+                        {ev.lastClickedCta && (
+                          <div className="text-[10px] text-amber-300/90 truncate max-w-[220px]">
+                            CTA: {ev.lastClickedCta}
+                          </div>
+                        )}
                       </td>
                       <td className="py-2.5 px-3">
                         <span className="px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-[10px] font-mono text-slate-300">
                           {classifySourceChannel(ev)}
                         </span>
+                        {(ev.adPlatform || ev.utmSource || (ev.referrer && ev.referrer !== 'Direct')) && (
+                          <div className="text-[10px] font-mono text-slate-500 mt-1 truncate max-w-[140px]">
+                            {ev.adPlatform || ev.utmSource || ev.referrer}
+                          </div>
+                        )}
                       </td>
                       <td className="py-2.5 pl-3 text-slate-400 font-mono">
                         {formatRelativeTime(ev.createdAt)}
@@ -1293,12 +1433,13 @@ export const AdminTrafficView = () => {
         onExport={() =>
           downloadCsv(
             `page-traffic-${range}.csv`,
-            ['Page Route', 'Total Views', 'Unique Visitors', 'Avg Time (s)', 'Mobile %', 'Top Country', 'Top Source'],
+            ['Page Route', 'Total Views', 'Unique Visitors', 'Avg Time (s)', 'Avg Scroll (%)', 'Mobile %', 'Top Country', 'Top Source'],
             pageBreakdown.map((p) => [
               p.path,
               p.views,
               p.uniqueVisitors,
               p.avgTimeSec,
+              p.avgScrollPct || 0,
               p.mobilePct,
               p.topCountry,
               p.topSource,
@@ -1427,6 +1568,7 @@ export const AdminTrafficView = () => {
                     <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-mono text-slate-400">
                       <span>Unique: {row.uniqueVisitors}</span>
                       <span className="text-emerald-300">Time: {formatDuration(row.avgTimeSec)}</span>
+                      <span className="text-cyan-300">Scroll: {row.avgScrollPct || 0}%</span>
                       <span>Mobile: {row.mobilePct}%</span>
                       <span>{row.topCountry}</span>
                     </div>
@@ -1436,13 +1578,14 @@ export const AdminTrafficView = () => {
             </div>
 
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[640px]">
+              <table className="w-full text-left border-collapse min-w-[680px]">
                 <thead>
                   <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
                     <th className="py-2.5 pr-3">Page Route</th>
                     <th className="py-2.5 px-3">Views</th>
                     <th className="py-2.5 px-3">Unique</th>
                     <th className="py-2.5 px-3">Avg. Time</th>
+                    <th className="py-2.5 px-3">Avg. Scroll</th>
                     <th className="py-2.5 px-3">Mobile %</th>
                     <th className="py-2.5 px-3">Top Country</th>
                     <th className="py-2.5 pl-3">Top Source</th>
@@ -1462,6 +1605,7 @@ export const AdminTrafficView = () => {
                         <td className="py-3 px-3 font-semibold text-white">{row.views}</td>
                         <td className="py-3 px-3 text-slate-300">{row.uniqueVisitors}</td>
                         <td className="py-3 px-3 text-emerald-300 font-mono">{formatDuration(row.avgTimeSec)}</td>
+                        <td className="py-3 px-3 text-cyan-300 font-mono">{row.avgScrollPct || 0}%</td>
                         <td className="py-3 px-3 text-slate-300 font-mono">{row.mobilePct}%</td>
                         <td className="py-3 px-3 text-slate-200">{row.topCountry}</td>
                         <td className="py-3 pl-3 text-slate-400">{row.topSource}</td>

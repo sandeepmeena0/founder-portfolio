@@ -115,13 +115,20 @@ export const AdminLeadsTab = () => {
       'Date',
       'Form Type',
       'Source Page',
+      'Entry Page',
+      'Pages Viewed',
+      'Visit #',
       'Status',
       'Name',
       'Email',
       'Company',
       'Target URL',
       'Location',
+      'Timezone',
       'Device',
+      'Screen',
+      'Source',
+      'Campaign / Ad',
       'Details',
       'Admin Notes',
     ];
@@ -129,13 +136,20 @@ export const AdminLeadsTab = () => {
       l.createdAt ? new Date(l.createdAt).toLocaleString('en-IN') : '',
       l.formType,
       l.sourcePage,
+      l.landingPage || '',
+      l.pagesVisited || 1,
+      l.visitCount || 1,
       l.status,
       l.name,
       l.email,
       l.company,
       l.targetUrl,
       [l.city, l.country].filter(Boolean).join(', '),
-      `${l.deviceType || ''} ${l.browser || ''}`.trim(),
+      l.timezone || '',
+      `${l.deviceType || ''} ${l.browser || ''} ${l.os || ''}`.trim(),
+      l.screenResolution || '',
+      l.referrer || 'Direct',
+      [l.adPlatform, l.utmSource, l.utmCampaign].filter(Boolean).join(' / '),
       JSON.stringify(l.payload || {}),
       l.adminNotes || '',
     ]);
@@ -296,12 +310,24 @@ export const AdminLeadsTab = () => {
                       <span className="inline-flex items-center gap-1">
                         <Globe className="w-3 h-3 text-cyan-400" />
                         {[lead.city, lead.country].filter(Boolean).join(', ') || 'Unknown'}
+                        {lead.timezone ? ` (${lead.timezone})` : ''}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <MonitorSmartphone className="w-3 h-3 text-cyan-400" />
                         {lead.deviceType || 'Desktop'} • {lead.browser || 'Browser'}
+                        {lead.os && lead.os !== 'Other' ? ` • ${lead.os}` : ''}
+                        {lead.screenResolution ? ` • ${lead.screenResolution}` : ''}
                       </span>
-                      <span>Source: {lead.referrer || 'Direct'}</span>
+                      <span>Source: {lead.adPlatform || lead.utmSource || lead.referrer || 'Direct'}</span>
+                      {(lead.landingPage || Number(lead.pagesVisited) > 1 || Number(lead.visitCount) > 1) && (
+                        <span className="text-indigo-300">
+                          {lead.isReturning || Number(lead.visitCount) > 1
+                            ? `Returning #${lead.visitCount || 2}`
+                            : '1st Visit'}
+                          {lead.landingPage ? ` • Entry: ${lead.landingPage}` : ''}
+                          {lead.pagesVisited ? ` • ${lead.pagesVisited} pgs` : ''}
+                        </span>
+                      )}
                     </div>
                   </div>
 

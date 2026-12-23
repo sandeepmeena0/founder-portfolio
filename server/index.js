@@ -243,6 +243,9 @@ const visitorEventSchema = new mongoose.Schema(
     utmSource: { type: String, default: '' },
     utmMedium: { type: String, default: '' },
     utmCampaign: { type: String, default: '' },
+    utmTerm: { type: String, default: '' },
+    utmContent: { type: String, default: '' },
+    adPlatform: { type: String, default: '' },
     country: { type: String, default: 'Unknown' },
     region: { type: String, default: '' },
     city: { type: String, default: '' },
@@ -253,10 +256,24 @@ const visitorEventSchema = new mongoose.Schema(
     deviceType: { type: String, default: 'Desktop' },
     browser: { type: String, default: 'Other' },
     os: { type: String, default: 'Other' },
+    screenResolution: { type: String, default: '' },
+    viewport: { type: String, default: '' },
+    timezone: { type: String, default: '' },
+    connectionType: { type: String, default: '' },
+    deviceMemory: { type: String, default: '' },
+    cpuCores: { type: Number, default: null },
     language: { type: String, default: 'en' },
     theme: { type: String, default: 'dark' },
+    visitorId: { type: String, default: '' },
+    visitCount: { type: Number, default: 1 },
+    isReturning: { type: Boolean, default: false },
+    landingPage: { type: String, default: '' },
+    previousPath: { type: String, default: '' },
     sessionId: { type: String, default: '' },
     durationMs: { type: Number, default: 0 },
+    scrollDepthPct: { type: Number, default: 0 },
+    clickCount: { type: Number, default: 0 },
+    lastClickedCta: { type: String, default: '' },
   },
   { timestamps: true }
 );
@@ -282,7 +299,18 @@ const leadSubmissionSchema = new mongoose.Schema(
     isp: { type: String, default: '' },
     deviceType: { type: String, default: 'Desktop' },
     browser: { type: String, default: 'Other' },
+    os: { type: String, default: 'Other' },
     referrer: { type: String, default: 'Direct' },
+    visitorId: { type: String, default: '' },
+    visitCount: { type: Number, default: 1 },
+    isReturning: { type: Boolean, default: false },
+    landingPage: { type: String, default: '' },
+    pagesVisited: { type: Number, default: 1 },
+    screenResolution: { type: String, default: '' },
+    timezone: { type: String, default: '' },
+    utmSource: { type: String, default: '' },
+    utmCampaign: { type: String, default: '' },
+    adPlatform: { type: String, default: '' },
     status: {
       type: String,
       enum: ['new', 'contacted', 'qualified', 'converted', 'archived'],
@@ -939,7 +967,18 @@ app.post('/api/contact', async (req, res) => {
     isp: meta.isp,
     deviceType: meta.deviceType,
     browser: meta.browser,
+    os: meta.os,
     referrer: meta.referrer,
+    visitorId: String(body.visitorId || '').slice(0, 80),
+    visitCount: Math.max(1, Number(body.visitCount) || 1),
+    isReturning: Boolean(body.isReturning),
+    landingPage: String(body.landingPage || '').slice(0, 180),
+    pagesVisited: Math.max(1, Number(body.pagesVisited) || 1),
+    screenResolution: String(body.screenResolution || '').slice(0, 32),
+    timezone: String(body.timezone || '').slice(0, 64),
+    utmSource: String(body.utmSource || '').slice(0, 80),
+    utmCampaign: String(body.utmCampaign || '').slice(0, 80),
+    adPlatform: String(body.adPlatform || '').slice(0, 40),
     status: 'new',
   };
   try {
@@ -966,17 +1005,26 @@ app.post('/api/track', async (req, res) => {
   const body = req.body || {};
   const eventId = body.eventId ? String(body.eventId) : '';
   const durationMs = Math.max(0, Math.min(3600000, Number(body.durationMs) || 0));
+  const scrollDepthPct = Math.max(0, Math.min(100, Math.round(Number(body.scrollDepthPct) || 0)));
+  const clickCount = Math.max(0, Math.min(500, Math.round(Number(body.clickCount) || 0)));
+  const lastClickedCta = String(body.lastClickedCta || '').trim().slice(0, 80);
 
   try {
-    // Update duration on page leave/switch
-    if (eventId && durationMs > 0) {
+    // Update engagement telemetry (duration, scroll depth, CTA clicks) on page leave/switch
+    if (eventId && (durationMs > 0 || scrollDepthPct > 0 || clickCount > 0 || lastClickedCta)) {
+      const updateFields = {};
+      if (durationMs > 0) updateFields.durationMs = durationMs;
+      if (scrollDepthPct > 0) updateFields.scrollDepthPct = scrollDepthPct;
+      if (clickCount > 0) updateFields.clickCount = clickCount;
+      if (lastClickedCta) updateFields.lastClickedCta = lastClickedCta;
+
       if (dbConnected && mongoose.isValidObjectId(eventId)) {
-        await VisitorEvent.findByIdAndUpdate(eventId, { $set: { durationMs } });
+        await VisitorEvent.findByIdAndUpdate(eventId, { $set: updateFields });
       } else {
         const local = readLocalJson(VISITORS_FALLBACK_FILE);
         const idx = local.findIndex((v) => v._id === eventId);
         if (idx !== -1) {
-          local[idx].durationMs = durationMs;
+          Object.assign(local[idx], updateFields);
           writeLocalJson(VISITORS_FALLBACK_FILE, local);
         }
       }
@@ -994,6 +1042,9 @@ app.post('/api/track', async (req, res) => {
       utmSource: String(body.utmSource || '').slice(0, 80),
       utmMedium: String(body.utmMedium || '').slice(0, 80),
       utmCampaign: String(body.utmCampaign || '').slice(0, 80),
+      utmTerm: String(body.utmTerm || '').slice(0, 80),
+      utmContent: String(body.utmContent || '').slice(0, 80),
+      adPlatform: String(body.adPlatform || '').slice(0, 40),
       country: meta.country,
       region: meta.region,
       city: meta.city,
@@ -1004,10 +1055,24 @@ app.post('/api/track', async (req, res) => {
       deviceType: meta.deviceType,
       browser: meta.browser,
       os: meta.os,
+      screenResolution: String(body.screenResolution || '').slice(0, 32),
+      viewport: String(body.viewport || '').slice(0, 32),
+      timezone: String(body.timezone || '').slice(0, 64),
+      connectionType: String(body.connectionType || '').slice(0, 24),
+      deviceMemory: String(body.deviceMemory || '').slice(0, 16),
+      cpuCores: Number.isFinite(Number(body.cpuCores)) ? Number(body.cpuCores) : null,
       language: String(body.language || 'en').slice(0, 10),
       theme: String(body.theme || 'dark').slice(0, 10),
+      visitorId: String(body.visitorId || '').slice(0, 80),
+      visitCount: Math.max(1, Number(body.visitCount) || 1),
+      isReturning: Boolean(body.isReturning),
+      landingPage: String(body.landingPage || '').slice(0, 180),
+      previousPath: String(body.previousPath || '').slice(0, 180),
       sessionId: String(body.sessionId || '').slice(0, 80),
       durationMs: 0,
+      scrollDepthPct: 0,
+      clickCount: 0,
+      lastClickedCta: '',
     };
 
     if (dbConnected) {
@@ -1079,6 +1144,15 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
             1000
         )
       : 0;
+    const scrolledEvents = events.filter((e) => Number(e.scrollDepthPct) > 0);
+    const avgScrollPct = scrolledEvents.length
+      ? Math.round(
+          scrolledEvents.reduce((acc, e) => acc + Math.min(100, Number(e.scrollDepthPct)), 0) /
+            scrolledEvents.length
+        )
+      : 0;
+    const returningEvents = events.filter((e) => e.isReturning || Number(e.visitCount) > 1).length;
+    const returningPct = totalViews > 0 ? Math.round((returningEvents / totalViews) * 100) : 0;
     const totalLeads = leads.length;
     const conversionRate =
       uniqueSessions > 0 ? Number(((totalLeads / uniqueSessions) * 100).toFixed(1)) : 0;
@@ -1158,6 +1232,8 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
           sessions: new Set(),
           durationSum: 0,
           durationCount: 0,
+          scrollSum: 0,
+          scrollCount: 0,
           mobileCount: 0,
           countries: {},
           sources: {},
@@ -1169,6 +1245,10 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       if (Number(ev.durationMs) > 0) {
         row.durationSum += Math.min(600000, Number(ev.durationMs));
         row.durationCount += 1;
+      }
+      if (Number(ev.scrollDepthPct) > 0) {
+        row.scrollSum += Math.min(100, Number(ev.scrollDepthPct));
+        row.scrollCount += 1;
       }
       if (ev.deviceType === 'Mobile') row.mobileCount += 1;
       const c = ev.country || 'Unknown';
@@ -1186,6 +1266,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
         views: r.views,
         uniqueVisitors: r.sessions.size,
         avgTimeSec: r.durationCount ? Math.round(r.durationSum / r.durationCount / 1000) : 0,
+        avgScrollPct: r.scrollCount ? Math.round(r.scrollSum / r.scrollCount) : 0,
         mobilePct: r.views ? Math.round((r.mobileCount / r.views) * 100) : 0,
         topCountry: topKey(r.countries),
         topSource: topKey(r.sources),
@@ -1270,6 +1351,8 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
         totalViews,
         uniqueVisitors: uniqueSessions,
         avgTimeSec,
+        avgScrollPct,
+        returningPct,
         totalLeads,
         conversionRate,
         onlineNow,
@@ -1313,7 +1396,18 @@ app.post('/api/leads', async (req, res) => {
     isp: meta.isp,
     deviceType: meta.deviceType,
     browser: meta.browser,
+    os: meta.os,
     referrer: meta.referrer,
+    visitorId: String(body.visitorId || '').slice(0, 80),
+    visitCount: Math.max(1, Number(body.visitCount) || 1),
+    isReturning: Boolean(body.isReturning),
+    landingPage: String(body.landingPage || '').slice(0, 180),
+    pagesVisited: Math.max(1, Number(body.pagesVisited) || 1),
+    screenResolution: String(body.screenResolution || '').slice(0, 32),
+    timezone: String(body.timezone || '').slice(0, 64),
+    utmSource: String(body.utmSource || '').slice(0, 80),
+    utmCampaign: String(body.utmCampaign || '').slice(0, 80),
+    adPlatform: String(body.adPlatform || '').slice(0, 40),
     status: 'new',
     adminNotes: '',
   };

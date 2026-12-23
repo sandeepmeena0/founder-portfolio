@@ -1,6 +1,11 @@
 import { getStoredToken } from '../data/blogData';
 
 const SESSION_KEY = 'ag_visitor_session_id';
+const VISITOR_UID_KEY = 'ag_visitor_uid_v1';
+const VISIT_COUNT_KEY = 'ag_visit_count_v1';
+const SESSION_LANDING_KEY = 'ag_session_landing_v1';
+const SESSION_PREV_KEY = 'ag_session_prev_path_v1';
+const SESSION_PAGES_KEY = 'ag_session_pages_v1';
 const LOCAL_VISITORS_KEY = 'ag_local_visitors_v1';
 const LOCAL_LEADS_KEY = 'ag_local_leads_v1';
 
@@ -48,6 +53,56 @@ const getSessionId = () => {
   }
 };
 
+const getVisitorJourney = (currentPath = '/') => {
+  try {
+    let visitorId = localStorage.getItem(VISITOR_UID_KEY);
+    let visitCount = Number(localStorage.getItem(VISIT_COUNT_KEY) || 0);
+    const sessionAlreadyStarted = Boolean(sessionStorage.getItem(SESSION_KEY));
+    if (!visitorId) {
+      visitorId = `vis-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem(VISITOR_UID_KEY, visitorId);
+    }
+    if (!sessionAlreadyStarted) {
+      visitCount = Math.max(1, visitCount + 1);
+      localStorage.setItem(VISIT_COUNT_KEY, String(visitCount));
+    } else if (visitCount < 1) {
+      visitCount = 1;
+      localStorage.setItem(VISIT_COUNT_KEY, '1');
+    }
+    const sessionId = getSessionId();
+    let landingPage = sessionStorage.getItem(SESSION_LANDING_KEY);
+    if (!landingPage) {
+      landingPage = currentPath || '/';
+      sessionStorage.setItem(SESSION_LANDING_KEY, landingPage);
+    }
+    const previousPath = sessionStorage.getItem(SESSION_PREV_KEY) || '';
+    if (currentPath && !currentPath.startsWith('/admin')) {
+      sessionStorage.setItem(SESSION_PREV_KEY, currentPath);
+    }
+    const pagesCount = Math.max(1, Number(sessionStorage.getItem(SESSION_PAGES_KEY) || 0) + 1);
+    sessionStorage.setItem(SESSION_PAGES_KEY, String(pagesCount));
+    return {
+      sessionId,
+      visitorId,
+      visitCount,
+      isReturning: visitCount > 1,
+      landingPage,
+      previousPath: previousPath === currentPath ? '' : previousPath,
+      pagesVisited: pagesCount,
+    };
+  } catch {
+    return {
+      sessionId: getSessionId(),
+      visitorId: '',
+      visitCount: 1,
+      isReturning: false,
+      landingPage: currentPath || '/',
+      previousPath: '',
+      pagesVisited: 1,
+    };
+  }
+};
+
 const getClientMeta = () => {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
   const isTablet = /ipad|tablet|playbook|silk/i.test(ua);
@@ -59,6 +114,13 @@ const getClientMeta = () => {
   else if (/chrome|crios/i.test(ua)) browser = 'Chrome';
   else if (/safari/i.test(ua)) browser = 'Safari';
   else if (/firefox|fxios/i.test(ua)) browser = 'Firefox';
+
+  let os = 'Other';
+  if (/windows/i.test(ua)) os = 'Windows';
+  else if (/android/i.test(ua)) os = 'Android';
+  else if (/iphone|ipad|ipod/i.test(ua)) os = 'iOS';
+  else if (/mac os x|macintosh/i.test(ua)) os = 'macOS';
+  else if (/linux/i.test(ua)) os = 'Linux';
 
   let referrer = 'Direct';
   if (typeof document !== 'undefined' && document.referrer) {
@@ -75,14 +137,67 @@ const getClientMeta = () => {
   let utmSource = '';
   let utmMedium = '';
   let utmCampaign = '';
+  let utmTerm = '';
+  let utmContent = '';
+  let adPlatform = '';
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
     utmSource = params.get('utm_source') || '';
     utmMedium = params.get('utm_medium') || '';
     utmCampaign = params.get('utm_campaign') || '';
+    utmTerm = params.get('utm_term') || '';
+    utmContent = params.get('utm_content') || '';
+    if (params.get('gclid')) adPlatform = 'Google Ads';
+    else if (params.get('fbclid')) adPlatform = 'Meta Ads';
+    else if (params.get('li_fat_id')) adPlatform = 'LinkedIn Ads';
+    else if (params.get('twclid')) adPlatform = 'X / Twitter Ads';
   }
 
-  return { deviceType, browser, referrer, utmSource, utmMedium, utmCampaign };
+  const screenResolution =
+    typeof window !== 'undefined' && window.screen
+      ? `${window.screen.width}x${window.screen.height}`
+      : '';
+  const viewport =
+    typeof window !== 'undefined'
+      ? `${window.innerWidth}x${window.innerHeight}`
+      : '';
+  let timezone = '';
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch {
+    timezone = '';
+  }
+  const connectionType =
+    typeof navigator !== 'undefined' && navigator.connection?.effectiveType
+      ? String(navigator.connection.effectiveType)
+      : '';
+  const deviceMemory =
+    typeof navigator !== 'undefined' && navigator.deviceMemory
+      ? `${navigator.deviceMemory} GB`
+      : '';
+  const cpuCores =
+    typeof navigator !== 'undefined' && navigator.hardwareConcurrency
+      ? Number(navigator.hardwareConcurrency)
+      : null;
+
+  return {
+    deviceType,
+    browser,
+    os,
+    referrer,
+    utmSource,
+    utmMedium,
+    utmCampaign,
+    utmTerm,
+    utmContent,
+    adPlatform,
+    screenResolution,
+    viewport,
+    timezone,
+    connectionType,
+    deviceMemory,
+    cpuCores,
+  };
 };
 
 const readLocalList = (key) => {
@@ -105,18 +220,32 @@ const writeLocalList = (key, list) => {
 
 export const trackPageView = async ({ path, pageTitle = '', language = 'en', theme = 'dark' }) => {
   if (!path || path.startsWith('/admin')) return null;
-  const sessionId = getSessionId();
+  const journey = getVisitorJourney(path);
   const meta = getClientMeta();
   const body = {
     path,
     pageTitle,
     language,
     theme,
-    sessionId,
+    sessionId: journey.sessionId,
+    visitorId: journey.visitorId,
+    visitCount: journey.visitCount,
+    isReturning: journey.isReturning,
+    landingPage: journey.landingPage,
+    previousPath: journey.previousPath,
     referrer: meta.referrer,
     utmSource: meta.utmSource,
     utmMedium: meta.utmMedium,
     utmCampaign: meta.utmCampaign,
+    utmTerm: meta.utmTerm,
+    utmContent: meta.utmContent,
+    adPlatform: meta.adPlatform,
+    screenResolution: meta.screenResolution,
+    viewport: meta.viewport,
+    timezone: meta.timezone,
+    connectionType: meta.connectionType,
+    deviceMemory: meta.deviceMemory,
+    cpuCores: meta.cpuCores,
   };
 
   try {
@@ -144,7 +273,11 @@ export const trackPageView = async ({ path, pageTitle = '', language = 'en', the
     region: '',
     deviceType: meta.deviceType,
     browser: meta.browser,
+    os: meta.os,
     durationMs: 0,
+    scrollDepthPct: 0,
+    clickCount: 0,
+    lastClickedCta: '',
     createdAt: new Date().toISOString(),
   };
   const existing = readLocalList(LOCAL_VISITORS_KEY);
@@ -152,21 +285,38 @@ export const trackPageView = async ({ path, pageTitle = '', language = 'en', the
   return { serverId: null, localId };
 };
 
-export const trackPageDuration = (ids, durationMs) => {
-  if (!ids || durationMs < 500) return;
-  const capped = Math.min(3600000, Math.round(durationMs));
+export const trackPageDuration = (
+  ids,
+  durationMs,
+  { scrollDepthPct = 0, clickCount = 0, lastClickedCta = '' } = {}
+) => {
+  if (!ids) return;
+  const capped = durationMs >= 500 ? Math.min(3600000, Math.round(durationMs)) : 0;
+  const cleanScroll = Math.max(0, Math.min(100, Math.round(Number(scrollDepthPct) || 0)));
+  const cleanClicks = Math.max(0, Math.min(500, Math.round(Number(clickCount) || 0)));
+  const cleanCta = String(lastClickedCta || '').trim().slice(0, 80);
+  if (capped === 0 && cleanScroll === 0 && cleanClicks === 0 && !cleanCta) return;
 
   if (ids.localId) {
     const list = readLocalList(LOCAL_VISITORS_KEY);
     const idx = list.findIndex((x) => x._id === ids.localId);
     if (idx !== -1) {
-      list[idx].durationMs = capped;
+      if (capped > 0) list[idx].durationMs = capped;
+      if (cleanScroll > 0) list[idx].scrollDepthPct = cleanScroll;
+      if (cleanClicks > 0) list[idx].clickCount = cleanClicks;
+      if (cleanCta) list[idx].lastClickedCta = cleanCta;
       writeLocalList(LOCAL_VISITORS_KEY, list);
     }
   }
 
   if (ids.serverId) {
-    const payload = JSON.stringify({ eventId: ids.serverId, durationMs: capped });
+    const payload = JSON.stringify({
+      eventId: ids.serverId,
+      durationMs: capped,
+      scrollDepthPct: cleanScroll,
+      clickCount: cleanClicks,
+      lastClickedCta: cleanCta,
+    });
     if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
       const blob = new Blob([payload], { type: 'application/json' });
       navigator.sendBeacon('/api/track', blob);
@@ -192,6 +342,24 @@ export const submitLeadSubmission = async ({
   payload = {},
 }) => {
   const meta = getClientMeta();
+  let journey = {
+    visitorId: '',
+    visitCount: 1,
+    isReturning: false,
+    landingPage: sourcePage || '/',
+    pagesVisited: 1,
+  };
+  try {
+    journey = {
+      visitorId: localStorage.getItem(VISITOR_UID_KEY) || '',
+      visitCount: Math.max(1, Number(localStorage.getItem(VISIT_COUNT_KEY) || 1)),
+      isReturning: Number(localStorage.getItem(VISIT_COUNT_KEY) || 1) > 1,
+      landingPage: sessionStorage.getItem(SESSION_LANDING_KEY) || sourcePage || '/',
+      pagesVisited: Math.max(1, Number(sessionStorage.getItem(SESSION_PAGES_KEY) || 1)),
+    };
+  } catch {
+    // ignore storage read error
+  }
   const body = {
     formType,
     sourcePage,
@@ -202,6 +370,16 @@ export const submitLeadSubmission = async ({
     targetUrl,
     payload,
     referrer: meta.referrer,
+    visitorId: journey.visitorId,
+    visitCount: journey.visitCount,
+    isReturning: journey.isReturning,
+    landingPage: journey.landingPage,
+    pagesVisited: journey.pagesVisited,
+    screenResolution: meta.screenResolution,
+    timezone: meta.timezone,
+    utmSource: meta.utmSource,
+    utmCampaign: meta.utmCampaign,
+    adPlatform: meta.adPlatform,
   };
 
   try {
