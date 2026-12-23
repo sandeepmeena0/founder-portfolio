@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { fetchAdminAnalytics } from '../utils/tracker';
+import { WORLD_COUNTRIES } from '../data/worldMapCountries';
 
 const formatDuration = (sec) => {
   if (!sec || sec <= 0) return '—';
@@ -521,45 +522,148 @@ const ArrivalDonutChart = ({ visitors = [] }) => {
   );
 };
 
-const WorldVisitorMap = ({ points = [] }) => {
+const normalizeCountryName = (name = '') => {
+  const n = String(name || '').trim().toLowerCase();
+  if (n === 'usa' || n === 'us' || n === 'united states') return 'united states of america';
+  if (n === 'uk' || n === 'gb' || n === 'great britain') return 'united kingdom';
+  if (n === 'uae') return 'united arab emirates';
+  if (n === 'russia') return 'russian federation';
+  return n;
+};
+
+const MAP_VIEWPORTS = [
+  { id: 'world', label: 'World', vb: [0, 0, 1000, 440] },
+  { id: 'asia', label: 'India / Asia', vb: [560, 80, 320, 200] },
+  { id: 'europe', label: 'Europe', vb: [420, 45, 210, 130] },
+  { id: 'americas', label: 'Americas', vb: [100, 35, 310, 330] },
+];
+
+const WorldVisitorMap = ({ points = [], countryBreakdown = [] }) => {
   const [hovered, setHovered] = useState(null);
+  const [hoveredCountry, setHoveredCountry] = useState(null);
+  const [vb, setVb] = useState([0, 0, 1000, 440]);
+  const [activeRegion, setActiveRegion] = useState('world');
+
   const project = (lat, lon) => ({
-    x: ((Number(lon) + 180) / 360) * 800,
-    y: ((90 - Number(lat)) / 180) * 400,
+    x: ((Number(lon) + 180) / 360) * 1000,
+    y: Math.max(8, Math.min(432, ((90 - Number(lat)) / 145) * 440)),
   });
 
-  const CONTINENT_PATHS = [
-    'M75,65 L145,45 L215,50 L255,75 L235,115 L205,135 L185,175 L165,195 L145,180 L125,145 L95,120 Z',
-    'M205,205 L255,215 L285,255 L265,315 L235,365 L215,355 L205,295 L195,245 Z',
-    'M365,65 L435,55 L465,85 L445,115 L405,125 L365,110 Z',
-    'M365,135 L435,130 L475,170 L465,245 L430,305 L395,295 L385,235 L355,195 Z',
-    'M455,55 L585,45 L685,65 L710,115 L665,165 L605,195 L545,185 L495,155 L460,120 Z',
-    'M615,245 L695,245 L715,285 L685,320 L625,310 Z',
-  ];
+  const countryStatsMap = React.useMemo(() => {
+    const map = new Map();
+    for (const c of countryBreakdown || []) {
+      const key = normalizeCountryName(c.country);
+      if (key && key !== 'unknown' && key !== 'localhost' && key !== 'local browser') {
+        map.set(key, c);
+      }
+    }
+    return map;
+  }, [countryBreakdown]);
+
+  const zoomBy = (factor) => {
+    setActiveRegion('custom');
+    setVb(([x, y, w, h]) => {
+      const nw = Math.max(180, Math.min(1000, w * factor));
+      const nh = nw * 0.44;
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const nx = Math.max(0, Math.min(1000 - nw, cx - nw / 2));
+      const ny = Math.max(0, Math.min(440 - nh, cy - nh / 2));
+      return [nx, ny, nw, nh];
+    });
+  };
+
+  const selectRegion = (reg) => {
+    setActiveRegion(reg.id);
+    setVb(reg.vb);
+  };
+
+  const showPinLabels = vb[2] <= 420 || points.length <= 6;
 
   return (
     <div className="space-y-3">
-      <div className="relative rounded-2xl bg-[#04070D] border border-white/10 overflow-hidden p-2 sm:p-4">
-        <svg viewBox="0 0 800 400" className="w-full h-56 sm:h-80 select-none">
-          {[80, 160, 240, 320].map((y) => (
-            <line key={`h-${y}`} x1="0" y1={y} x2="800" y2={y} stroke="rgba(148,163,184,0.08)" strokeDasharray="3 3" />
+      {/* Map Region & Zoom Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {MAP_VIEWPORTS.map((reg) => (
+            <button
+              key={reg.id}
+              type="button"
+              onClick={() => selectRegion(reg)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border cursor-pointer transition-colors ${
+                activeRegion === reg.id
+                  ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-300'
+                  : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+              }`}
+            >
+              {reg.label}
+            </button>
           ))}
-          {[160, 320, 480, 640].map((x) => (
-            <line key={`v-${x}`} x1={x} y1="0" x2={x} y2="400" stroke="rgba(148,163,184,0.08)" strokeDasharray="3 3" />
+        </div>
+
+        <div className="flex items-center gap-1.5 text-[11px] font-mono">
+          <button
+            type="button"
+            onClick={() => zoomBy(0.72)}
+            className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-slate-200 cursor-pointer"
+            title="Zoom in"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomBy(1.38)}
+            className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-slate-200 cursor-pointer"
+            title="Zoom out"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            onClick={() => selectRegion(MAP_VIEWPORTS[0])}
+            className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-slate-300 cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      {/* Real 176-Country Geographic Map Canvas */}
+      <div className="admin-map-canvas relative rounded-2xl border border-white/10 overflow-hidden p-2 sm:p-3">
+        <svg viewBox={vb.join(' ')} className="w-full h-60 sm:h-88 select-none transition-all duration-300">
+          {/* Latitude & Longitude Graticule */}
+          {[75, 150, 225, 300, 375].map((y) => (
+            <line key={`h-${y}`} x1="0" y1={y} x2="1000" y2={y} className="admin-map-grid" strokeDasharray="3 4" strokeWidth="0.6" />
           ))}
-          {CONTINENT_PATHS.map((d, idx) => (
-            <path
-              key={idx}
-              d={d}
-              fill="rgba(30, 41, 59, 0.72)"
-              stroke="rgba(56, 189, 248, 0.2)"
-              strokeWidth="1.2"
-              strokeLinejoin="round"
-            />
+          {[166, 333, 500, 666, 833].map((x) => (
+            <line key={`v-${x}`} x1={x} y1="0" x2={x} y2="440" className="admin-map-grid" strokeDasharray="3 4" strokeWidth="0.6" />
           ))}
+
+          {/* 176 Real Country Borders with Choropleth Activity */}
+          {WORLD_COUNTRIES.map((c) => {
+            const match = countryStatsMap.get(normalizeCountryName(c.name));
+            return (
+              <path
+                key={c.id + c.name}
+                d={c.d}
+                className={`${match ? 'admin-map-land-active' : 'admin-map-land'} cursor-pointer`}
+                onMouseEnter={() =>
+                  setHoveredCountry({
+                    name: c.name,
+                    views: match?.views || 0,
+                    uniqueVisitors: match?.uniqueVisitors || 0,
+                  })
+                }
+                onMouseLeave={() => setHoveredCountry(null)}
+              />
+            );
+          })}
+
+          {/* Exact City / IP Visitor Pins */}
           {points.map((pt) => {
             const { x, y } = project(pt.lat, pt.lon);
-            const r = Math.min(11, 4.5 + Math.sqrt(pt.views || 1) * 1.4);
+            const scale = vb[2] / 1000;
+            const r = Math.min(11, 4.2 + Math.sqrt(pt.views || 1) * 1.3) * Math.max(0.45, scale);
             const isActive = hovered?.key === pt.key;
             return (
               <g
@@ -570,14 +674,32 @@ const WorldVisitorMap = ({ points = [] }) => {
                 onClick={() => setHovered(isActive ? null : pt)}
                 className="cursor-pointer"
               >
-                <circle r={r * 1.9} fill="rgba(34, 211, 238, 0.2)" className="animate-ping" />
-                <circle r={r} fill={isActive ? '#34d399' : '#22d3ee'} stroke="#04070D" strokeWidth="1.5" />
+                <circle r={r * 2.1} fill="rgba(34, 211, 238, 0.25)" className="animate-ping" />
+                <circle
+                  r={r}
+                  fill={isActive ? '#10b981' : '#06b6d4'}
+                  stroke="#ffffff"
+                  strokeWidth={1.3 * Math.max(0.45, scale)}
+                />
+                {showPinLabels && pt.city && (
+                  <text
+                    y={-r - 3 * Math.max(0.5, scale)}
+                    textAnchor="middle"
+                    fontSize={9.5 * Math.max(0.5, scale)}
+                    fontFamily="monospace"
+                    fill="#38bdf8"
+                    fontWeight="600"
+                  >
+                    {pt.city}
+                  </text>
+                )}
                 <title>{[pt.city, pt.region, pt.country].filter(Boolean).join(', ')} • {pt.views} views</title>
               </g>
             );
           })}
         </svg>
 
+        {/* City Pin Tooltip */}
         {hovered && (
           <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-xs rounded-xl bg-[#070B14]/95 border border-cyan-400/40 px-3.5 py-2.5 text-xs shadow-xl backdrop-blur-md">
             <div className="font-semibold text-white">
@@ -593,13 +715,34 @@ const WorldVisitorMap = ({ points = [] }) => {
             )}
           </div>
         )}
+
+        {/* Country Hover Pill */}
+        {!hovered && hoveredCountry && (
+          <div className="absolute bottom-3 left-3 rounded-xl bg-[#070B14]/90 border border-white/15 px-3 py-1.5 text-xs backdrop-blur-md">
+            <span className="font-semibold text-white">{hoveredCountry.name}</span>
+            <span className="font-mono text-[11px] text-cyan-300 ml-2">
+              {hoveredCountry.views > 0
+                ? `${hoveredCountry.views} views • ${hoveredCountry.uniqueVisitors} unique`
+                : '0 visits in range'}
+            </span>
+          </div>
+        )}
       </div>
 
-      {points.length === 0 && (
-        <p className="text-[11px] font-mono text-slate-400 text-center">
-          Public visitor IPs automatically plot exact city/country pins on this world map once live traffic arrives.
-        </p>
-      )}
+      {/* Active Countries Quick Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block" /> Exact City Pin ({points.length})
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-sm bg-cyan-500/45 border border-cyan-400/60 inline-block" /> Active Country ({countryStatsMap.size})
+          </span>
+        </div>
+        {points.length === 0 && (
+          <span>Live public visitor IPs plot exact city pins automatically (hover any country for stats)</span>
+        )}
+      </div>
     </div>
   );
 };
@@ -1317,7 +1460,7 @@ export const AdminLocationsView = () => {
           </div>
           <span className="text-xs font-mono text-cyan-400">{mapPoints.length} mapped locations</span>
         </div>
-        <WorldVisitorMap points={mapPoints} />
+        <WorldVisitorMap points={mapPoints} countryBreakdown={data?.countryBreakdown || []} />
       </div>
 
       <div className="glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-4">
