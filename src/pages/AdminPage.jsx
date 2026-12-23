@@ -19,7 +19,9 @@ import {
   Inbox,
   KeyRound,
   LayoutDashboard,
+  LayoutGrid,
   Link2,
+  List,
   Lock,
   LogOut,
   Mail,
@@ -371,6 +373,7 @@ export const AdminPage = () => {
 
   // Dashboard state
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'leads' | 'cms' | 'history' | 'media' | 'visitors' | 'traffic' | 'locations' | 'activity' | 'team' | 'editor' | 'preview'
+  const [historyViewMode, setHistoryViewMode] = useState('cards'); // 'cards' | 'list'
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLight, setIsLight] = useState(() =>
     typeof document !== 'undefined'
@@ -3142,35 +3145,70 @@ export const AdminPage = () => {
           </div>
         )}
 
-        {/* TAB 2: BLOG HISTORY */}
+        {/* TAB 2: BLOG HISTORY (VISUAL CARDS + LIST MANAGER) */}
         {activeTab === 'history' && (
           <div className="space-y-5">
-            <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-white/10 flex flex-col lg:flex-row lg:items-center gap-3">
+            <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-white/10 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
               <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Search blogs by title, slug, or category..."
+                  placeholder="Search blogs by title, slug, category, or tags..."
                   className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
                 />
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {['all', 'published', 'scheduled', 'draft'].map((st) => (
+                {[
+                  { id: 'all', label: `All (${blogs.length})` },
+                  { id: 'published', label: `Published (${stats.published || 0})` },
+                  { id: 'scheduled', label: `Scheduled (${stats.scheduled || 0})` },
+                  { id: 'draft', label: `Draft (${stats.drafts || 0})` },
+                ].map((st) => (
                   <button
-                    key={st}
+                    key={st.id}
                     type="button"
-                    onClick={() => setStatusFilter(st)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium capitalize cursor-pointer ${
-                      statusFilter === st
+                    onClick={() => setStatusFilter(st.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors ${
+                      statusFilter === st.id
                         ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
                         : 'bg-white/[0.03] text-slate-400 border border-white/10 hover:text-white'
                     }`}
                   >
-                    {st}
+                    {st.label}
                   </button>
                 ))}
+
+                <div className="inline-flex rounded-full bg-white/[0.04] border border-white/10 p-0.5 ml-auto sm:ml-0">
+                  <button
+                    type="button"
+                    onClick={() => setHistoryViewMode('cards')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs cursor-pointer ${
+                      historyViewMode === 'cards'
+                        ? 'bg-cyan-500/25 text-cyan-300'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                    title="Cards Grid View"
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    Cards
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHistoryViewMode('list')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs cursor-pointer ${
+                      historyViewMode === 'list'
+                        ? 'bg-cyan-500/25 text-cyan-300'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                    title="List View"
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    List
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -3191,14 +3229,182 @@ export const AdminPage = () => {
             ) : filteredHistory.length === 0 ? (
               <div className="glass-card rounded-3xl p-12 text-center space-y-3 border border-white/10">
                 <History className="w-10 h-10 text-slate-500 mx-auto" />
-                <p className="text-white font-semibold">No blogs in history yet</p>
+                <p className="text-white font-semibold">No blogs match this filter</p>
                 <button
                   type="button"
                   onClick={() => setActiveTab('editor')}
                   className="px-5 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
                 >
-                  + Upload First Blog
+                  + Write First Blog
                 </button>
+              </div>
+            ) : historyViewMode === 'cards' ? (
+              <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
+                {filteredHistory.map((blog) => {
+                  const secCount = Array.isArray(blog.sections) ? blog.sections.length : 0;
+                  const faqCount = Array.isArray(blog.faqs) ? blog.faqs.length : 0;
+                  const tagCount = Array.isArray(blog.tags) ? blog.tags.length : 0;
+                  const hasSeo = Boolean(blog.seoTitle || blog.seoDescription || tagCount > 0);
+                  return (
+                    <div
+                      key={blog._id || blog.slug}
+                      className="glass-card rounded-3xl overflow-hidden border border-white/10 hover:border-cyan-400/35 transition-colors flex flex-col"
+                    >
+                      {/* Visual Cover Preview */}
+                      <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-white/10 bg-[#070B14]">
+                        <BlogCover
+                          src={blog.coverImage}
+                          alt={blog.title}
+                          category={blog.category}
+                          fitMode="smart"
+                        />
+                        <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full border backdrop-blur-md ${
+                              blog.status === 'published'
+                                ? 'bg-emerald-500/25 border-emerald-400/40 text-emerald-200'
+                                : blog.status === 'scheduled'
+                                ? 'bg-purple-500/25 border-purple-400/40 text-purple-200'
+                                : 'bg-amber-500/25 border-amber-400/40 text-amber-200'
+                            }`}
+                          >
+                            {blog.status === 'published'
+                              ? 'Published'
+                              : blog.status === 'scheduled'
+                              ? 'Scheduled'
+                              : 'Draft'}
+                          </span>
+                          {blog.featured && (
+                            <span className="px-2 py-0.5 rounded-full bg-blue-500/30 border border-blue-400/50 text-blue-100 backdrop-blur-md">
+                              Featured
+                            </span>
+                          )}
+                        </div>
+                        <div className="absolute top-3 right-3 z-20 px-2.5 py-0.5 rounded-full bg-black/65 border border-white/15 text-[10px] font-mono text-cyan-200 backdrop-blur-md inline-flex items-center gap-1">
+                          <Eye className="w-3 h-3 text-cyan-400" />
+                          {blog.views || 0}
+                        </div>
+                      </div>
+
+                      {/* Card Body */}
+                      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                        <div className="space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                            <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 truncate max-w-[60%]">
+                              {blog.category || 'AI & Automation'}
+                            </span>
+                            <span className="text-slate-400">{blog.readTime || '5 min read'}</span>
+                          </div>
+
+                          <h3 className="font-display text-lg font-bold text-white leading-snug line-clamp-2">
+                            {blog.title}
+                          </h3>
+
+                          {blog.excerpt && (
+                            <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">
+                              {blog.excerpt}
+                            </p>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] font-mono">
+                            <span className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/10 text-slate-300">
+                              {secCount} Sections
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/10 text-slate-300">
+                              {faqCount} FAQs
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-md border ${
+                                hasSeo
+                                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+                                  : 'bg-amber-500/10 border-amber-500/25 text-amber-300'
+                              }`}
+                            >
+                              {hasSeo ? 'SEO Ready' : 'Add SEO'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3 pt-3 border-t border-white/10">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+                            <span className="truncate text-cyan-300/90">
+                              By {blog.uploadedBy || 'Avinash Gour'}
+                            </span>
+                            <span className="shrink-0">{blog.publishedAt}</span>
+                          </div>
+                          <div className="text-[10px] font-mono text-slate-500 truncate">
+                            /blog/{blog.slug}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => startEdit(blog)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" /> Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingId(blog._id);
+                                setSlugTouched(true);
+                                setForm(blogToForm(blog));
+                                setActiveTab('preview');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-cyan-400" /> Preview
+                            </button>
+                            <Link
+                              to={`/blog/${blog.slug}`}
+                              target="_blank"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-cyan-300"
+                              title="Open Live URL"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" /> Live
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStatus(blog)}
+                              className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-300 cursor-pointer"
+                            >
+                              {blog.status === 'published' ? 'Draft' : 'Publish'}
+                            </button>
+                            {confirmDeleteId === blog._id ? (
+                              <div className="flex items-center gap-1 ml-auto">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(blog._id)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="px-2 py-1.5 rounded-lg bg-white/10 text-xs text-slate-300 cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(blog._id)}
+                                className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-rose-300 cursor-pointer ml-auto"
+                                title="Delete blog"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <div className="space-y-3">
@@ -3207,11 +3413,12 @@ export const AdminPage = () => {
                     key={blog._id || blog.slug}
                     className="glass-card rounded-2xl p-4 sm:p-5 border border-white/10 flex flex-col lg:flex-row lg:items-center gap-4"
                   >
-                    <div className="w-full lg:w-32 aspect-[16/10] rounded-xl overflow-hidden shrink-0 border border-white/10">
+                    <div className="w-full lg:w-36 aspect-[16/10] rounded-xl overflow-hidden shrink-0 border border-white/10">
                       <BlogCover
                         src={blog.coverImage}
                         alt={blog.title}
                         category={blog.category}
+                        fitMode="smart"
                       />
                     </div>
 
@@ -3242,19 +3449,17 @@ export const AdminPage = () => {
                       <h3 className="font-display text-base sm:text-lg font-bold text-white line-clamp-2 sm:truncate">
                         {blog.title}
                       </h3>
+                      {blog.excerpt && (
+                        <p className="text-xs text-slate-400 line-clamp-1">{blog.excerpt}</p>
+                      )}
                       <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1 text-[11px] font-mono text-slate-400">
                         <span className="text-cyan-300">
-                          Uploaded by: {blog.uploadedBy || 'Avinash Gour'}
+                          By {blog.uploadedBy || 'Avinash Gour'}
                           {blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? ' (Editor)' : ' (Admin)'}
                         </span>
                         <span className="break-all">/blog/{blog.slug}</span>
                         <span>Published: {blog.publishedAt}</span>
                         <span>Views: {blog.views || 0}</span>
-                        {blog.updatedAt && (
-                          <span>
-                            Saved: {new Date(blog.updatedAt).toLocaleDateString('en-IN')}
-                          </span>
-                        )}
                       </div>
                     </div>
 
