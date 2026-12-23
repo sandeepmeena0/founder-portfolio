@@ -9,6 +9,7 @@ import {
   Mail,
   MessageCircle,
   RefreshCw,
+  RotateCcw,
   Save,
   Send,
   ShieldAlert,
@@ -93,7 +94,9 @@ export const AdminMediaTab = ({ blogs = [] }) => {
 };
 
 export const AdminActivityTab = ({ blogs = [], showNotice }) => {
-  const { siteContent, saveSiteContentSection } = useSiteContent();
+  const { siteContent, saveSiteContentSection, resetAllSiteContent } = useSiteContent();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [webhookUrl, setWebhookUrl] = useState(siteContent.settings?.webhookUrl || '');
   const [alertEmail, setAlertEmail] = useState(siteContent.settings?.alertEmail || '');
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(
@@ -233,6 +236,15 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
     a.click();
     URL.revokeObjectURL(url);
     showNotice('success', 'Full JSON backup downloaded!');
+  };
+
+  const handleConfirmReset = async () => {
+    setResetting(true);
+    await resetAllSiteContent();
+    setResetting(false);
+    setConfirmReset(false);
+    loadAudit();
+    showNotice('success', 'Website CMS pages, SEO & settings restored to factory defaults.');
   };
 
   return (
@@ -399,6 +411,75 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
           </div>
         </div>
       </form>
+
+      {/* Reset Website CMS & Settings (Danger Zone) */}
+      <div className="glass-card rounded-3xl p-5 sm:p-6 border border-rose-500/25 bg-rose-500/[0.03] space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-2 max-w-3xl">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-rose-300">
+              <RotateCcw className="w-4 h-4" />
+              Reset Website Content &amp; Settings
+            </div>
+            <h2 className="font-display text-lg font-bold text-white">
+              Restore Site Edits to Factory Defaults
+            </h2>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Use this only if you want to undo custom website edits and return to original portfolio defaults. Take a Full JSON Backup above first.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-2.5 pt-1 text-[11px]">
+              <div className="rounded-xl bg-[#05070B]/60 border border-rose-500/20 px-3 py-2 text-rose-200/90 space-y-0.5">
+                <div className="font-mono uppercase text-[10px] text-rose-300 font-semibold">
+                  Will Reset:
+                </div>
+                <p>• Home, About, Ventures, Portfolio &amp; AI Lab edits</p>
+                <p>• Custom Pages (/p/...), Page Visibility &amp; SEO tags</p>
+                <p>• Chatbot FAQs, Webhook, Auto-Reply &amp; WhatsApp settings</p>
+              </div>
+              <div className="rounded-xl bg-[#05070B]/60 border border-emerald-500/20 px-3 py-2 text-emerald-200/90 space-y-0.5">
+                <div className="font-mono uppercase text-[10px] text-emerald-300 font-semibold">
+                  Stays Safe (Not Deleted):
+                </div>
+                <p>• All Published, Scheduled &amp; Draft Blogs</p>
+                <p>• All Form Leads &amp; Visitor Analytics history</p>
+                <p>• Admin &amp; Team User login accounts</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            {!confirmReset ? (
+              <button
+                type="button"
+                onClick={() => setConfirmReset(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 hover:bg-rose-500/25 text-xs font-semibold text-rose-200 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Site Settings
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={resetting}
+                  onClick={handleConfirmReset}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {resetting ? 'Resetting...' : 'Yes, Reset All CMS'}
+                </button>
+                <button
+                  type="button"
+                  disabled={resetting}
+                  onClick={() => setConfirmReset(false)}
+                  className="px-3.5 py-2.5 rounded-xl bg-white/[0.06] border border-white/15 text-xs text-slate-200 hover:text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
 
       <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
         <div className="flex items-center justify-between">

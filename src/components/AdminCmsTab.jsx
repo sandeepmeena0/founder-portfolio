@@ -11,7 +11,6 @@ import {
   Layers,
   Mail,
   Plus,
-  RotateCcw,
   Save,
   Search,
   Trash2,
@@ -121,7 +120,7 @@ const SITE_PAGES_LIST = [
 ];
 
 export const AdminCmsTab = ({ showNotice }) => {
-  const { siteContent, saveSiteContentSection, resetAllSiteContent } = useSiteContent();
+  const { siteContent, saveSiteContentSection } = useSiteContent();
   const [subTab, setSubTab] = useState('grid');
   const [saving, setSaving] = useState(false);
 
@@ -187,13 +186,6 @@ export const AdminCmsTab = ({ showNotice }) => {
     else showNotice('error', res.error || `Failed to save ${label}.`);
   };
 
-  const handleResetAll = async () => {
-    setSaving(true);
-    await resetAllSiteContent();
-    setSaving(false);
-    showNotice('success', 'All website sections restored to default.');
-  };
-
   const toggleHiddenPage = (pagePath) => {
     const current = settings.hiddenPages || [];
     const next = current.includes(pagePath)
@@ -234,15 +226,6 @@ export const AdminCmsTab = ({ showNotice }) => {
           >
             <Plus className="w-3.5 h-3.5" />
             Create New Page
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleResetAll}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 hover:border-amber-400/40 text-xs text-slate-300 hover:text-amber-200 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Reset All
           </button>
         </div>
       </div>
