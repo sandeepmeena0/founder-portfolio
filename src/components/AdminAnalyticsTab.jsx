@@ -152,7 +152,19 @@ const RangeToolbar = ({ range, setRange, loading, onRefresh, onExport, kpis, onJ
   </div>
 );
 
-const TrafficTrendChart = ({ data = [] }) => {
+const formatShortDate = (isoDate) => {
+  if (!isoDate) return '';
+  const d = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+
+const TrafficTrendChart = ({ data = [], onInspectDay }) => {
+  const [chartType, setChartType] = useState('area'); // 'area' | 'bars'
+  const [metricMode, setMetricMode] = useState('traffic'); // 'traffic' | 'leads'
+  const [hoverIdx, setHoverIdx] = useState(null);
+  const [selectedIdx, setSelectedIdx] = useState(null);
+
   if (!data.length) {
     return (
       <div className="h-44 flex items-center justify-center text-xs text-slate-400 font-mono">
@@ -161,40 +173,120 @@ const TrafficTrendChart = ({ data = [] }) => {
     );
   }
 
-  const maxViews = Math.max(1, ...data.map((d) => d.views));
+  const primaryKey = metricMode === 'leads' ? 'leads' : 'views';
+  const maxVal = Math.max(1, ...data.map((d) => Number(d[primaryKey]) || 0));
+  const totalViewsSum = data.reduce((acc, d) => acc + (Number(d.views) || 0), 0);
+  const peakEntry = data.reduce(
+    (best, d, i) => ((Number(d[primaryKey]) || 0) >= (Number(best.val) || 0) ? { idx: i, val: Number(d[primaryKey]) || 0, date: d.date } : best),
+    { idx: 0, val: 0, date: data[0]?.date }
+  );
+
+  const activeIdx =
+    hoverIdx !== null && data[hoverIdx]
+      ? hoverIdx
+      : selectedIdx !== null && data[selectedIdx]
+      ? selectedIdx
+      : peakEntry.val > 0
+      ? peakEntry.idx
+      : data.length - 1;
+  const activeDay = data[activeIdx] || data[data.length - 1];
+  const dayShare = totalViewsSum > 0 ? Math.round(((activeDay?.views || 0) / totalViewsSum) * 100) : 0;
+
   const width = 720;
-  const height = 210;
-  const padX = 28;
+  const height = 228;
+  const padX = 32;
   const padY = 20;
+  const bottomPad = 28;
   const innerW = width - padX * 2;
-  const innerH = height - padY * 2;
+  const innerH = height - padY - bottomPad;
 
   const getPoint = (idx, val) => {
     const x = data.length === 1 ? padX + innerW / 2 : padX + (idx / (data.length - 1)) * innerW;
-    const y = padY + innerH - (val / maxViews) * innerH;
+    const y = padY + innerH - (val / maxVal) * innerH;
     return { x, y };
   };
 
-  const viewPoints = data.map((d, i) => getPoint(i, d.views));
-  const uniquePoints = data.map((d, i) => getPoint(i, d.uniqueVisitors));
+  const primaryPoints = data.map((d, i) => getPoint(i, Number(d[primaryKey]) || 0));
+  const uniquePoints = data.map((d, i) => getPoint(i, Number(d.uniqueVisitors) || 0));
   const toPath = (pts) =>
     pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-  const areaPath = `${toPath(viewPoints)} L ${viewPoints[viewPoints.length - 1].x.toFixed(1)} ${(padY + innerH).toFixed(1)} L ${viewPoints[0].x.toFixed(1)} ${(padY + innerH).toFixed(1)} Z`;
+  const areaPath = `${toPath(primaryPoints)} L ${primaryPoints[primaryPoints.length - 1].x.toFixed(1)} ${(padY + innerH).toFixed(1)} L ${primaryPoints[0].x.toFixed(1)} ${(padY + innerH).toFixed(1)} Z`;
+
+  const primaryStroke = metricMode === 'leads' ? '#f59e0b' : '#22d3ee';
+  const hitWidth = Math.max(18, innerW / Math.max(1, data.length));
+  const labelStep = data.length <= 8 ? 1 : data.length <= 16 ? 2 : Math.ceil(data.length / 7);
 
   return (
     <div className="space-y-3">
-      <div className="w-full">
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-44 sm:h-52">
+      {/* Interactive Mode Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMetricMode('traffic')}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer border transition-colors ${
+              metricMode === 'traffic'
+                ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-300'
+                : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+            }`}
+          >
+            Views &amp; Visitors
+          </button>
+          <button
+            type="button"
+            onClick={() => setMetricMode('leads')}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer border transition-colors ${
+              metricMode === 'leads'
+                ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white'
+            }`}
+          >
+            Form Leads
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {peakEntry.val > 0 && (
+            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-mono text-emerald-300">
+              Peak: {formatShortDate(peakEntry.date)} ({peakEntry.val})
+            </span>
+          )}
+          <div className="inline-flex rounded-lg bg-white/[0.04] border border-white/10 p-0.5 text-[10px] font-mono">
+            <button
+              type="button"
+              onClick={() => setChartType('area')}
+              className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                chartType === 'area' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Line
+            </button>
+            <button
+              type="button"
+              onClick={() => setChartType('bars')}
+              className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                chartType === 'bars' ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Bars
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* SVG Graph with Click + Hover Crosshair */}
+      <div className="w-full" onMouseLeave={() => setHoverIdx(null)}>
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-48 sm:h-56 select-none">
           <defs>
             <linearGradient id="agViewsGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
+              <stop offset="0%" stopColor={primaryStroke} stopOpacity="0.38" />
+              <stop offset="100%" stopColor={primaryStroke} stopOpacity="0" />
             </linearGradient>
           </defs>
 
           {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
             const y = padY + innerH * pct;
-            const labelVal = Math.round(maxViews * (1 - pct));
+            const labelVal = Math.round(maxVal * (1 - pct));
             return (
               <g key={pct}>
                 <line x1={padX} y1={y} x2={width - padX} y2={y} stroke="rgba(148,163,184,0.12)" strokeDasharray="4 4" />
@@ -205,29 +297,155 @@ const TrafficTrendChart = ({ data = [] }) => {
             );
           })}
 
-          <path d={areaPath} fill="url(#agViewsGrad)" />
-          <path d={toPath(viewPoints)} fill="none" stroke="#22d3ee" strokeWidth="2.5" strokeLinecap="round" />
-          <path d={toPath(uniquePoints)} fill="none" stroke="#3b82f6" strokeWidth="2" strokeDasharray="4 3" strokeLinecap="round" />
+          {/* Active vertical crosshair guide */}
+          {primaryPoints[activeIdx] && (
+            <line
+              x1={primaryPoints[activeIdx].x}
+              y1={padY}
+              x2={primaryPoints[activeIdx].x}
+              y2={padY + innerH}
+              stroke={primaryStroke}
+              strokeOpacity="0.4"
+              strokeDasharray="3 3"
+            />
+          )}
 
-          {viewPoints.map((p, i) => (
-            <circle key={data[i].date} cx={p.x} cy={p.y} r="3" fill="#22d3ee">
-              <title>{`${data[i].date}: ${data[i].views} views, ${data[i].uniqueVisitors} unique`}</title>
-            </circle>
+          {chartType === 'area' ? (
+            <>
+              <path d={areaPath} fill="url(#agViewsGrad)" />
+              <path d={toPath(primaryPoints)} fill="none" stroke={primaryStroke} strokeWidth="2.5" strokeLinecap="round" />
+              {metricMode === 'traffic' && (
+                <path d={toPath(uniquePoints)} fill="none" stroke="#3b82f6" strokeWidth="2" strokeDasharray="4 3" strokeLinecap="round" />
+              )}
+              {primaryPoints.map((p, i) => {
+                const isActive = i === activeIdx;
+                return (
+                  <g key={data[i].date}>
+                    {isActive && <circle cx={p.x} cy={p.y} r="9" fill={primaryStroke} fillOpacity="0.2" />}
+                    <circle
+                      cx={p.x}
+                      cy={p.y}
+                      r={isActive ? '5' : '3'}
+                      fill={isActive ? '#ffffff' : primaryStroke}
+                      stroke={primaryStroke}
+                      strokeWidth={isActive ? '2.5' : '0'}
+                    />
+                  </g>
+                );
+              })}
+            </>
+          ) : (
+            primaryPoints.map((p, i) => {
+              const isActive = i === activeIdx;
+              const barW = Math.max(8, Math.min(28, hitWidth * 0.56));
+              const barH = Math.max(2, padY + innerH - p.y);
+              return (
+                <rect
+                  key={data[i].date}
+                  x={p.x - barW / 2}
+                  y={p.y}
+                  width={barW}
+                  height={barH}
+                  rx="4"
+                  fill={primaryStroke}
+                  fillOpacity={isActive ? '0.95' : '0.45'}
+                  stroke={isActive ? '#ffffff' : 'none'}
+                  strokeWidth={isActive ? '1.2' : '0'}
+                />
+              );
+            })
+          )}
+
+          {/* X-axis dates */}
+          {primaryPoints.map((p, i) => {
+            if (i % labelStep !== 0 && i !== data.length - 1) return null;
+            return (
+              <text
+                key={`lbl-${data[i].date}`}
+                x={p.x}
+                y={height - 6}
+                textAnchor="middle"
+                fill={i === activeIdx ? '#22d3ee' : '#64748b'}
+                fontSize="10"
+                fontFamily="monospace"
+              >
+                {formatShortDate(data[i].date)}
+              </text>
+            );
+          })}
+
+          {/* Interactive hit targets for click & hover */}
+          {primaryPoints.map((p, i) => (
+            <rect
+              key={`hit-${data[i].date}`}
+              x={p.x - hitWidth / 2}
+              y={padY}
+              width={hitWidth}
+              height={innerH}
+              fill="transparent"
+              className="cursor-pointer"
+              onMouseEnter={() => setHoverIdx(i)}
+              onClick={() => setSelectedIdx((prev) => (prev === i ? null : i))}
+            />
           ))}
         </svg>
       </div>
+
+      {/* Interactive Selected-Day Breakdown Strip (Click/Tap Any Point on Graph) */}
+      <div className="rounded-2xl bg-[#05070B]/70 border border-white/10 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="font-mono font-semibold text-white">
+            {selectedIdx !== null ? 'Pinned: ' : hoverIdx !== null ? 'Preview: ' : 'Highlight: '}
+            <span className="text-cyan-300">{formatShortDate(activeDay?.date)}</span>
+          </span>
+          <span className="font-mono text-slate-300">
+            <strong className="text-cyan-300">{activeDay?.views || 0}</strong> views
+          </span>
+          <span className="font-mono text-slate-300">
+            <strong className="text-blue-400">{activeDay?.uniqueVisitors || 0}</strong> unique
+          </span>
+          <span className="font-mono text-slate-300">
+            <strong className="text-amber-300">{activeDay?.leads || 0}</strong> leads
+          </span>
+          <span className="font-mono text-[11px] text-slate-400">
+            ({dayShare}% of period)
+          </span>
+        </div>
+        <div className="flex items-center gap-3 text-[11px] font-mono">
+          {selectedIdx !== null && (
+            <button
+              type="button"
+              onClick={() => setSelectedIdx(null)}
+              className="text-slate-400 hover:text-white cursor-pointer"
+            >
+              Unpin
+            </button>
+          )}
+          {onInspectDay && (
+            <button
+              type="button"
+              onClick={() => onInspectDay(activeDay)}
+              className="text-cyan-300 hover:underline cursor-pointer"
+            >
+              Inspect Visitors →
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-cyan-400 inline-block" /> Page Views
+            <span className="w-3 h-0.5 inline-block" style={{ backgroundColor: primaryStroke }} />{' '}
+            {metricMode === 'leads' ? 'Form Leads' : 'Page Views'}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-blue-500 inline-block" /> Unique Visitors
-          </span>
+          {metricMode === 'traffic' && chartType === 'area' && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-0.5 bg-blue-500 inline-block" /> Unique Visitors
+            </span>
+          )}
         </div>
-        <span>
-          {data[0]?.date} → {data[data.length - 1]?.date}
-        </span>
+        <span>Click any point on chart to pin day stats</span>
       </div>
     </div>
   );
@@ -386,14 +604,29 @@ const WorldVisitorMap = ({ points = [] }) => {
   );
 };
 
-// 1. EXECUTIVE DASHBOARD HOME (Calm, Clean, High-Level Only)
+// 1. EXECUTIVE DASHBOARD HOME (Interactive & High-Signal)
 export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate }) => {
-  const { loading, data, refresh } = useAnalyticsData('7d');
+  const [dashRange, setDashRange] = useState('7d');
+  const { loading, data, refresh } = useAnalyticsData(dashRange);
   const kpis = data?.kpis || {};
+  const topPages = (data?.pageBreakdown || []).slice(0, 4);
+  const maxPageViews = Math.max(1, ...topPages.map((p) => p.views || 0));
+  const devices = data?.deviceBreakdown || [];
+  const totalDevices = Math.max(1, devices.reduce((a, b) => a + (b.count || 0), 0));
+  const topSources = (data?.sourceBreakdown || []).slice(0, 4);
+  const latestVisits = (data?.recentVisitors || []).slice(0, 4);
+  const rangeTitle =
+    dashRange === '24h'
+      ? 'Last 24 Hours'
+      : dashRange === '7d'
+      ? 'Last 7 Days'
+      : dashRange === '30d'
+      ? 'Last 30 Days'
+      : 'All Time';
 
   return (
     <div className="space-y-6">
-      {/* Live Activity Strip */}
+      {/* Live Activity Strip + Quick Range Bar */}
       <div className="glass-card rounded-2xl px-4 py-3 border border-emerald-500/25 bg-emerald-500/[0.04] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
           <span className="inline-flex items-center gap-2 font-semibold text-emerald-300">
@@ -402,16 +635,43 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
           </span>
           <span className="text-slate-300 font-mono">
             <strong className="text-white">{kpis.visitorsLast30Min || 0}</strong> visitors •{' '}
-            <strong className="text-cyan-300">{kpis.viewsLast30Min || 0}</strong> views in last 30 mins
+            <strong className="text-cyan-300">{kpis.viewsLast30Min || 0}</strong> views in last 30m
+          </span>
+          <span className="hidden md:inline text-slate-400 font-mono">
+            Avg. Time: <strong className="text-slate-200">{formatDuration(kpis.avgTimeSec)}</strong> • Conv:{' '}
+            <strong className="text-emerald-300">{kpis.conversionRate || 0}%</strong>
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('visitors')}
-          className="text-xs font-mono text-cyan-300 hover:text-white underline cursor-pointer"
-        >
-          View live activity →
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-full bg-white/[0.05] border border-white/10 p-0.5 text-[11px] font-mono">
+            {[
+              { id: '24h', label: '24h' },
+              { id: '7d', label: '7d' },
+              { id: '30d', label: '30d' },
+              { id: 'all', label: 'All' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDashRange(opt.id)}
+                className={`px-2.5 py-0.5 rounded-full cursor-pointer transition-colors ${
+                  dashRange === opt.id
+                    ? 'bg-cyan-500/25 text-cyan-300'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('visitors')}
+            className="text-xs font-mono text-cyan-300 hover:text-white underline cursor-pointer"
+          >
+            Live visitors →
+          </button>
+        </div>
       </div>
 
       {/* Actionable Unread Leads Banner */}
@@ -434,8 +694,8 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
       {/* Clean 4 Key Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
-          { label: '7-Day Page Views', val: kpis.totalViews || 0, sub: `${kpis.uniqueVisitors || 0} unique visitors`, color: 'text-cyan-400', tab: 'traffic' },
-          { label: 'New Form Leads', val: newLeadsCount || 0, sub: `${kpis.totalLeads || 0} total recorded`, color: 'text-amber-400', tab: 'leads' },
+          { label: `${dashRange.toUpperCase()} Page Views`, val: kpis.totalViews || 0, sub: `${kpis.uniqueVisitors || 0} unique • Avg ${formatDuration(kpis.avgTimeSec)}`, color: 'text-cyan-400', tab: 'traffic' },
+          { label: 'New Form Leads', val: newLeadsCount || 0, sub: `${kpis.totalLeads || 0} in range • ${kpis.conversionRate || 0}% conv.`, color: 'text-amber-400', tab: 'leads' },
           { label: 'Published Blogs', val: blogStats.published || 0, sub: `${blogStats.scheduled || 0} scheduled • ${blogStats.drafts || 0} drafts`, color: 'text-emerald-400', tab: 'history' },
           { label: 'Top Country', val: kpis.topCountry || '—', sub: `Top page: ${kpis.topPage || '/'}`, color: 'text-white', tab: 'locations' },
         ].map((card) => (
@@ -456,24 +716,27 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
         ))}
       </div>
 
-      {/* Traffic Graph + Quick Shortcuts */}
+      {/* Interactive Traffic Graph + Quick Shortcuts */}
       <div className="grid lg:grid-cols-12 gap-6 min-w-0">
         <div className="lg:col-span-8 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-lg font-bold text-white">Website Traffic (Last 7 Days)</h2>
-              <p className="text-xs text-slate-400">Auto-syncing daily views and unique visitors</p>
+              <h2 className="font-display text-lg font-bold text-white">Website Traffic ({rangeTitle})</h2>
+              <p className="text-xs text-slate-400">Hover or click any point to inspect daily views, unique visitors &amp; leads</p>
             </div>
             <button
               type="button"
               onClick={refresh}
               disabled={loading}
-              className="text-xs font-mono text-cyan-300 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs font-mono text-cyan-300 hover:text-white inline-flex items-center gap-1 cursor-pointer shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Sync
             </button>
           </div>
-          <TrafficTrendChart data={data?.dailyTrend || []} />
+          <TrafficTrendChart
+            data={data?.dailyTrend || []}
+            onInspectDay={() => onNavigate('visitors')}
+          />
         </div>
 
         <div className="lg:col-span-4 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-3">
@@ -504,6 +767,134 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
               );
             })}
           </div>
+        </div>
+      </div>
+
+      {/* 3-Column Quick Intelligence Row (Zero extra API hits) */}
+      <div className="grid md:grid-cols-3 gap-4 sm:gap-5 min-w-0">
+        {/* 1. Top Pages */}
+        <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3.5 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400">
+              <MousePointerClick className="w-3.5 h-3.5" />
+              Top Pages
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('traffic')}
+              className="text-[11px] font-mono text-slate-400 hover:text-cyan-300 cursor-pointer"
+            >
+              All Pages →
+            </button>
+          </div>
+          {topPages.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">No page views recorded yet.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {topPages.map((pg) => {
+                const pct = Math.max(6, Math.round(((pg.views || 0) / maxPageViews) * 100));
+                return (
+                  <div key={pg.path} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-mono text-slate-200 truncate">{pg.path}</span>
+                      <span className="font-mono text-cyan-300 shrink-0">{pg.views}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* 2. Devices & Sources */}
+        <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3.5 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400">
+              <MonitorSmartphone className="w-3.5 h-3.5" />
+              Devices &amp; Sources
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('traffic')}
+              className="text-[11px] font-mono text-slate-400 hover:text-cyan-300 cursor-pointer"
+            >
+              Breakdown →
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {devices.map((d) => {
+              const pct = totalDevices > 0 && d.count > 0 ? Math.round((d.count / totalDevices) * 100) : 0;
+              return (
+                <div key={d.device} className="rounded-xl bg-white/[0.03] border border-white/10 p-2 text-center">
+                  <div className="text-[10px] font-mono text-slate-400">{d.device}</div>
+                  <div className="text-sm font-display font-bold text-white mt-0.5">{pct}%</div>
+                  <div className="text-[10px] font-mono text-cyan-300">{d.count}</div>
+                </div>
+              );
+            })}
+          </div>
+          {topSources.length > 0 && (
+            <div className="space-y-1 pt-1 border-t border-white/10">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Top Sources</div>
+              <div className="flex flex-wrap gap-1.5">
+                {topSources.map((src) => (
+                  <span
+                    key={src.source}
+                    className="px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-mono text-slate-300"
+                  >
+                    {src.source}: <strong className="text-white">{src.count}</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 3. Latest Live Visits */}
+        <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3.5 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400">
+              <Globe className="w-3.5 h-3.5" />
+              Latest Visits
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('visitors')}
+              className="text-[11px] font-mono text-slate-400 hover:text-cyan-300 cursor-pointer"
+            >
+              All Visitors →
+            </button>
+          </div>
+          {latestVisits.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4 text-center">Waiting for new visitor activity.</p>
+          ) : (
+            <div className="space-y-2">
+              {latestVisits.map((ev, i) => (
+                <div
+                  key={ev._id || i}
+                  className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-medium text-white truncate">
+                      {[ev.city, ev.country].filter(Boolean).join(', ') || 'Visitor'}
+                    </div>
+                    <div className="text-[10px] font-mono text-cyan-300 truncate">
+                      {ev.path || '/'} • {ev.deviceType || 'Desktop'}
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                    {formatRelativeTime(ev.createdAt)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
