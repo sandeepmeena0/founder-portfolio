@@ -3271,7 +3271,7 @@ export const AdminPage = () => {
                             {blog.status === 'published'
                               ? 'Published'
                               : blog.status === 'scheduled'
-                              ? 'Scheduled'
+                              ? `Scheduled${blog.scheduledFor ? ` (${new Date(blog.scheduledFor).toLocaleString('en-IN')})` : ''}`
                               : 'Draft'}
                           </span>
                           {blog.featured && (
@@ -3326,23 +3326,32 @@ export const AdminPage = () => {
                         </div>
 
                         <div className="space-y-3 pt-3 border-t border-white/10">
-                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
-                            <span className="truncate text-cyan-300/90">
-                              By {blog.uploadedBy || 'Avinash Gour'}
-                            </span>
-                            <span className="shrink-0">{blog.publishedAt}</span>
-                          </div>
-                          <div className="text-[10px] font-mono text-slate-500 truncate">
-                            /blog/{blog.slug}
+                          <div className="space-y-1 text-[11px] font-mono text-slate-400">
+                            <div className="text-cyan-300">
+                              Uploaded by: {blog.uploadedBy || 'Avinash Gour'}
+                              {blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? ' (Editor)' : ' (Admin)'}
+                            </div>
+                            <div className="text-slate-300 break-all">
+                              /blog/{blog.slug}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-slate-400">
+                              <span>Published: {blog.publishedAt}</span>
+                              <span>Views: {blog.views || 0}</span>
+                              {blog.updatedAt && (
+                                <span>
+                                  Saved: {new Date(blog.updatedAt).toLocaleDateString('en-IN')}
+                                </span>
+                              )}
+                            </div>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-1.5 pt-1">
                             <button
                               type="button"
-                              onClick={() => startEdit(blog)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
+                              onClick={() => handleToggleStatus(blog)}
+                              className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
                             >
-                              <Edit3 className="w-3.5 h-3.5" /> Edit
+                              {blog.status === 'published' ? 'Move to Draft' : 'Publish'}
                             </button>
                             <button
                               type="button"
@@ -3361,16 +3370,15 @@ export const AdminPage = () => {
                               to={`/blog/${blog.slug}`}
                               target="_blank"
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-cyan-300"
-                              title="Open Live URL"
                             >
-                              <ExternalLink className="w-3.5 h-3.5" /> Live
+                              <ExternalLink className="w-3.5 h-3.5" /> View
                             </Link>
                             <button
                               type="button"
-                              onClick={() => handleToggleStatus(blog)}
-                              className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-300 cursor-pointer"
+                              onClick={() => startEdit(blog)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
                             >
-                              {blog.status === 'published' ? 'Draft' : 'Publish'}
+                              <Edit3 className="w-3.5 h-3.5" /> Edit
                             </button>
                             {confirmDeleteId === blog._id ? (
                               <div className="flex items-center gap-1 ml-auto">
@@ -3393,10 +3401,9 @@ export const AdminPage = () => {
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(blog._id)}
-                                className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-rose-300 cursor-pointer ml-auto"
-                                title="Delete blog"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 text-xs text-rose-300 cursor-pointer ml-auto"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-3.5 h-3.5" /> Delete
                               </button>
                             )}
                           </div>
@@ -3454,12 +3461,17 @@ export const AdminPage = () => {
                       )}
                       <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1 text-[11px] font-mono text-slate-400">
                         <span className="text-cyan-300">
-                          By {blog.uploadedBy || 'Avinash Gour'}
+                          Uploaded by: {blog.uploadedBy || 'Avinash Gour'}
                           {blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? ' (Editor)' : ' (Admin)'}
                         </span>
                         <span className="break-all">/blog/{blog.slug}</span>
                         <span>Published: {blog.publishedAt}</span>
                         <span>Views: {blog.views || 0}</span>
+                        {blog.updatedAt && (
+                          <span>
+                            Saved: {new Date(blog.updatedAt).toLocaleDateString('en-IN')}
+                          </span>
+                        )}
                       </div>
                     </div>
 
