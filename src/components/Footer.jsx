@@ -62,10 +62,10 @@ export const Footer = () => {
           {/* CTA */}
           <div className="lg:col-span-3 space-y-4">
             <h4 className="font-mono text-xs uppercase tracking-widest text-slate-300">
-              {t.footer.start}
+              {settings?.footerCtaHeading || t.footer.start}
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              {t.footer.startDesc}
+              {settings?.footerCtaSub || t.footer.startDesc}
             </p>
             <Link
               to="/contact"
@@ -79,7 +79,10 @@ export const Footer = () => {
         </div>
 
         <div className="mt-12 pt-6 border-t border-white/10 text-center text-xs text-slate-500 font-mono">
-          <span>© {new Date().getFullYear()} Avinash Gour • Infotive Solutions. All rights reserved.</span>
+          <span>
+            {settings?.footerCopyright ||
+              `© ${new Date().getFullYear()} ${founder.name || 'Avinash Gour'} • Infotive Solutions. All rights reserved.`}
+          </span>
         </div>
       </div>
     </footer>

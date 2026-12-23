@@ -31,6 +31,29 @@ import { useLang } from '../context/LanguageContext';
 
 export const HomePage = () => {
   const { t } = useLang();
+  const { siteContent } = useSiteContent();
+  const home = siteContent.home || {};
+  const testimonials =
+    Array.isArray(home.testimonials) && home.testimonials.length > 0
+      ? home.testimonials
+      : [
+          {
+            quote: '“Avinash and the Infotive team automated our entire HubSpot + Slack lead pipeline in 12 days. We saved 140+ hours in month one.”',
+            author: 'Marcus Vance',
+            role: 'COO, CloudScale SaaS (USA)',
+          },
+          {
+            quote: '“Our new Webflow site paired with their RAG AI Advisor doubled our qualified demo bookings within 4 weeks of launch.”',
+            author: 'Elena Rostova',
+            role: 'Managing Partner, Apex FinTech (UK)',
+          },
+          {
+            quote: '“Their combination of Video Production, Meta Ads, and WhatsApp automation delivered a 4.1x ROAS on our Dubai campaign.”',
+            author: 'Tariq Al-Mansoor',
+            role: 'Director, Horizon Properties (UAE)',
+          },
+        ];
+
   return (
     <>
       <Hero />
@@ -47,10 +70,10 @@ export const HomePage = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
                 <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-                  {t.homeSections.trustEyebrow}
+                  {home.testimonialsEyebrow || t.homeSections.trustEyebrow}
                 </span>
                 <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-2">
-                  {t.homeSections.trustTitle}
+                  {home.testimonialsTitle || t.homeSections.trustTitle}
                 </h2>
               </div>
             <Link to="/portfolio" className="text-xs font-mono text-cyan-300 hover:underline">
@@ -59,28 +82,12 @@ export const HomePage = () => {
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {[
-              {
-                quote: '“Avinash and the Infotive team automated our entire HubSpot + Slack lead pipeline in 12 days. We saved 140+ hours in month one.”',
-                author: 'Marcus Vance',
-                role: 'COO, CloudScale SaaS (USA)',
-              },
-              {
-                quote: '“Our new Webflow site paired with their RAG AI Advisor doubled our qualified demo bookings within 4 weeks of launch.”',
-                author: 'Elena Rostova',
-                role: 'Managing Partner, Apex FinTech (UK)',
-              },
-              {
-                quote: '“Their combination of Video Production, Meta Ads, and WhatsApp automation delivered a 4.1x ROAS on our Dubai campaign.”',
-                author: 'Tariq Al-Mansoor',
-                role: 'Director, Horizon Properties (UAE)',
-              },
-            ].map((t) => (
-              <div key={t.author} className="glass-card rounded-3xl p-6 flex flex-col justify-between">
-                <p className="text-sm text-slate-300 leading-relaxed italic">{t.quote}</p>
+            {testimonials.map((item, idx) => (
+              <div key={`${item.author}-${idx}`} className="glass-card rounded-3xl p-6 flex flex-col justify-between">
+                <p className="text-sm text-slate-300 leading-relaxed italic">{item.quote}</p>
                 <div className="mt-5 pt-4 border-t border-white/10">
-                  <div className="font-display font-bold text-white text-sm">{t.author}</div>
-                  <div className="text-xs font-mono text-cyan-400">{t.role}</div>
+                  <div className="font-display font-bold text-white text-sm">{item.author}</div>
+                  <div className="text-xs font-mono text-cyan-400">{item.role}</div>
                 </div>
               </div>
             ))}
@@ -125,26 +132,29 @@ export const AboutPage = () => {
 
           {/* Clean inline stats (no card boxes) */}
           <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/10 max-w-lg">
-            <div>
-              <div className="font-display text-3xl font-bold text-white">40+</div>
-              <div className="text-xs font-mono text-slate-400 mt-1">Systems Shipped</div>
-            </div>
-            <div>
-              <div className="font-display text-3xl font-bold text-cyan-400">1,500+</div>
-              <div className="text-xs font-mono text-slate-400 mt-1">Code of School Learners</div>
-            </div>
-            <div>
-              <div className="font-display text-3xl font-bold text-white">11</div>
-              <div className="text-xs font-mono text-slate-400 mt-1">Countries Served</div>
-            </div>
+            {(about.stats && about.stats.length > 0
+              ? about.stats
+              : [
+                  { val: '40+', label: 'Systems Shipped' },
+                  { val: '1,500+', label: 'Code of School Learners' },
+                  { val: '11', label: 'Countries Served' },
+                ]
+            ).map((st, idx) => (
+              <div key={idx}>
+                <div className={`font-display text-3xl font-bold ${idx === 1 ? 'text-cyan-400' : 'text-white'}`}>
+                  {st.val}
+                </div>
+                <div className="text-xs font-mono text-slate-400 mt-1">{st.label}</div>
+              </div>
+            ))}
           </div>
         </div>
 
         <div className="lg:col-span-5">
           <div className="glass-card rounded-3xl p-3 max-w-sm mx-auto">
             <img
-              src={FOUNDER_INFO.image}
-              alt={FOUNDER_INFO.name}
+              src={founder.image || FOUNDER_INFO.image}
+              alt={founder.name || FOUNDER_INFO.name}
               className="w-full rounded-2xl object-cover aspect-[4/5]"
             />
           </div>
@@ -155,23 +165,16 @@ export const AboutPage = () => {
       <div className="grid lg:grid-cols-12 gap-10 items-start pt-12 border-t border-white/10">
         <div className="lg:col-span-5">
           <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
-            01 • Founder Thinking &amp; Vision
+            {about.missionEyebrow || '01 • Founder Thinking & Vision'}
           </span>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-2">
-            The Mind Behind the Mission
+            {about.missionHeading || 'The Mind Behind the Mission'}
           </h2>
         </div>
         <div className="lg:col-span-7 space-y-4 text-slate-300 text-base leading-relaxed">
-          <p>
-            I believe modern businesses rarely suffer from a lack of effort—they suffer from fragmented
-            tools, slow manual handoffs, and disconnected execution. My mission is to bring{' '}
-            <strong className="text-white">clarity, automation, and creative momentum</strong> under
-            one roof so founders can focus on strategy and customers instead of repetitive ops.
-          </p>
+          <p>{about.missionPara1 || 'I believe modern businesses rarely suffer from a lack of effort—they suffer from fragmented tools, slow manual handoffs, and disconnected execution. My mission is to bring clarity, automation, and creative momentum under one roof so founders can focus on strategy and customers instead of repetitive ops.'}</p>
           <p className="text-slate-400 text-sm">
-            Whether it is an autonomous AI agent qualifying leads at midnight, a sub-second website,
-            a performance ad funnel, or a brand film that builds instant credibility, I think in{' '}
-            <strong className="text-slate-200">connected systems</strong>—not isolated deliverables.
+            {about.missionPara2 || 'Whether it is an autonomous AI agent qualifying leads at midnight, a sub-second website, a performance ad funnel, or a brand film that builds instant credibility, I think in connected systems—not isolated deliverables.'}
           </p>
         </div>
       </div>
@@ -190,57 +193,8 @@ export const AboutPage = () => {
           </p>
         </div>
         <div className="divide-y divide-white/10 border-t border-white/10">
-          {[
-            {
-              year: '2017',
-              title: 'First Steps in Code & Curiosity',
-              desc: 'Started exploring programming, web fundamentals, and how software solves everyday problems.',
-              lesson: 'Lesson: Strong fundamentals compound faster than chasing shortcuts.',
-            },
-            {
-              year: '2018',
-              title: 'Early Freelance & Client Projects',
-              desc: 'Delivered first websites and digital setups for local businesses and growing creators.',
-              lesson: 'Lesson: Listening to the customer matters more than showing off code.',
-            },
-            {
-              year: '2020',
-              title: 'Digital Marketing & Growth Foundations',
-              desc: 'Expanded into performance ads, SEO, and online funnels during the digital-first shift.',
-              lesson: 'Lesson: Great products stay invisible without distribution and storytelling.',
-            },
-            {
-              year: '2021',
-              title: 'Web, Product & Media Systems',
-              desc: 'Built custom websites, landing pages, and video-led digital campaigns for early-stage startups.',
-              lesson: 'Lesson: Fast, clean execution earns more trust than slide decks.',
-            },
-            {
-              year: '2022',
-              title: 'First Automation & AI Workflows',
-              desc: 'Connected forms, CRMs, and marketing tools with no-code automation to save teams hours weekly.',
-              lesson: 'Lesson: Removing repetitive work unlocks leverage no extra hire can match.',
-            },
-            {
-              year: '2023',
-              title: 'Founded Infotive Solutions',
-              desc: 'Brought AI Automation, Website Development, Digital Marketing, and Video Production under one unified roof.',
-              lesson: 'Lesson: Clients want one accountable partner, not four disconnected vendors.',
-            },
-            {
-              year: '2024',
-              title: 'Launched Code of School',
-              desc: 'Created an EdTech ecosystem empowering 1,500+ learners with practical AI, Automation, and coding skills.',
-              lesson: 'Lesson: Teaching sharpens your own systems thinking faster than anything else.',
-            },
-            {
-              year: '2026',
-              title: 'Autonomous AI Systems Globally',
-              desc: '40+ enterprise AI agents, n8n/Make pipelines, and growth ecosystems deployed across 11 countries.',
-              lesson: 'Lesson: Reliability and human guardrails beat flashy AI demos every time.',
-            },
-          ].map((item) => (
-            <div key={item.year} className="py-7 grid sm:grid-cols-12 gap-4 items-baseline">
+          {(about.journey || []).map((item, idx) => (
+            <div key={`${item.year}-${idx}`} className="py-7 grid sm:grid-cols-12 gap-4 items-baseline">
               <div className="sm:col-span-2 font-mono text-sm font-bold text-cyan-400">{item.year}</div>
               <div className="sm:col-span-4">
                 <h3 className="font-display text-xl font-bold text-white">{item.title}</h3>
@@ -254,7 +208,7 @@ export const AboutPage = () => {
         </div>
       </div>
 
-      {/* 03 • My Decision DNA (Exact 5 principles from notebook!) */}
+      {/* 03 • My Decision DNA */}
       <div className="space-y-8 pt-12 border-t border-white/10">
         <div>
           <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
@@ -265,15 +219,9 @@ export const AboutPage = () => {
           </h2>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-6">
-          {[
-            { num: '01', title: 'Think Long Term', desc: 'Choose scalable architecture and lasting partnerships over short-term shortcuts.' },
-            { num: '02', title: 'Build with Purpose', desc: 'Every workflow, website, or video must solve a real, measurable business problem.' },
-            { num: '03', title: 'Trust Before Growth', desc: 'Honest communication and transparency always come before chasing bigger deals.' },
-            { num: '04', title: 'Innovate Continuously', desc: 'Keep testing new AI models, automation tools, and creative formats every week.' },
-            { num: '05', title: 'Focus on Real Impact', desc: 'Measure success by hours saved, leads converted, and revenue generated—never hype.' },
-          ].map((p) => (
-            <div key={p.num} className="pt-5 border-t border-cyan-400/35">
-              <span className="text-xs font-mono text-cyan-400 font-bold">{p.num}</span>
+          {(about.principles || []).map((p, idx) => (
+            <div key={`${p.num}-${idx}`} className="pt-5 border-t border-cyan-400/35">
+              <span className="text-xs font-mono text-cyan-400 font-bold">{p.num || String(idx + 1).padStart(2, '0')}</span>
               <h3 className="font-display font-bold text-white text-lg mt-2 leading-snug">{p.title}</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">{p.desc}</p>
             </div>
@@ -312,13 +260,8 @@ export const AboutPage = () => {
         </div>
 
         <div className="lg:col-span-7 divide-y divide-white/10 border-t border-white/10">
-          {[
-            { role: 'Mentors & Advisors', focus: 'Industry leaders guiding long-term strategy, product discipline, and ethical AI adoption.' },
-            { role: 'AI & Automation Team', focus: 'Engineers crafting RAG agents, n8n/Make pipelines, and fault-tolerant APIs.' },
-            { role: 'Web, Growth & Video Crew', focus: 'Webflow/MERN developers, performance marketers, and creative filmmakers working as one.' },
-            { role: 'Clients & Collaborators', focus: 'Founders across 11 countries co-creating systems that deliver real operational leverage.' },
-          ].map((member) => (
-            <div key={member.role} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          {(about.teamRoles || []).map((member, idx) => (
+            <div key={`${member.role}-${idx}`} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h3 className="font-display font-bold text-white text-base">{member.role}</h3>
               <p className="text-xs text-slate-400 sm:text-right max-w-sm">{member.focus}</p>
             </div>
@@ -355,6 +298,8 @@ export const AboutPage = () => {
 };
 
 export const ExpertisePage = () => {
+  const { siteContent } = useSiteContent();
+  const expertise = siteContent.expertise || {};
   const [searchParams] = useSearchParams();
   const serviceMap = { ai: 0, web: 1, marketing: 2, video: 3 };
   const [activeIdx, setActiveIdx] = useState(() => serviceMap[searchParams.get('service')] ?? 0);
@@ -365,69 +310,16 @@ export const ExpertisePage = () => {
       setActiveIdx(serviceMap[svc]);
     }
   }, [searchParams]);
-  const pillars = [
-    {
-      num: '01',
-      icon: Bot,
-      title: 'AI & Automation',
-      metric: '140+ hrs/mo saved',
-      img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fm=webp&fit=crop&w=1400&q=82',
-      desc: 'We build production-grade AI agents (RAG chatbots, Voice-to-CRM, WhatsApp bots) and fault-tolerant n8n/Make pipelines with error-retry, logging, and human-in-the-loop approvals.',
-      deliverables: [
-        'Custom RAG Chatbots trained on your docs',
-        'n8n & Make CRM / Slack orchestration',
-        'WhatsApp & Web 24/7 lead qualification',
-        'Voice-to-CRM & automated reporting',
-      ],
-      tools: ['OpenAI / Gemini', 'n8n & Make', 'Vector DB (RAG)', 'Python & Node APIs', 'WhatsApp Cloud'],
-    },
-    {
-      num: '02',
-      icon: Globe,
-      title: 'Website Development',
-      metric: '3.4x conversion lift',
-      img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fm=webp&fit=crop&w=1400&q=82',
-      desc: 'Sub-second Webflow, React, and MERN stack websites engineered for conversion—complete with Schema.org JSON-LD, Lenis smooth scroll, and live API/AI integrations.',
-      deliverables: [
-        'Custom Webflow CMS & animated UI',
-        'Full-stack React / MERN web apps',
-        'Admin dashboards & client portals',
-        'Technical SEO & Core Web Vitals (<1s)',
-      ],
-      tools: ['Webflow + CMS', 'React / Vite', 'MongoDB & Express', 'Tailwind CSS', 'JSON-LD Schema'],
-    },
-    {
-      num: '03',
-      icon: Megaphone,
-      title: 'Digital Marketing',
-      metric: '3.5x–4.1x ad ROAS',
-      img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fm=webp&fit=crop&w=1400&q=82',
-      desc: 'Full-funnel performance marketing combining Meta Conversions API (CAPI), Google Search/YouTube Ads, technical SEO, and automated WhatsApp/email nurture sequences.',
-      deliverables: [
-        'Meta & Google performance ad campaigns',
-        'Server-side CAPI & GA4 attribution',
-        'Automated email & WhatsApp retargeting',
-        'Conversion rate optimization & weekly KPIs',
-      ],
-      tools: ['Meta CAPI & Pixel', 'Google Ads', 'Technical SEO', 'Looker Studio', 'CRM Funnels'],
-    },
-    {
-      num: '04',
-      icon: Video,
-      title: 'Video Production',
-      metric: '1.2M+ organic views',
-      img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=1400&q=82',
-      desc: 'End-to-end video production from 3-second hook scripting and studio shoots to high-retention Reels, brand films, and motion graphics built to convert cold traffic.',
-      deliverables: [
-        'Flagship brand films & founder stories',
-        'Monthly Reels, Shorts & LinkedIn clips',
-        'Motion graphics & UI product explainers',
-        '3-second hook variations for paid ads',
-      ],
-      tools: ['Premiere Pro', 'After Effects', 'DaVinci Resolve', 'Hook Scripting', 'Sound Design'],
-    },
-  ];
-  const activePillar = pillars[activeIdx];
+
+  const iconPool = [Bot, Globe, Megaphone, Video];
+  const pillars = (expertise.pillars || []).map((p, idx) => ({
+    ...p,
+    num: p.num || String(idx + 1).padStart(2, '0'),
+    icon: iconPool[idx % iconPool.length],
+    deliverables: Array.isArray(p.deliverables) ? p.deliverables : [],
+    tools: Array.isArray(p.tools) ? p.tools : [],
+  }));
+  const activePillar = pillars[activeIdx] || pillars[0];
 
   return (
     <div className="pt-32 pb-24">
@@ -435,22 +327,24 @@ export const ExpertisePage = () => {
         {/* Editorial Header */}
         <div className="max-w-3xl space-y-5">
           <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
-            What We Do Best
+            {expertise.eyebrow || 'What We Do Best'}
           </span>
           <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-white leading-[1.06]">
-            Four integrated capabilities under one roof.
+            {expertise.headline || 'Four integrated capabilities under one roof.'}
           </h1>
           <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
-            Most agencies split technology, marketing, and creative into disconnected silos.
-            Infotive Solutions unites <strong className="text-white">AI Automation</strong>,{' '}
-            <strong className="text-white">Website Development</strong>,{' '}
-            <strong className="text-white">Digital Marketing</strong>, and{' '}
-            <strong className="text-white">Video Production</strong> into one cohesive growth engine.
+            {expertise.subheadline ||
+              'Most agencies split technology, marketing, and creative into disconnected silos. Infotive Solutions unites AI Automation, Website Development, Digital Marketing, and Video Production into one cohesive growth engine.'}
           </p>
           <div className="flex flex-wrap gap-8 pt-4 border-t border-white/10 text-xs font-mono text-slate-400">
-            <div><span className="text-white font-bold text-lg font-display block">4</span>Core Pillars</div>
-            <div><span className="text-cyan-400 font-bold text-lg font-display block">14 Days</span>Avg. Sprint Delivery</div>
-            <div><span className="text-white font-bold text-lg font-display block">100%</span>Client Ownership</div>
+            {(expertise.stats || []).map((st, idx) => (
+              <div key={idx}>
+                <span className={`font-bold text-lg font-display block ${idx === 1 ? 'text-cyan-400' : 'text-white'}`}>
+                  {st.val}
+                </span>
+                {st.label}
+              </div>
+            ))}
           </div>
         </div>
 
@@ -626,6 +520,7 @@ export const PortfolioPage = () => {
     'Executive Brand Film & Reels Engine': 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fm=webp&fit=crop&w=1400&q=82',
   };
   const { siteContent } = useSiteContent();
+  const portfolioMeta = siteContent.portfolioMeta || {};
   const caseStudies = siteContent.caseStudies;
   const dynamicCategories = ['All', ...Array.from(new Set(caseStudies.map((c) => c.category).filter(Boolean)))];
   const filtered =
@@ -642,14 +537,14 @@ export const PortfolioPage = () => {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl">
               <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
-                Selected Work • 2023–2026
+                {portfolioMeta.eyebrow || 'Selected Work • 2023–2026'}
               </span>
               <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-white mt-2 leading-[1.06]">
-                Systems built to perform in the real world.
+                {portfolioMeta.headline || 'Systems built to perform in the real world.'}
               </h1>
             </div>
             <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
-              Every project combines engineering rigor, measurable ROI, and sleek execution across AI, Web, Marketing, and Video.
+              {portfolioMeta.subheadline || 'Every project combines engineering rigor, measurable ROI, and sleek execution across AI, Web, Marketing, and Video.'}
             </p>
           </div>
 
@@ -761,13 +656,13 @@ export const PortfolioPage = () => {
 
         {/* Open-Typography Impact Strip (no boxes) */}
         <div className="py-12 border-t border-b border-white/10 grid grid-cols-2 md:grid-cols-4 gap-8">
-          {[
+          {(portfolioMeta.stats || [
             { val: '40+', label: 'Production Systems' },
             { val: '12,000+', label: 'Hours Automated' },
             { val: '3.5x', label: 'Avg. Campaign ROAS' },
             { val: '11', label: 'Countries Served' },
-          ].map((s) => (
-            <div key={s.label}>
+          ]).map((s, idx) => (
+            <div key={idx}>
               <div className="font-display text-4xl font-bold text-white">{s.val}</div>
               <div className="text-xs font-mono text-cyan-400 mt-1 uppercase tracking-wider">{s.label}</div>
             </div>
@@ -778,10 +673,10 @@ export const PortfolioPage = () => {
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-              Have a project that deserves this level of execution?
+              {portfolioMeta.ctaHeading || 'Have a project that deserves this level of execution?'}
             </h2>
             <p className="text-sm text-slate-400 mt-1">
-              Talk directly with Avinash Gour &amp; the Infotive Solutions engineering team.
+              {portfolioMeta.ctaSub || 'Talk directly with Avinash Gour & the Infotive Solutions engineering team.'}
             </p>
           </div>
           <Link
@@ -798,6 +693,7 @@ export const PortfolioPage = () => {
 
 export const AILabPage = () => {
   const { siteContent } = useSiteContent();
+  const aiLabMeta = siteContent.aiLabMeta || {};
   const aiLabItems = siteContent.aiLabItems;
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [statusFilter, setStatusFilter] = useState('All');
@@ -853,14 +749,14 @@ export const AILabPage = () => {
           <div className="max-w-2xl">
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
               <FlaskConical className="w-4 h-4" />
-              Experimental R&amp;D Lab
+              {aiLabMeta.eyebrow || 'Experimental R&D Lab'}
             </div>
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-white mt-2 leading-[1.06]">
-              Where tomorrow&apos;s autonomous tools are prototyped.
+              {aiLabMeta.headline || "Where tomorrow's autonomous tools are prototyped."}
             </h1>
           </div>
           <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
-            Internal agents, automation experiments, and AI utilities built by Avinash Gour &amp; the Infotive Solutions lab before rolling out to clients.
+            {aiLabMeta.subheadline || 'Internal agents, automation experiments, and AI utilities built by Avinash Gour & the Infotive Solutions lab before rolling out to clients.'}
           </p>
         </div>
 
@@ -988,8 +884,12 @@ export const AILabPage = () => {
           <div className="flex items-center gap-3">
             <Sparkles className="w-6 h-6 text-cyan-400" />
             <div>
-              <h3 className="font-display font-bold text-white text-lg">Want a custom AI prototype?</h3>
-              <p className="text-xs text-slate-400">We ship working MVP agents in 7–14 days.</p>
+              <h3 className="font-display font-bold text-white text-lg">
+                {aiLabMeta.ctaHeading || 'Want a custom AI prototype?'}
+              </h3>
+              <p className="text-xs text-slate-400">
+                {aiLabMeta.ctaSub || 'We ship working MVP agents in 7–14 days.'}
+              </p>
             </div>
           </div>
           <Link

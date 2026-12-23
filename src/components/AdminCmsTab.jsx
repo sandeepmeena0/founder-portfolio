@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Bot,
   Briefcase,
+  Cpu,
   ExternalLink,
   Eye,
   EyeOff,
@@ -19,6 +20,7 @@ import {
 import { useSiteContent, DEFAULT_SEO_PAGES } from '../context/SiteContentContext';
 import { COVER_PRESETS, slugify } from '../data/blogData';
 import { fetchChatbotStats } from '../utils/tracker';
+import { CmsPagePreview } from './CmsPagePreview';
 
 const PAGE_CARDS = [
   {
@@ -34,10 +36,19 @@ const PAGE_CARDS = [
     id: 'about',
     badge: 'About Page',
     title: 'About Founder & Story',
-    desc: 'Edit /about headline, founder bio story & digital philosophy quote.',
+    desc: 'Edit /about headline, bio, stats, journey timeline, DNA & team.',
     liveUrl: '/about',
     image: COVER_PRESETS[1].url,
     icon: User,
+  },
+  {
+    id: 'expertise',
+    badge: 'Expertise Page',
+    title: 'Expertise & Services',
+    desc: 'Edit /expertise pillars (AI, Web, Marketing, Video), tools & deliverables.',
+    liveUrl: '/expertise',
+    image: COVER_PRESETS[2].url,
+    icon: Cpu,
   },
   {
     id: 'ventures',
@@ -127,6 +138,9 @@ export const AdminCmsTab = ({ showNotice }) => {
   const [founder, setFounder] = useState(siteContent.founder);
   const [home, setHome] = useState(siteContent.home || {});
   const [about, setAbout] = useState(siteContent.about || {});
+  const [expertise, setExpertise] = useState(siteContent.expertise || {});
+  const [portfolioMeta, setPortfolioMeta] = useState(siteContent.portfolioMeta || {});
+  const [aiLabMeta, setAiLabMeta] = useState(siteContent.aiLabMeta || {});
   const [contact, setContact] = useState(siteContent.contact || {});
   const [ventures, setVentures] = useState(siteContent.ventures);
   const [caseStudies, setCaseStudies] = useState(siteContent.caseStudies);
@@ -138,11 +152,15 @@ export const AdminCmsTab = ({ showNotice }) => {
   const [chatbotFaqs, setChatbotFaqs] = useState(siteContent.chatbotFaqs || []);
   const [chatbotStats, setChatbotStats] = useState([]);
   const [settings, setSettings] = useState(siteContent.settings);
+  const [showLivePreview, setShowLivePreview] = useState(true);
 
   useEffect(() => {
     setFounder(siteContent.founder);
     setHome(siteContent.home || {});
     setAbout(siteContent.about || {});
+    setExpertise(siteContent.expertise || {});
+    setPortfolioMeta(siteContent.portfolioMeta || {});
+    setAiLabMeta(siteContent.aiLabMeta || {});
     setContact(siteContent.contact || {});
     setVentures(siteContent.ventures);
     setCaseStudies(siteContent.caseStudies);
@@ -186,6 +204,30 @@ export const AdminCmsTab = ({ showNotice }) => {
     else showNotice('error', res.error || `Failed to save ${label}.`);
   };
 
+  const handleSaveMultiple = async (pairs, label) => {
+    setSaving(true);
+    let lastRes = { ok: true };
+    for (const [key, data] of pairs) {
+      lastRes = await saveSiteContentSection(key, data);
+      if (!lastRes.ok) break;
+    }
+    setSaving(false);
+    if (lastRes.ok) showNotice('success', `${label} saved & updated across the live site!`);
+    else showNotice('error', lastRes.error || `Failed to save ${label}.`);
+  };
+
+  const isPreviewableTab = [
+    'founder',
+    'about',
+    'expertise',
+    'ventures',
+    'caseStudies',
+    'aiLab',
+    'contact',
+    'customPage',
+  ].includes(subTab);
+  const activeCustomPg = customPages.find((p) => p.id === activeCustomId) || customPages[0] || null;
+
   const toggleHiddenPage = (pagePath) => {
     const current = settings.hiddenPages || [];
     const next = current.includes(pagePath)
@@ -219,6 +261,20 @@ export const AdminCmsTab = ({ showNotice }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isPreviewableTab && (
+            <button
+              type="button"
+              onClick={() => setShowLivePreview((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer ${
+                showLivePreview
+                  ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-300'
+                  : 'bg-white/[0.04] border-white/10 text-slate-300 hover:text-white'
+              }`}
+            >
+              {showLivePreview ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {showLivePreview ? 'Hide Preview' : 'Live Preview'}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleCreateNewPage}
@@ -348,9 +404,14 @@ export const AdminCmsTab = ({ showNotice }) => {
         </div>
       )}
 
+      {/* SPLIT-SCREEN FULL PAGE EDITORS + STICKY LIVE PREVIEW */}
+      {isPreviewableTab && (
+        <div className={showLivePreview ? 'grid lg:grid-cols-12 gap-6 items-start min-w-0' : 'min-w-0'}>
+          <div className={showLivePreview ? 'lg:col-span-7 space-y-6 min-w-0' : 'space-y-6 min-w-0'}>
+
       {/* CUSTOM PAGE EDITOR */}
       {subTab === 'customPage' && (() => {
-        const pg = customPages.find((p) => p.id === activeCustomId) || customPages[0];
+        const pg = activeCustomPg;
         if (!pg) return null;
         const updatePg = (patch) =>
           setCustomPages((prev) => prev.map((x) => (x.id === pg.id ? { ...x, ...patch } : x)));
@@ -490,213 +551,733 @@ export const AdminCmsTab = ({ showNotice }) => {
         );
       })()}
 
-      {/* 1. HOME PAGE & GLOBAL BRANDING */}
+      {/* 1. HOME PAGE & GLOBAL BRANDING (Full Page Sections) */}
       {subTab === 'founder' && (
-        <div className="space-y-6">
-          <div className="glass-card rounded-3xl p-5 sm:p-7 border border-white/10 space-y-5">
+        <div className="space-y-5">
+          <div className="glass-card rounded-2xl px-4 py-3 border border-cyan-500/25 bg-cyan-500/[0.04] flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-slate-200">
+              Edit entire <strong>Home Page &amp; Global Footer</strong> — preview updates live on the right.
+            </span>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() =>
+                handleSaveMultiple(
+                  [
+                    ['founder', founder],
+                    ['home', home],
+                    ['settings', settings],
+                  ],
+                  'Home Page & Branding'
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              Save All Home Changes
+            </button>
+          </div>
+
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
+            <h2 className="font-display text-base font-bold text-white">
+              1. Global Branding &amp; Founder Identity
+            </h2>
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Founder Name</label>
+                <input
+                  type="text"
+                  value={founder.name || ''}
+                  onChange={(e) => setFounder((p) => ({ ...p, name: e.target.value }))}
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Title / Role</label>
+                <input
+                  type="text"
+                  value={founder.title || ''}
+                  onChange={(e) => setFounder((p) => ({ ...p, title: e.target.value }))}
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Founder Photo URL</label>
+                <input
+                  type="text"
+                  value={founder.image || ''}
+                  onChange={(e) => setFounder((p) => ({ ...p, image: e.target.value }))}
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Contact Email</label>
+                <input
+                  type="email"
+                  value={founder.email || ''}
+                  onChange={(e) => setFounder((p) => ({ ...p, email: e.target.value }))}
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white outline-none"
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-slate-300">Brand Tagline (Footer &amp; About)</label>
+              <textarea
+                rows={2}
+                value={founder.tagline || ''}
+                onChange={(e) => setFounder((p) => ({ ...p, tagline: e.target.value }))}
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
+            <h2 className="font-display text-base font-bold text-white">
+              2. Home Hero Headlines, Buttons &amp; Stats
+            </h2>
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Top Status Badge</label>
+                <input
+                  type="text"
+                  value={home.badge || ''}
+                  onChange={(e) => setHome((p) => ({ ...p, badge: e.target.value }))}
+                  placeholder="Default: AI & Full-Stack Growth Systems"
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Headline Part 1</label>
+                <input
+                  type="text"
+                  value={home.h1a || ''}
+                  onChange={(e) => setHome((p) => ({ ...p, h1a: e.target.value }))}
+                  placeholder="Default: Designing"
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Gradient Highlight Headline</label>
+                <input
+                  type="text"
+                  value={home.h1b || ''}
+                  onChange={(e) => setHome((p) => ({ ...p, h1b: e.target.value }))}
+                  placeholder="Default: Autonomous AI"
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-cyan-300 outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Headline Part 3</label>
+                <input
+                  type="text"
+                  value={home.h1c || ''}
+                  onChange={(e) => setHome((p) => ({ ...p, h1c: e.target.value }))}
+                  placeholder="Default: & Growth Systems."
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Primary Button Text</label>
+                <input
+                  type="text"
+                  value={home.btn1 || ''}
+                  onChange={(e) => setHome((p) => ({ ...p, btn1: e.target.value }))}
+                  placeholder="Default: Explore Systems"
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Secondary Button Text</label>
+                <input
+                  type="text"
+                  value={home.btn2 || ''}
+                  onChange={(e) => setHome((p) => ({ ...p, btn2: e.target.value }))}
+                  placeholder="Default: Ask AI Advisor"
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-slate-300">Hero Subheadline</label>
+              <textarea
+                rows={2}
+                value={home.subheadline || ''}
+                onChange={(e) => setHome((p) => ({ ...p, subheadline: e.target.value }))}
+                placeholder="Intro paragraph under Hero headline..."
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white outline-none"
+              />
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-white/10">
+              <div className="text-xs font-mono text-cyan-400">HERO METRICS BAR (3 STATS)</div>
+              <div className="grid sm:grid-cols-3 gap-2.5">
+                {(home.metrics || []).map((m, idx) => (
+                  <div key={idx} className="rounded-xl bg-[#05070B]/70 border border-white/10 p-2.5 space-y-1.5">
+                    <input
+                      type="text"
+                      value={m.val || ''}
+                      onChange={(e) =>
+                        setHome((p) => ({
+                          ...p,
+                          metrics: (p.metrics || []).map((x, i) => (i === idx ? { ...x, val: e.target.value } : x)),
+                        }))
+                      }
+                      placeholder="40+"
+                      className="w-full bg-[#070B14] border border-white/15 rounded-lg px-2.5 py-1 text-xs font-bold text-cyan-300 outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={m.label || ''}
+                      onChange={(e) =>
+                        setHome((p) => ({
+                          ...p,
+                          metrics: (p.metrics || []).map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)),
+                        }))
+                      }
+                      placeholder="Systems Deployed"
+                      className="w-full bg-[#070B14] border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-base font-bold text-white">
+                3. Client Outcomes &amp; Testimonials
+              </h2>
+              <button
+                type="button"
+                onClick={() =>
+                  setHome((p) => ({
+                    ...p,
+                    testimonials: [
+                      ...(p.testimonials || []),
+                      { quote: '“Great automation results!”', author: 'Client Name', role: 'Founder, Company' },
+                    ],
+                  }))
+                }
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/15 text-xs text-cyan-300 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Testimonial
+              </button>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={home.testimonialsEyebrow || ''}
+                onChange={(e) => setHome((p) => ({ ...p, testimonialsEyebrow: e.target.value }))}
+                placeholder="Section Eyebrow (default translated)"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-cyan-300 outline-none"
+              />
+              <input
+                type="text"
+                value={home.testimonialsTitle || ''}
+                onChange={(e) => setHome((p) => ({ ...p, testimonialsTitle: e.target.value }))}
+                placeholder="Section Heading (default translated)"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none"
+              />
+            </div>
+            <div className="space-y-2.5">
+              {(home.testimonials || []).map((item, idx) => (
+                <div key={idx} className="rounded-xl bg-[#05070B]/70 border border-white/10 p-3 space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-cyan-400">
+                    <span>TESTIMONIAL #{idx + 1}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setHome((p) => ({
+                          ...p,
+                          testimonials: (p.testimonials || []).filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="text-slate-400 hover:text-rose-300 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={item.quote || ''}
+                    onChange={(e) =>
+                      setHome((p) => ({
+                        ...p,
+                        testimonials: (p.testimonials || []).map((x, i) => (i === idx ? { ...x, quote: e.target.value } : x)),
+                      }))
+                    }
+                    className="w-full bg-[#070B14] border border-white/15 rounded-lg px-3 py-1.5 text-xs text-slate-200 outline-none"
+                  />
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={item.author || ''}
+                      onChange={(e) =>
+                        setHome((p) => ({
+                          ...p,
+                          testimonials: (p.testimonials || []).map((x, i) => (i === idx ? { ...x, author: e.target.value } : x)),
+                        }))
+                      }
+                      placeholder="Author Name"
+                      className="bg-[#070B14] border border-white/15 rounded-lg px-3 py-1.5 text-xs text-white outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={item.role || ''}
+                      onChange={(e) =>
+                        setHome((p) => ({
+                          ...p,
+                          testimonials: (p.testimonials || []).map((x, i) => (i === idx ? { ...x, role: e.target.value } : x)),
+                        }))
+                      }
+                      placeholder="Role & Company"
+                      className="bg-[#070B14] border border-white/15 rounded-lg px-3 py-1.5 text-xs text-cyan-300 outline-none"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-3">
+            <h2 className="font-display text-base font-bold text-white">4. Global Footer CTA &amp; Copyright</h2>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={settings.footerCtaHeading || ''}
+                onChange={(e) => setSettings((p) => ({ ...p, footerCtaHeading: e.target.value }))}
+                placeholder="Footer Heading"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none"
+              />
+              <input
+                type="text"
+                value={settings.footerCtaSub || ''}
+                onChange={(e) => setSettings((p) => ({ ...p, footerCtaSub: e.target.value }))}
+                placeholder="Footer Subtext"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none"
+              />
+            </div>
+            <input
+              type="text"
+              value={settings.footerCopyright || ''}
+              onChange={(e) => setSettings((p) => ({ ...p, footerCopyright: e.target.value }))}
+              placeholder="Custom Footer Copyright line (optional)"
+              className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-slate-300 outline-none"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 1B. ABOUT PAGE (Full Page Editor) */}
+      {subTab === 'about' && (
+        <div className="space-y-5">
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-bold text-white">
-                  Global Branding &amp; Founder Identity
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Appears in Website Header, Home Hero Photo Card, About Page &amp; Footer.
-                </p>
+                <h2 className="font-display text-lg font-bold text-white">About Page (Live URL: /about)</h2>
+                <p className="text-xs text-slate-400">Edit Hero, Stats, Mission, Journey Timeline, Decision DNA, Philosophy &amp; Team.</p>
               </div>
               <button
                 type="button"
                 disabled={saving}
-                onClick={() => handleSaveSection('founder', founder, 'Global Branding')}
+                onClick={() => handleSaveSection('about', about, 'About Page')}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
               >
-                <Save className="w-3.5 h-3.5" />
-                Save Branding
+                <Save className="w-3.5 h-3.5" /> Save About Page
               </button>
             </div>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Founder Name</label>
-              <input
-                type="text"
-                value={founder.name || ''}
-                onChange={(e) => setFounder((p) => ({ ...p, name: e.target.value }))}
-                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+            <div className="grid sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">Top Eyebrow Label</label>
+                <input
+                  type="text"
+                  value={about.eyebrow || ''}
+                  onChange={(e) => setAbout((p) => ({ ...p, eyebrow: e.target.value }))}
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-cyan-300 outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-slate-300">About Headline (H1)</label>
+                <input
+                  type="text"
+                  value={about.headline || ''}
+                  onChange={(e) => setAbout((p) => ({ ...p, headline: e.target.value }))}
+                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-white outline-none"
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-slate-300">Founder Bio Paragraph (leave blank for default)</label>
+              <textarea
+                rows={3}
+                value={about.bio || ''}
+                onChange={(e) => setAbout((p) => ({ ...p, bio: e.target.value }))}
+                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-sm text-slate-200 outline-none"
               />
             </div>
-            <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Title / Role</label>
-              <input
-                type="text"
-                value={founder.title || ''}
-                onChange={(e) => setFounder((p) => ({ ...p, title: e.target.value }))}
-                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Founder Photo Path / URL</label>
-              <input
-                type="text"
-                value={founder.image || ''}
-                onChange={(e) => setFounder((p) => ({ ...p, image: e.target.value }))}
-                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Contact Email</label>
-              <input
-                type="email"
-                value={founder.email || ''}
-                onChange={(e) => setFounder((p) => ({ ...p, email: e.target.value }))}
-                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
-              />
+            <div className="grid sm:grid-cols-3 gap-2.5 pt-1">
+              {(about.stats || []).map((st, idx) => (
+                <div key={idx} className="rounded-xl bg-[#05070B]/70 border border-white/10 p-2.5 space-y-1.5">
+                  <input
+                    type="text"
+                    value={st.val || ''}
+                    onChange={(e) =>
+                      setAbout((p) => ({
+                        ...p,
+                        stats: (p.stats || []).map((x, i) => (i === idx ? { ...x, val: e.target.value } : x)),
+                      }))
+                    }
+                    className="w-full bg-[#070B14] border border-white/15 rounded-lg px-2.5 py-1 text-xs font-bold text-cyan-300 outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={st.label || ''}
+                    onChange={(e) =>
+                      setAbout((p) => ({
+                        ...p,
+                        stats: (p.stats || []).map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)),
+                      }))
+                    }
+                    className="w-full bg-[#070B14] border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 outline-none"
+                  />
+                </div>
+              ))}
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-300">Brand Tagline (shown in Footer &amp; About)</label>
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-3">
+            <h3 className="font-display text-base font-bold text-white">Mission &amp; Philosophy</h3>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={about.missionEyebrow || ''}
+                onChange={(e) => setAbout((p) => ({ ...p, missionEyebrow: e.target.value }))}
+                placeholder="Mission Eyebrow"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-cyan-300 outline-none"
+              />
+              <input
+                type="text"
+                value={about.missionHeading || ''}
+                onChange={(e) => setAbout((p) => ({ ...p, missionHeading: e.target.value }))}
+                placeholder="Mission Heading"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none"
+              />
+            </div>
             <textarea
               rows={2}
-              value={founder.tagline || ''}
-              onChange={(e) => setFounder((p) => ({ ...p, tagline: e.target.value }))}
-              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+              value={about.missionPara1 || ''}
+              onChange={(e) => setAbout((p) => ({ ...p, missionPara1: e.target.value }))}
+              placeholder="Mission paragraph 1..."
+              className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none"
             />
-          </div>
-        </div>
-
-        {/* Home Hero Section Overrides */}
-        <div className="glass-card rounded-3xl p-5 sm:p-7 border border-cyan-500/20 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-lg font-bold text-white">
-                Home Page Hero Section (Live URL: /)
-              </h2>
-              <p className="text-xs text-slate-400">
-                Leave blank to keep default translated text, or type custom text to override immediately.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => handleSaveSection('home', home, 'Home Hero')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
-            >
-              <Save className="w-3.5 h-3.5" />
-              Save Home Hero
-            </button>
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Top Status Badge</label>
-              <input
-                type="text"
-                value={home.badge || ''}
-                onChange={(e) => setHome((p) => ({ ...p, badge: e.target.value }))}
-                placeholder="e.g., AI Automation & Full-Stack Systems"
-                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Primary Headline Part 1</label>
-              <input
-                type="text"
-                value={home.h1a || ''}
-                onChange={(e) => setHome((p) => ({ ...p, h1a: e.target.value }))}
-                placeholder="Default: Designing"
-                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Highlighted Gradient Headline</label>
-              <input
-                type="text"
-                value={home.h1b || ''}
-                onChange={(e) => setHome((p) => ({ ...p, h1b: e.target.value }))}
-                placeholder="Default: Autonomous AI"
-                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-cyan-300 placeholder:text-slate-500 outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Primary Headline Part 3</label>
-              <input
-                type="text"
-                value={home.h1c || ''}
-                onChange={(e) => setHome((p) => ({ ...p, h1c: e.target.value }))}
-                placeholder="Default: & Growth Systems."
-                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-300">Hero Subheadline</label>
             <textarea
               rows={2}
-              value={home.subheadline || ''}
-              onChange={(e) => setHome((p) => ({ ...p, subheadline: e.target.value }))}
-              placeholder="Custom intro paragraph under your Home H1 headline..."
-              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
+              value={about.missionPara2 || ''}
+              onChange={(e) => setAbout((p) => ({ ...p, missionPara2: e.target.value }))}
+              placeholder="Mission paragraph 2..."
+              className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none"
             />
-          </div>
-        </div>
-        </div>
-      )}
-
-      {/* 1B. ABOUT PAGE */}
-      {subTab === 'about' && (
-        <div className="glass-card rounded-3xl p-5 sm:p-7 border border-white/10 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-lg font-bold text-white">About Page (Live URL: /about)</h2>
-              <p className="text-xs text-slate-400">Directly edits your About page headline, bio, and philosophy quote.</p>
-            </div>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => handleSaveSection('about', about, 'About Page')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
-            >
-              <Save className="w-3.5 h-3.5" /> Save About Page
-            </button>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Top Eyebrow Label</label>
-              <input
-                type="text"
-                value={about.eyebrow || ''}
-                onChange={(e) => setAbout((p) => ({ ...p, eyebrow: e.target.value }))}
-                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-cyan-300 outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">About Headline (H1)</label>
-              <input
-                type="text"
-                value={about.headline || ''}
-                onChange={(e) => setAbout((p) => ({ ...p, headline: e.target.value }))}
-                className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white outline-none"
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-300">Founder Bio Paragraph (leave blank for default)</label>
-            <textarea
-              rows={3}
-              value={about.bio || ''}
-              onChange={(e) => setAbout((p) => ({ ...p, bio: e.target.value }))}
-              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-slate-200 outline-none"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-300">Digital Philosophy Quote</label>
             <textarea
               rows={2}
               value={about.philosophy || ''}
               onChange={(e) => setAbout((p) => ({ ...p, philosophy: e.target.value }))}
-              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-slate-200 outline-none"
+              placeholder="Digital Philosophy Quote..."
+              className="w-full bg-[#05070B] border border-cyan-500/25 rounded-xl px-3 py-2 text-xs text-white outline-none"
             />
+          </div>
+
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-base font-bold text-white">Journey Milestones ({(about.journey || []).length})</h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setAbout((p) => ({
+                    ...p,
+                    journey: [
+                      ...(p.journey || []),
+                      { year: '2027', title: 'New Milestone', desc: '', lesson: 'Lesson: ' },
+                    ],
+                  }))
+                }
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/15 text-xs text-cyan-300 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Milestone
+              </button>
+            </div>
+            <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+              {(about.journey || []).map((j, idx) => (
+                <div key={idx} className="rounded-xl bg-[#05070B]/70 border border-white/10 p-3 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={j.year || ''}
+                      onChange={(e) =>
+                        setAbout((p) => ({
+                          ...p,
+                          journey: (p.journey || []).map((x, i) => (i === idx ? { ...x, year: e.target.value } : x)),
+                        }))
+                      }
+                      className="w-20 bg-[#070B14] border border-white/15 rounded-lg px-2.5 py-1 text-xs font-mono text-cyan-300 outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={j.title || ''}
+                      onChange={(e) =>
+                        setAbout((p) => ({
+                          ...p,
+                          journey: (p.journey || []).map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)),
+                        }))
+                      }
+                      className="flex-1 bg-[#070B14] border border-white/15 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAbout((p) => ({
+                          ...p,
+                          journey: (p.journey || []).filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="text-slate-400 hover:text-rose-300 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={j.desc || ''}
+                    onChange={(e) =>
+                      setAbout((p) => ({
+                        ...p,
+                        journey: (p.journey || []).map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)),
+                      }))
+                    }
+                    placeholder="Description..."
+                    className="w-full bg-[#070B14] border border-white/10 rounded-lg px-2.5 py-1 text-xs text-slate-300 outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={j.lesson || ''}
+                    onChange={(e) =>
+                      setAbout((p) => ({
+                        ...p,
+                        journey: (p.journey || []).map((x, i) => (i === idx ? { ...x, lesson: e.target.value } : x)),
+                      }))
+                    }
+                    placeholder="Lesson..."
+                    className="w-full bg-[#070B14] border border-white/10 rounded-lg px-2.5 py-1 text-[11px] font-mono text-cyan-300/90 outline-none"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-3">
+            <h3 className="font-display text-base font-bold text-white">Team &amp; Collaborators</h3>
+            {(about.teamRoles || []).map((tm, idx) => (
+              <div key={idx} className="grid sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={tm.role || ''}
+                  onChange={(e) =>
+                    setAbout((p) => ({
+                      ...p,
+                      teamRoles: (p.teamRoles || []).map((x, i) => (i === idx ? { ...x, role: e.target.value } : x)),
+                    }))
+                  }
+                  className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none"
+                />
+                <input
+                  type="text"
+                  value={tm.focus || ''}
+                  onChange={(e) =>
+                    setAbout((p) => ({
+                      ...p,
+                      teamRoles: (p.teamRoles || []).map((x, i) => (i === idx ? { ...x, focus: e.target.value } : x)),
+                    }))
+                  }
+                  className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 1D. EXPERTISE & SERVICES PAGE (Full Editor) */}
+      {subTab === 'expertise' && (
+        <div className="space-y-5">
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">
+                  Expertise &amp; Services (Live URL: /expertise)
+                </h2>
+                <p className="text-xs text-slate-400">Edit page header, stats, and all 4 core capability pillars.</p>
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSaveSection('expertise', expertise, 'Expertise Page')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer shrink-0"
+              >
+                <Save className="w-3.5 h-3.5" /> Save Expertise Page
+              </button>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={expertise.eyebrow || ''}
+                onChange={(e) => setExpertise((p) => ({ ...p, eyebrow: e.target.value }))}
+                placeholder="Eyebrow"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-cyan-300 outline-none"
+              />
+              <input
+                type="text"
+                value={expertise.headline || ''}
+                onChange={(e) => setExpertise((p) => ({ ...p, headline: e.target.value }))}
+                placeholder="Headline (H1)"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-sm text-white outline-none"
+              />
+            </div>
+            <textarea
+              rows={2}
+              value={expertise.subheadline || ''}
+              onChange={(e) => setExpertise((p) => ({ ...p, subheadline: e.target.value }))}
+              className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none"
+            />
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-base font-bold text-white">Service Pillars</h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setExpertise((p) => ({
+                    ...p,
+                    pillars: [
+                      ...(p.pillars || []),
+                      {
+                        num: String((p.pillars || []).length + 1).padStart(2, '0'),
+                        title: 'New Service Pillar',
+                        metric: 'Fast Delivery',
+                        img: COVER_PRESETS[0].url,
+                        desc: '',
+                        deliverables: ['Custom Deliverable'],
+                        tools: ['n8n', 'React'],
+                      },
+                    ],
+                  }))
+                }
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/15 text-xs text-cyan-300 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Pillar
+              </button>
+            </div>
+            {(expertise.pillars || []).map((pl, idx) => (
+              <div key={idx} className="glass-card rounded-2xl p-4 border border-white/10 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono text-cyan-400">PILLAR #{idx + 1}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpertise((p) => ({
+                        ...p,
+                        pillars: (p.pillars || []).filter((_, i) => i !== idx),
+                      }))
+                    }
+                    className="text-slate-400 hover:text-rose-300 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="grid sm:grid-cols-3 gap-2.5">
+                  <input
+                    type="text"
+                    value={pl.title || ''}
+                    onChange={(e) =>
+                      setExpertise((p) => ({
+                        ...p,
+                        pillars: (p.pillars || []).map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)),
+                      }))
+                    }
+                    placeholder="Pillar Title"
+                    className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={pl.metric || ''}
+                    onChange={(e) =>
+                      setExpertise((p) => ({
+                        ...p,
+                        pillars: (p.pillars || []).map((x, i) => (i === idx ? { ...x, metric: e.target.value } : x)),
+                      }))
+                    }
+                    placeholder="Metric (e.g., 140+ hrs/mo saved)"
+                    className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-emerald-300 outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={pl.img || ''}
+                    onChange={(e) =>
+                      setExpertise((p) => ({
+                        ...p,
+                        pillars: (p.pillars || []).map((x, i) => (i === idx ? { ...x, img: e.target.value } : x)),
+                      }))
+                    }
+                    placeholder="Image URL"
+                    className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-slate-300 outline-none"
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  value={pl.desc || ''}
+                  onChange={(e) =>
+                    setExpertise((p) => ({
+                      ...p,
+                      pillars: (p.pillars || []).map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)),
+                    }))
+                  }
+                  placeholder="Pillar description..."
+                  className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none"
+                />
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  <textarea
+                    rows={3}
+                    value={(pl.deliverables || []).join('\n')}
+                    onChange={(e) =>
+                      setExpertise((p) => ({
+                        ...p,
+                        pillars: (p.pillars || []).map((x, i) =>
+                          i === idx ? { ...x, deliverables: e.target.value.split('\n') } : x
+                        ),
+                      }))
+                    }
+                    placeholder="Deliverables (one per line)..."
+                    className="bg-[#05070B] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none"
+                  />
+                  <textarea
+                    rows={3}
+                    value={(pl.tools || []).join(', ')}
+                    onChange={(e) =>
+                      setExpertise((p) => ({
+                        ...p,
+                        pillars: (p.pillars || []).map((x, i) =>
+                          i === idx
+                            ? { ...x, tools: e.target.value.split(',').map((t) => t.trim()) }
+                            : x
+                        ),
+                      }))
+                    }
+                    placeholder="Tools (comma-separated)..."
+                    className="bg-[#05070B] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-cyan-200 outline-none"
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -875,43 +1456,77 @@ export const AdminCmsTab = ({ showNotice }) => {
         </div>
       )}
 
-      {/* 3. PORTFOLIO CASE STUDIES */}
+      {/* 3. PORTFOLIO PAGE (Header, Stats & Case Studies) */}
       {subTab === 'caseStudies' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-lg font-bold text-white">Portfolio Case Studies</h2>
-              <p className="text-xs text-slate-400">Add, edit, or delete projects displayed on /portfolio.</p>
+        <div className="space-y-5">
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">Portfolio Page (Live URL: /portfolio)</h2>
+                <p className="text-xs text-slate-400">Edit page header, impact strip &amp; all client case studies.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCaseStudies((p) => [
+                      {
+                        title: 'New Case Study',
+                        client: 'Global Client',
+                        category: 'AI Agents + n8n',
+                        metric: '+3x ROI',
+                        description: 'Describe the problem solved and measurable results achieved.',
+                        image: COVER_PRESETS[2].url,
+                      },
+                      ...p,
+                    ])
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.05] border border-white/15 text-xs text-cyan-300 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Case Study
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() =>
+                    handleSaveMultiple(
+                      [
+                        ['portfolioMeta', portfolioMeta],
+                        ['caseStudies', caseStudies],
+                      ],
+                      'Portfolio Page'
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" /> Save Portfolio
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setCaseStudies((p) => [
-                    {
-                      title: 'New Case Study',
-                      client: 'Global Client',
-                      category: 'AI Agents + n8n',
-                      metric: '+3x ROI',
-                      description: 'Describe the problem solved and measurable results achieved.',
-                      image: COVER_PRESETS[2].url,
-                    },
-                    ...p,
-                  ])
-                }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/15 text-xs text-cyan-300 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Case Study
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('caseStudies', caseStudies, 'Portfolio Case Studies')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
-              >
-                <Save className="w-3.5 h-3.5" /> Save Case Studies
-              </button>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={portfolioMeta.eyebrow || ''}
+                onChange={(e) => setPortfolioMeta((p) => ({ ...p, eyebrow: e.target.value }))}
+                placeholder="Portfolio Eyebrow"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-cyan-300 outline-none"
+              />
+              <input
+                type="text"
+                value={portfolioMeta.headline || ''}
+                onChange={(e) => setPortfolioMeta((p) => ({ ...p, headline: e.target.value }))}
+                placeholder="Portfolio Headline (H1)"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-sm text-white outline-none"
+              />
             </div>
+            <input
+              type="text"
+              value={portfolioMeta.subheadline || ''}
+              onChange={(e) => setPortfolioMeta((p) => ({ ...p, subheadline: e.target.value }))}
+              placeholder="Portfolio Subheadline..."
+              className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none"
+            />
           </div>
 
           <div className="space-y-3">
@@ -986,6 +1601,143 @@ export const AdminCmsTab = ({ showNotice }) => {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* 4. AI LAB PAGE (Header + Prototypes) */}
+      {subTab === 'aiLab' && (
+        <div className="space-y-5">
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-white">AI Lab Page (Live URL: /ai-lab)</h2>
+                <p className="text-xs text-slate-400">Edit page headline, prototypes &amp; bottom CTA.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setAiLabItems((p) => [
+                      ...p,
+                      { name: 'New AI Prototype', status: 'Live Prototype', desc: '' },
+                    ])
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.05] border border-white/15 text-xs text-cyan-300 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Demo
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() =>
+                    handleSaveMultiple(
+                      [
+                        ['aiLabMeta', aiLabMeta],
+                        ['aiLabItems', aiLabItems],
+                      ],
+                      'AI Lab Page'
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" /> Save AI Lab
+                </button>
+              </div>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={aiLabMeta.eyebrow || ''}
+                onChange={(e) => setAiLabMeta((p) => ({ ...p, eyebrow: e.target.value }))}
+                placeholder="AI Lab Eyebrow"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-cyan-300 outline-none"
+              />
+              <input
+                type="text"
+                value={aiLabMeta.headline || ''}
+                onChange={(e) => setAiLabMeta((p) => ({ ...p, headline: e.target.value }))}
+                placeholder="AI Lab Headline (H1)"
+                className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-sm text-white outline-none"
+              />
+            </div>
+            <input
+              type="text"
+              value={aiLabMeta.subheadline || ''}
+              onChange={(e) => setAiLabMeta((p) => ({ ...p, subheadline: e.target.value }))}
+              placeholder="AI Lab Subheadline..."
+              className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none"
+            />
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            {aiLabItems.map((item, idx) => (
+              <div key={idx} className="glass-card rounded-2xl p-4 border border-white/10 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono text-cyan-400">DEMO #{idx + 1}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAiLabItems((p) => p.filter((_, i) => i !== idx))}
+                    className="text-slate-400 hover:text-rose-300 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={item.name ?? item.title ?? ''}
+                    onChange={(e) =>
+                      setAiLabItems((p) => p.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))
+                    }
+                    placeholder="Demo Title"
+                    className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={item.status || ''}
+                    onChange={(e) =>
+                      setAiLabItems((p) => p.map((x, i) => (i === idx ? { ...x, status: e.target.value } : x)))
+                    }
+                    placeholder="Status (e.g., Live Prototype)"
+                    className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-cyan-300 outline-none"
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  value={item.desc || ''}
+                  onChange={(e) =>
+                    setAiLabItems((p) => p.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))
+                  }
+                  placeholder="Demo description..."
+                  className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+          </div>
+
+          {showLivePreview && (
+            <aside className="lg:col-span-5 lg:sticky lg:top-20 min-w-0">
+              <CmsPagePreview
+                subTab={subTab}
+                founder={founder}
+                home={home}
+                about={about}
+                expertise={expertise}
+                ventures={ventures}
+                portfolioMeta={portfolioMeta}
+                caseStudies={caseStudies}
+                aiLabMeta={aiLabMeta}
+                aiLabItems={aiLabItems}
+                contact={contact}
+                settings={settings}
+                customPage={activeCustomPg}
+              />
+            </aside>
+          )}
         </div>
       )}
 
@@ -1295,86 +2047,6 @@ export const AdminCmsTab = ({ showNotice }) => {
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. AI LAB DEMOS */}
-      {subTab === 'aiLab' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-lg font-bold text-white">AI Lab Prototypes</h2>
-              <p className="text-xs text-slate-400">Manage interactive demos shown on /ai-lab.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setAiLabItems((p) => [
-                    ...p,
-                    { title: 'New AI Prototype', status: 'Live Prototype', desc: '' },
-                  ])
-                }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/15 text-xs text-cyan-300 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Demo
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => handleSaveSection('aiLabItems', aiLabItems, 'AI Lab Demos')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
-              >
-                <Save className="w-3.5 h-3.5" /> Save AI Lab
-              </button>
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-4">
-            {aiLabItems.map((item, idx) => (
-              <div key={idx} className="glass-card rounded-2xl p-4 border border-white/10 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-cyan-400">DEMO #{idx + 1}</span>
-                  <button
-                    type="button"
-                    onClick={() => setAiLabItems((p) => p.filter((_, i) => i !== idx))}
-                    className="text-slate-400 hover:text-rose-300 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <input
-                    type="text"
-                    value={item.title || ''}
-                    onChange={(e) =>
-                      setAiLabItems((p) => p.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)))
-                    }
-                    placeholder="Demo Title"
-                    className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={item.status || ''}
-                    onChange={(e) =>
-                      setAiLabItems((p) => p.map((x, i) => (i === idx ? { ...x, status: e.target.value } : x)))
-                    }
-                    placeholder="Status (e.g., Live Prototype)"
-                    className="bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-cyan-300 outline-none"
-                  />
-                </div>
-                <textarea
-                  rows={2}
-                  value={item.desc || ''}
-                  onChange={(e) =>
-                    setAiLabItems((p) => p.map((x, i) => (i === idx ? { ...x, desc: e.target.value } : x)))
-                  }
-                  placeholder="Demo description..."
-                  className="w-full bg-[#05070B] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none"
-                />
-              </div>
-            ))}
           </div>
         </div>
       )}

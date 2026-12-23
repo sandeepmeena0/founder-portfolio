@@ -193,13 +193,205 @@ export const DEFAULT_SITE_CONTENT = {
     subheadline: '',
     btn1: '',
     btn2: '',
+    metrics: [
+      { val: '40+', label: 'Systems Deployed' },
+      { val: '12K+', label: 'Hours Automated' },
+      { val: '11', label: 'Countries Served' },
+    ],
+    testimonialsEyebrow: '',
+    testimonialsTitle: '',
+    testimonials: [
+      {
+        quote:
+          '“Avinash and the Infotive team automated our entire HubSpot + Slack lead pipeline in 12 days. We saved 140+ hours in month one.”',
+        author: 'Marcus Vance',
+        role: 'COO, CloudScale SaaS (USA)',
+      },
+      {
+        quote:
+          '“Our new Webflow site paired with their RAG AI Advisor doubled our qualified demo bookings within 4 weeks of launch.”',
+        author: 'Elena Rostova',
+        role: 'Managing Partner, Apex FinTech (UK)',
+      },
+      {
+        quote:
+          '“Their combination of Video Production, Meta Ads, and WhatsApp automation delivered a 4.1x ROAS on our Dubai campaign.”',
+        author: 'Tariq Al-Mansoor',
+        role: 'Director, Horizon Properties (UAE)',
+      },
+    ],
   },
   about: {
     eyebrow: 'About The Founder & Team',
     headline: 'Building the AI-First Operating System for Modern Businesses.',
     bio: '',
+    stats: [
+      { val: '40+', label: 'Systems Shipped' },
+      { val: '1,500+', label: 'Code of School Learners' },
+      { val: '11', label: 'Countries Served' },
+    ],
+    missionEyebrow: '01 • Founder Thinking & Vision',
+    missionHeading: 'The Mind Behind the Mission',
+    missionPara1:
+      'I believe modern businesses rarely suffer from a lack of effort—they suffer from fragmented tools, slow manual handoffs, and disconnected execution. My mission is to bring clarity, automation, and creative momentum under one roof so founders can focus on strategy and customers instead of repetitive ops.',
+    missionPara2:
+      'Whether it is an autonomous AI agent qualifying leads at midnight, a sub-second website, a performance ad funnel, or a brand film that builds instant credibility, I think in connected systems—not isolated deliverables.',
     philosophy:
       'Technology builds speed. Trust builds longevity. When AI and automation are designed with human judgment and transparency, businesses scale without losing their soul.',
+    journey: [
+      {
+        year: '2017',
+        title: 'First Steps in Code & Curiosity',
+        desc: 'Started exploring programming, web fundamentals, and how software solves everyday problems.',
+        lesson: 'Lesson: Strong fundamentals compound faster than chasing shortcuts.',
+      },
+      {
+        year: '2018',
+        title: 'Early Freelance & Client Projects',
+        desc: 'Delivered first websites and digital setups for local businesses and growing creators.',
+        lesson: 'Lesson: Listening to the customer matters more than showing off code.',
+      },
+      {
+        year: '2020',
+        title: 'Digital Marketing & Growth Foundations',
+        desc: 'Expanded into performance ads, SEO, and online funnels during the digital-first shift.',
+        lesson: 'Lesson: Great products stay invisible without distribution and storytelling.',
+      },
+      {
+        year: '2021',
+        title: 'Web, Product & Media Systems',
+        desc: 'Built custom websites, landing pages, and video-led digital campaigns for early-stage startups.',
+        lesson: 'Lesson: Fast, clean execution earns more trust than slide decks.',
+      },
+      {
+        year: '2022',
+        title: 'First Automation & AI Workflows',
+        desc: 'Connected forms, CRMs, and marketing tools with no-code automation to save teams hours weekly.',
+        lesson: 'Lesson: Removing repetitive work unlocks leverage no extra hire can match.',
+      },
+      {
+        year: '2023',
+        title: 'Founded Infotive Solutions',
+        desc: 'Brought AI Automation, Website Development, Digital Marketing, and Video Production under one unified roof.',
+        lesson: 'Lesson: Clients want one accountable partner, not four disconnected vendors.',
+      },
+      {
+        year: '2024',
+        title: 'Launched Code of School',
+        desc: 'Created an EdTech ecosystem empowering 1,500+ learners with practical AI, Automation, and coding skills.',
+        lesson: 'Lesson: Teaching sharpens your own systems thinking faster than anything else.',
+      },
+      {
+        year: '2026',
+        title: 'Autonomous AI Systems Globally',
+        desc: '40+ enterprise AI agents, n8n/Make pipelines, and growth ecosystems deployed across 11 countries.',
+        lesson: 'Lesson: Reliability and human guardrails beat flashy AI demos every time.',
+      },
+    ],
+    principles: [
+      { num: '01', title: 'Think Long Term', desc: 'Choose scalable architecture and lasting partnerships over short-term shortcuts.' },
+      { num: '02', title: 'Build with Purpose', desc: 'Every workflow, website, or video must solve a real, measurable business problem.' },
+      { num: '03', title: 'Trust Before Growth', desc: 'Honest communication and transparency always come before chasing bigger deals.' },
+      { num: '04', title: 'Innovate Continuously', desc: 'Keep testing new AI models, automation tools, and creative formats every week.' },
+      { num: '05', title: 'Focus on Real Impact', desc: 'Measure success by hours saved, leads converted, and revenue generated—never hype.' },
+    ],
+    teamRoles: [
+      { role: 'Mentors & Advisors', focus: 'Industry leaders guiding long-term strategy, product discipline, and ethical AI adoption.' },
+      { role: 'AI & Automation Team', focus: 'Engineers crafting RAG agents, n8n/Make pipelines, and fault-tolerant APIs.' },
+      { role: 'Web, Growth & Video Crew', focus: 'Webflow/MERN developers, performance marketers, and creative filmmakers working as one.' },
+      { role: 'Clients & Collaborators', focus: 'Founders across 11 countries co-creating systems that deliver real operational leverage.' },
+    ],
+  },
+  expertise: {
+    eyebrow: 'What We Do Best',
+    headline: 'Four integrated capabilities under one roof.',
+    subheadline:
+      'Most agencies split technology, marketing, and creative into disconnected silos. Infotive Solutions unites AI Automation, Website Development, Digital Marketing, and Video Production into one cohesive growth engine.',
+    stats: [
+      { val: '4', label: 'Core Pillars' },
+      { val: '14 Days', label: 'Avg. Sprint Delivery' },
+      { val: '100%', label: 'Client Ownership' },
+    ],
+    pillars: [
+      {
+        num: '01',
+        title: 'AI & Automation',
+        metric: '140+ hrs/mo saved',
+        img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fm=webp&fit=crop&w=1400&q=82',
+        desc: 'We build production-grade AI agents (RAG chatbots, Voice-to-CRM, WhatsApp bots) and fault-tolerant n8n/Make pipelines with error-retry, logging, and human-in-the-loop approvals.',
+        deliverables: [
+          'Custom RAG Chatbots trained on your docs',
+          'n8n & Make CRM / Slack orchestration',
+          'WhatsApp & Web 24/7 lead qualification',
+          'Voice-to-CRM & automated reporting',
+        ],
+        tools: ['OpenAI / Gemini', 'n8n & Make', 'Vector DB (RAG)', 'Python & Node APIs', 'WhatsApp Cloud'],
+      },
+      {
+        num: '02',
+        title: 'Website Development',
+        metric: '3.4x conversion lift',
+        img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fm=webp&fit=crop&w=1400&q=82',
+        desc: 'Sub-second Webflow, React, and MERN stack websites engineered for conversion—complete with Schema.org JSON-LD, Lenis smooth scroll, and live API/AI integrations.',
+        deliverables: [
+          'Custom Webflow CMS & animated UI',
+          'Full-stack React / MERN web apps',
+          'Admin dashboards & client portals',
+          'Technical SEO & Core Web Vitals (<1s)',
+        ],
+        tools: ['Webflow + CMS', 'React / Vite', 'MongoDB & Express', 'Tailwind CSS', 'JSON-LD Schema'],
+      },
+      {
+        num: '03',
+        title: 'Digital Marketing',
+        metric: '3.5x–4.1x ad ROAS',
+        img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fm=webp&fit=crop&w=1400&q=82',
+        desc: 'Full-funnel performance marketing combining Meta Conversions API (CAPI), Google Search/YouTube Ads, technical SEO, and automated WhatsApp/email nurture sequences.',
+        deliverables: [
+          'Meta & Google performance ad campaigns',
+          'Server-side CAPI & GA4 attribution',
+          'Automated email & WhatsApp retargeting',
+          'Conversion rate optimization & weekly KPIs',
+        ],
+        tools: ['Meta CAPI & Pixel', 'Google Ads', 'Technical SEO', 'Looker Studio', 'CRM Funnels'],
+      },
+      {
+        num: '04',
+        title: 'Video Production',
+        metric: '1.2M+ organic views',
+        img: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fm=webp&fit=crop&w=1400&q=82',
+        desc: 'End-to-end video production from 3-second hook scripting and studio shoots to high-retention Reels, brand films, and motion graphics built to convert cold traffic.',
+        deliverables: [
+          'Flagship brand films & founder stories',
+          'Monthly Reels, Shorts & LinkedIn clips',
+          'Motion graphics & UI product explainers',
+          '3-second hook variations for paid ads',
+        ],
+        tools: ['Premiere Pro', 'After Effects', 'DaVinci Resolve', 'Hook Scripting', 'Sound Design'],
+      },
+    ],
+  },
+  portfolioMeta: {
+    eyebrow: 'Selected Work • 2023–2026',
+    headline: 'Systems built to perform in the real world.',
+    subheadline:
+      'Every project combines engineering rigor, measurable ROI, and sleek execution across AI, Web, Marketing, and Video.',
+    stats: [
+      { val: '40+', label: 'Production Systems' },
+      { val: '12,000+', label: 'Hours Automated' },
+      { val: '3.5x', label: 'Avg. Campaign ROAS' },
+      { val: '11', label: 'Countries Served' },
+    ],
+    ctaHeading: 'Have a project that deserves this level of execution?',
+    ctaSub: 'Talk directly with Avinash Gour & the Infotive Solutions engineering team.',
+  },
+  aiLabMeta: {
+    eyebrow: 'Experimental R&D Lab',
+    headline: "Where tomorrow's autonomous tools are prototyped.",
+    subheadline:
+      'Internal agents, automation experiments, and AI utilities built by Avinash Gour & the Infotive Solutions lab before rolling out to clients.',
+    ctaHeading: 'Want a custom AI prototype?',
+    ctaSub: 'We ship working MVP agents in 7–14 days.',
   },
   contact: {
     eyebrow: "Let's Build Together",
@@ -216,6 +408,7 @@ export const DEFAULT_SITE_CONTENT = {
     announcementBanner: '',
     footerCtaHeading: 'Ready to scale your operations?',
     footerCtaSub: 'Book a strategy call with Avinash Gour & the Infotive Solutions team.',
+    footerCopyright: '',
     webhookUrl: '',
     alertEmail: '',
     autoReplyEnabled: true,
@@ -250,8 +443,62 @@ const mergeSiteContent = (overrides = {}) => ({
   aiLabItems: Array.isArray(overrides.aiLabItems)
     ? overrides.aiLabItems
     : DEFAULT_SITE_CONTENT.aiLabItems,
-  home: { ...DEFAULT_SITE_CONTENT.home, ...(overrides.home || {}) },
-  about: { ...DEFAULT_SITE_CONTENT.about, ...(overrides.about || {}) },
+  home: {
+    ...DEFAULT_SITE_CONTENT.home,
+    ...(overrides.home || {}),
+    metrics:
+      Array.isArray(overrides.home?.metrics) && overrides.home.metrics.length > 0
+        ? overrides.home.metrics
+        : DEFAULT_SITE_CONTENT.home.metrics,
+    testimonials:
+      Array.isArray(overrides.home?.testimonials) && overrides.home.testimonials.length > 0
+        ? overrides.home.testimonials
+        : DEFAULT_SITE_CONTENT.home.testimonials,
+  },
+  about: {
+    ...DEFAULT_SITE_CONTENT.about,
+    ...(overrides.about || {}),
+    stats:
+      Array.isArray(overrides.about?.stats) && overrides.about.stats.length > 0
+        ? overrides.about.stats
+        : DEFAULT_SITE_CONTENT.about.stats,
+    journey:
+      Array.isArray(overrides.about?.journey) && overrides.about.journey.length > 0
+        ? overrides.about.journey
+        : DEFAULT_SITE_CONTENT.about.journey,
+    principles:
+      Array.isArray(overrides.about?.principles) && overrides.about.principles.length > 0
+        ? overrides.about.principles
+        : DEFAULT_SITE_CONTENT.about.principles,
+    teamRoles:
+      Array.isArray(overrides.about?.teamRoles) && overrides.about.teamRoles.length > 0
+        ? overrides.about.teamRoles
+        : DEFAULT_SITE_CONTENT.about.teamRoles,
+  },
+  expertise: {
+    ...DEFAULT_SITE_CONTENT.expertise,
+    ...(overrides.expertise || {}),
+    stats:
+      Array.isArray(overrides.expertise?.stats) && overrides.expertise.stats.length > 0
+        ? overrides.expertise.stats
+        : DEFAULT_SITE_CONTENT.expertise.stats,
+    pillars:
+      Array.isArray(overrides.expertise?.pillars) && overrides.expertise.pillars.length > 0
+        ? overrides.expertise.pillars
+        : DEFAULT_SITE_CONTENT.expertise.pillars,
+  },
+  portfolioMeta: {
+    ...DEFAULT_SITE_CONTENT.portfolioMeta,
+    ...(overrides.portfolioMeta || {}),
+    stats:
+      Array.isArray(overrides.portfolioMeta?.stats) && overrides.portfolioMeta.stats.length > 0
+        ? overrides.portfolioMeta.stats
+        : DEFAULT_SITE_CONTENT.portfolioMeta.stats,
+  },
+  aiLabMeta: {
+    ...DEFAULT_SITE_CONTENT.aiLabMeta,
+    ...(overrides.aiLabMeta || {}),
+  },
   contact: { ...DEFAULT_SITE_CONTENT.contact, ...(overrides.contact || {}) },
   customPages: Array.isArray(overrides.customPages)
     ? overrides.customPages

@@ -58,24 +58,33 @@ export const Hero = () => {
 
             {/* Precision Metrics Bar */}
             <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/10 max-w-lg">
-              <div>
-                <div className="font-display text-3xl font-bold text-white">40+</div>
-                <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
-                  {t.hero.m1}
-                </div>
-              </div>
-              <div>
-                <div className="font-display text-3xl font-bold text-cyan-400">12K+</div>
-                <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
-                  {t.hero.m2}
-                </div>
-              </div>
-              <div>
-                <div className="font-display text-3xl font-bold text-white">11</div>
-                <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
-                  {t.hero.m3}
-                </div>
-              </div>
+              {(home.metrics && home.metrics.length > 0
+                ? home.metrics
+                : [
+                    { val: '40+', label: t.hero.m1 },
+                    { val: '12K+', label: t.hero.m2 },
+                    { val: '11', label: t.hero.m3 },
+                  ]
+              ).map((m, idx) => {
+                const defaultLabels = ['Systems Deployed', 'Hours Automated', 'Countries Served'];
+                const fallbackTranslated = [t.hero.m1, t.hero.m2, t.hero.m3][idx] || m.label;
+                const displayLabel =
+                  m.label && m.label !== defaultLabels[idx] ? m.label : fallbackTranslated;
+                return (
+                  <div key={idx}>
+                    <div
+                      className={`font-display text-3xl font-bold ${
+                        idx === 1 ? 'text-cyan-400' : 'text-white'
+                      }`}
+                    >
+                      {m.val}
+                    </div>
+                    <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
+                      {displayLabel}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
