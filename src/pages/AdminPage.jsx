@@ -1369,6 +1369,8 @@ export const AdminPage = () => {
         {activeTab === 'dashboard' && (
           <AdminDashboardOverview
             blogStats={stats}
+            blogs={blogs}
+            storageMode={storageMode}
             newLeadsCount={newLeadsCount}
             onNavigate={handleSelectTab}
           />

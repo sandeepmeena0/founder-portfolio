@@ -1,22 +1,27 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   Activity,
+  BookOpen,
   Bot,
   Clock,
   Download,
   FilePlus2,
   Globe,
+  History,
+  Image as ImageIcon,
   Inbox,
   MapPin,
   MonitorSmartphone,
   MousePointerClick,
   RefreshCw,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
   X,
 } from 'lucide-react';
 import { fetchAdminAnalytics } from '../utils/tracker';
 import { WORLD_COUNTRIES } from '../data/worldMapCountries';
+import { useSiteContent } from '../context/SiteContentContext';
 
 const formatDuration = (sec) => {
   if (!sec || sec <= 0) return '—';
@@ -783,7 +788,14 @@ const WorldVisitorMap = ({ points = [], countryBreakdown = [] }) => {
 };
 
 // 1. EXECUTIVE DASHBOARD HOME (Interactive & High-Signal)
-export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate }) => {
+export const AdminDashboardOverview = ({
+  blogStats,
+  blogs = [],
+  storageMode = 'server',
+  newLeadsCount,
+  onNavigate,
+}) => {
+  const { siteContent } = useSiteContent();
   const [dashRange, setDashRange] = useState('7d');
   const { loading, data, refresh } = useAnalyticsData(dashRange);
   const kpis = data?.kpis || {};
@@ -793,8 +805,18 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
   const totalDevices = Math.max(1, devices.reduce((a, b) => a + (b.count || 0), 0));
   const topSources = (data?.sourceBreakdown || []).slice(0, 4);
   const latestVisits = (data?.recentVisitors || []).slice(0, 4);
+  const recentLeads = data?.recentLeads || [];
+  const formBreakdown = data?.formBreakdown || [];
+  const topClickedCtas = data?.topClickedCtas || [];
+  const recentAudit = data?.recentAudit || [];
+  const mapPoints = data?.mapPoints || [];
+  const hiddenPagesCount = Object.values(siteContent.hiddenPages || {}).filter(Boolean).length;
+  const customPagesCount = (siteContent.customPages || []).length;
+  const recentBlogs = (blogs || []).slice(0, 4);
   const rangeTitle =
-    dashRange === '24h'
+    dashRange === '30m'
+      ? 'Last 30 Minutes'
+      : dashRange === '24h'
       ? 'Last 24 Hours'
       : dashRange === '7d'
       ? 'Last 7 Days'
@@ -826,6 +848,7 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-full bg-white/[0.05] border border-white/10 p-0.5 text-[11px] font-mono">
             {[
+              { id: '30m', label: '30m' },
               { id: '24h', label: '24h' },
               { id: '7d', label: '7d' },
               { id: '30d', label: '30d' },
@@ -876,9 +899,9 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           { label: `${dashRange.toUpperCase()} Page Views`, val: kpis.totalViews || 0, sub: `${kpis.uniqueVisitors || 0} unique • Avg ${formatDuration(kpis.avgTimeSec)}`, color: 'text-cyan-400', tab: 'traffic' },
-          { label: 'New Form Leads', val: newLeadsCount || 0, sub: `${kpis.totalLeads || 0} in range • ${kpis.conversionRate || 0}% conv.`, color: 'text-amber-400', tab: 'leads' },
-          { label: 'Published Blogs', val: blogStats.published || 0, sub: `${blogStats.scheduled || 0} scheduled • ${blogStats.drafts || 0} drafts`, color: 'text-emerald-400', tab: 'history' },
-          { label: 'Top Country', val: kpis.topCountry || '—', sub: `Top page: ${kpis.topPage || '/'}`, color: 'text-white', tab: 'locations' },
+          { label: 'Form Leads & Conv.', val: newLeadsCount || 0, sub: `${kpis.totalLeads || 0} in range • ${kpis.conversionRate || 0}% conv.`, color: 'text-amber-400', tab: 'leads' },
+          { label: 'Reader Engagement', val: `${kpis.avgScrollPct || 0}%`, sub: `Avg Scroll • ${kpis.returningPct || 0}% returning`, color: 'text-indigo-400', tab: 'visitors' },
+          { label: 'Blogs & Reach', val: `${blogStats.published || 0} Live`, sub: `${kpis.topCountry || '—'} top • ${blogStats.scheduled || 0} sched.`, color: 'text-emerald-400', tab: 'history' },
         ].map((card) => (
           <button
             key={card.label}
@@ -922,12 +945,14 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
 
         <div className="lg:col-span-4 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-3">
           <h2 className="font-display text-lg font-bold text-white">Quick Shortcuts</h2>
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {[
-              { label: 'Write & Publish Blog', desc: 'Open editor with Smart Paste', tab: 'editor', icon: FilePlus2 },
-              { label: 'Manage Website Pages', desc: 'Edit Home, Portfolio, AI Lab or add pages', tab: 'cms', icon: SlidersHorizontal },
-              { label: 'View All Form Leads', desc: 'Calls, SEO & Growth Plan requests', tab: 'leads', icon: Inbox },
-              { label: 'World Map & Locations', desc: 'See exact cities & countries', tab: 'locations', icon: MapPin },
+              { label: 'Write & Publish Blog', desc: 'Open editor with Smart Paste & SEO', tab: 'editor', icon: FilePlus2 },
+              { label: 'Manage Pages & SEO', desc: `${customPagesCount} custom • ${hiddenPagesCount} hidden pages`, tab: 'cms', icon: SlidersHorizontal },
+              { label: 'View All Form Leads', desc: 'Calls, SEO & Growth Plan CRM', tab: 'leads', icon: Inbox },
+              { label: 'World Map & Locations', desc: `${mapPoints.length} live cities plotted`, tab: 'locations', icon: MapPin },
+              { label: 'Media Library & Photos', desc: 'Reuse cover & founder photos', tab: 'media', icon: ImageIcon },
+              { label: 'Alerts, Webhook & Audit', desc: 'WhatsApp, Auto-Reply & logs', tab: 'activity', icon: ShieldCheck },
             ].map((sc) => {
               const Icon = sc.icon;
               return (
@@ -978,7 +1003,9 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
                   <div key={pg.path} className="space-y-1">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-mono text-slate-200 truncate">{pg.path}</span>
-                      <span className="font-mono text-cyan-300 shrink-0">{pg.views}</span>
+                      <span className="font-mono text-cyan-300 shrink-0">
+                        {pg.views} <span className="text-slate-500">({pg.avgScrollPct || 0}% scrl)</span>
+                      </span>
                     </div>
                     <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
                       <div
@@ -1030,6 +1057,23 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
                     className="px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-mono text-slate-300"
                   >
                     {src.source}: <strong className="text-white">{src.count}</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {topClickedCtas.length > 0 && (
+            <div className="space-y-1 pt-1 border-t border-white/10">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-amber-300/90">
+                Top Clicked CTAs
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {topClickedCtas.slice(0, 3).map((cta) => (
+                  <span
+                    key={cta.label}
+                    className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-400/25 text-[10px] font-mono text-amber-200 max-w-[155px] truncate"
+                  >
+                    {cta.label} ({cta.count})
                   </span>
                 ))}
               </div>
@@ -1087,90 +1131,362 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
         </div>
       </div>
 
-      {/* AI Twin Bot: Most Asked Client Questions */}
-      {(() => {
-        const botList = data?.topChatbotQuestions || [];
-        const totalBotClicks = botList.reduce((acc, q) => acc + (q.clicks || 0), 0);
-        const topBot = botList[0];
-        return (
-          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
-                  <Bot className="w-4 h-4 text-cyan-400" />
-                </div>
-                <div>
-                  <h2 className="font-display text-base sm:text-lg font-bold text-white">
-                    AI Bot — Most Asked Client Questions
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    {totalBotClicks > 0
-                      ? `${totalBotClicks} total client question clicks tracked across ${botList.length} prompts`
-                      : 'Live tracking active — question clicks from Home AI Twin Chatbot appear here'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('cms')}
-                className="text-xs font-mono text-cyan-300 hover:text-white cursor-pointer shrink-0"
-              >
-                Edit Bot FAQs →
-              </button>
+      {/* Live World Visitor Map + Top Countries Snapshot */}
+      <div className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+              <Globe className="w-4 h-4 text-cyan-400" />
             </div>
+            <div>
+              <h2 className="font-display text-base sm:text-lg font-bold text-white">
+                Global Visitor Map &amp; Top Locations
+              </h2>
+              <p className="text-xs text-slate-400">
+                {mapPoints.length} mapped cities across {(data?.countryBreakdown || []).length} countries in {rangeTitle}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('locations')}
+            className="text-xs font-mono text-cyan-300 hover:text-white cursor-pointer shrink-0"
+          >
+            Full Interactive Map →
+          </button>
+        </div>
 
-            {botList.length === 0 ? (
-              <div className="rounded-2xl bg-white/[0.02] border border-white/10 p-5 text-center text-xs text-slate-400">
-                No AI Bot question clicks recorded yet. Ask or click a question in the Home page AI Chatbot to see live client demand here.
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {topBot && (
-                  <div className="rounded-2xl bg-cyan-500/[0.07] border border-cyan-400/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 block">
-                        #1 Most Asked Client Question
-                      </span>
-                      <span className="text-sm font-semibold text-white break-words">
-                        {topBot.question}
-                      </span>
-                    </div>
-                    <span className="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-xs font-mono font-bold text-cyan-200 shrink-0">
-                      {topBot.clicks} clicks
-                    </span>
+        {(data?.countryBreakdown || []).length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {(data?.countryBreakdown || []).slice(0, 6).map((c) => (
+              <span
+                key={c.country}
+                className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-mono text-slate-200"
+              >
+                {c.country}: <strong className="text-cyan-300">{c.views}</strong> views ({c.uniqueVisitors} uniq)
+              </span>
+            ))}
+          </div>
+        )}
+
+        <WorldVisitorMap points={mapPoints} countryBreakdown={data?.countryBreakdown || []} />
+      </div>
+
+      {/* Side-by-Side: AI Bot Top Questions + Recent Leads & Forms CRM */}
+      <div className="grid lg:grid-cols-12 gap-6 min-w-0">
+        {/* AI Twin Bot: Most Asked Client Questions */}
+        {(() => {
+          const botList = data?.topChatbotQuestions || [];
+          const totalBotClicks = botList.reduce((acc, q) => acc + (q.clicks || 0), 0);
+          const topBot = botList[0];
+          return (
+            <div className="lg:col-span-6 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                    <Bot className="w-4 h-4 text-cyan-400" />
                   </div>
-                )}
-                <div className="grid sm:grid-cols-2 gap-2.5">
-                  {botList.map((item, idx) => {
-                    const maxC = Math.max(1, topBot?.clicks || 1);
-                    const w = Math.max(8, Math.round(((item.clicks || 0) / maxC) * 100));
-                    return (
-                      <div
-                        key={item.question || idx}
-                        className="relative rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
-                      >
-                        <div
-                          className="absolute inset-y-0 left-0 bg-cyan-500/12 pointer-events-none"
-                          style={{ width: `${w}%` }}
-                        />
-                        <div className="relative z-10 min-w-0 flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-slate-400 shrink-0">
-                            #{idx + 1}
-                          </span>
-                          <span className="text-slate-100 truncate">{item.question}</span>
-                        </div>
-                        <span className="relative z-10 font-mono text-cyan-300 font-semibold shrink-0">
-                          {item.clicks}
+                  <div className="min-w-0">
+                    <h2 className="font-display text-base font-bold text-white truncate">
+                      AI Bot — Most Asked Questions
+                    </h2>
+                    <p className="text-[11px] text-slate-400 truncate">
+                      {totalBotClicks > 0
+                        ? `${totalBotClicks} total clicks across ${botList.length} prompts`
+                        : 'Tracks client questions on Home AI Chatbot'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('cms')}
+                  className="text-xs font-mono text-cyan-300 hover:text-white cursor-pointer shrink-0"
+                >
+                  Edit FAQs →
+                </button>
+              </div>
+
+              {botList.length === 0 ? (
+                <div className="rounded-2xl bg-white/[0.02] border border-white/10 p-5 text-center text-xs text-slate-400">
+                  No AI Bot clicks yet. Click any question in Home AI Chatbot to track client interest.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {topBot && (
+                    <div className="rounded-2xl bg-cyan-500/[0.07] border border-cyan-400/30 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 block">
+                          #1 Client Question
+                        </span>
+                        <span className="text-xs sm:text-sm font-semibold text-white line-clamp-2">
+                          {topBot.question}
                         </span>
                       </div>
-                    );
-                  })}
+                      <span className="px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-xs font-mono font-bold text-cyan-200 shrink-0">
+                        {topBot.clicks}
+                      </span>
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    {botList.slice(0, 5).map((item, idx) => {
+                      const maxC = Math.max(1, topBot?.clicks || 1);
+                      const w = Math.max(8, Math.round(((item.clicks || 0) / maxC) * 100));
+                      return (
+                        <div
+                          key={item.question || idx}
+                          className="relative rounded-xl bg-white/[0.03] border border-white/10 overflow-hidden px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                        >
+                          <div
+                            className="absolute inset-y-0 left-0 bg-cyan-500/12 pointer-events-none"
+                            style={{ width: `${w}%` }}
+                          />
+                          <div className="relative z-10 min-w-0 flex items-center gap-2">
+                            <span className="font-mono text-[10px] text-slate-400 shrink-0">#{idx + 1}</span>
+                            <span className="text-slate-100 truncate">{item.question}</span>
+                          </div>
+                          <span className="relative z-10 font-mono text-cyan-300 font-semibold shrink-0">
+                            {item.clicks}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* Recent Leads & Form Breakdown */}
+        <div className="lg:col-span-6 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-amber-500/20 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                <Inbox className="w-4 h-4 text-amber-400" />
               </div>
-            )}
+              <div className="min-w-0">
+                <h2 className="font-display text-base font-bold text-white truncate">
+                  Recent Form Leads &amp; Inquiries
+                </h2>
+                <p className="text-[11px] text-slate-400 truncate">
+                  Contact Calls, Growth Plans, SEO &amp; Tool submissions
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('leads')}
+              className="text-xs font-mono text-cyan-300 hover:text-white cursor-pointer shrink-0"
+            >
+              Open Leads CRM →
+            </button>
           </div>
-        );
-      })()}
+
+          {formBreakdown.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {formBreakdown.map((fb) => (
+                <span
+                  key={fb.formType}
+                  className="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-[10px] font-mono text-slate-300"
+                >
+                  {fb.formType}: <strong className="text-amber-300">{fb.count}</strong>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {recentLeads.length === 0 ? (
+            <div className="rounded-2xl bg-white/[0.02] border border-white/10 p-5 text-center text-xs text-slate-400">
+              No form submissions in {rangeTitle}. Submissions from Contact, Growth Plan, and Free Tools appear here automatically.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {recentLeads.map((ld) => (
+                <div
+                  key={ld._id}
+                  className="rounded-xl bg-white/[0.03] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-white truncate">
+                        {ld.name || ld.email || ld.targetUrl || 'Anonymous Visitor'}
+                      </span>
+                      <span className="px-2 py-0.2 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[9px] font-mono text-cyan-300 shrink-0">
+                        {ld.formType}
+                      </span>
+                    </div>
+                    <div className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                      {[ld.email, ld.targetUrl, [ld.city, ld.country].filter(Boolean).join(', ')].filter(Boolean).join(' • ') || 'Recorded inquiry'}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span
+                      className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-mono uppercase ${
+                        ld.status === 'new' || !ld.status
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'bg-emerald-500/15 text-emerald-300'
+                      }`}
+                    >
+                      {ld.status || 'new'}
+                    </span>
+                    <div className="text-[10px] font-mono text-slate-500 mt-0.5">
+                      {formatRelativeTime(ld.createdAt)}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Side-by-Side: Blogs Content Health + System / Automation / Recent Audit */}
+      <div className="grid lg:grid-cols-12 gap-6 min-w-0">
+        {/* Recent Blogs & Performance */}
+        <div className="lg:col-span-6 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                <BookOpen className="w-4 h-4 text-emerald-400" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display text-base font-bold text-white truncate">
+                  Blogs &amp; Content Performance
+                </h2>
+                <p className="text-[11px] text-slate-400 truncate">
+                  {blogStats.published || 0} live • {blogStats.scheduled || 0} scheduled • {blogStats.totalViews || 0} total reads
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('history')}
+              className="text-xs font-mono text-cyan-300 hover:text-white cursor-pointer shrink-0"
+            >
+              All Blogs →
+            </button>
+          </div>
+
+          {recentBlogs.length === 0 ? (
+            <div className="rounded-2xl bg-white/[0.02] border border-white/10 p-5 text-center text-xs text-slate-400">
+              No blogs created yet. Use Write &amp; Publish Blog with Smart Paste to publish SEO articles.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {recentBlogs.map((b) => (
+                <div
+                  key={b._id || b.slug}
+                  className="rounded-xl bg-white/[0.03] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-white truncate">{b.title}</div>
+                    <div className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                      {b.category || 'AI & Automation'} • {b.readTime || '5 min'} • {b.uploadedBy || 'Admin'}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-mono text-cyan-300 text-xs font-semibold block">
+                      {b.views || 0} views
+                    </span>
+                    <span
+                      className={`text-[9px] font-mono uppercase ${
+                        b.status === 'published'
+                          ? 'text-emerald-300'
+                          : b.status === 'scheduled'
+                          ? 'text-amber-300'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {b.status || 'published'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* System Status, Automations & Recent Admin Audit */}
+        <div className="lg:col-span-6 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4 text-indigo-400" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display text-base font-bold text-white truncate">
+                  System, Automations &amp; Audit Activity
+                </h2>
+                <p className="text-[11px] text-slate-400 truncate">
+                  Storage, CMS Controls, Alerts &amp; latest admin actions
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('activity')}
+              className="text-xs font-mono text-cyan-300 hover:text-white cursor-pointer shrink-0"
+            >
+              Settings &amp; Audit →
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+            <div className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5">
+              <div className="text-slate-400 text-[10px]">DATABASE</div>
+              <div className="text-emerald-300 font-semibold mt-0.5 truncate">
+                {storageMode === 'mongodb' ? 'MongoDB Live' : storageMode}
+              </div>
+            </div>
+            <div className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5">
+              <div className="text-slate-400 text-[10px]">CMS PAGES</div>
+              <div className="text-white font-semibold mt-0.5 truncate">
+                {customPagesCount} custom / {hiddenPagesCount} hidden
+              </div>
+            </div>
+            <div className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5">
+              <div className="text-slate-400 text-[10px]">AUTO-REPLY</div>
+              <div className={`font-semibold mt-0.5 ${siteContent.settings?.autoReplyEnabled !== false ? 'text-cyan-300' : 'text-slate-400'}`}>
+                {siteContent.settings?.autoReplyEnabled !== false ? 'Active' : 'Off'}
+              </div>
+            </div>
+            <div className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5">
+              <div className="text-slate-400 text-[10px]">WHATSAPP / HOOK</div>
+              <div className="text-amber-300 font-semibold mt-0.5 truncate">
+                {siteContent.settings?.whatsappNumber || siteContent.settings?.webhookUrl ? 'Configured' : 'Optional'}
+              </div>
+            </div>
+          </div>
+
+          {recentAudit.length === 0 ? (
+            <div className="rounded-xl bg-white/[0.02] border border-white/10 p-4 text-center text-xs text-slate-400">
+              No recent admin activity logs yet. Page edits, lead updates, and blog saves are logged here.
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <History className="w-3 h-3 text-cyan-400" />
+                Recent Admin Activity
+              </div>
+              {recentAudit.map((log, i) => (
+                <div
+                  key={log._id || i}
+                  className="rounded-xl bg-white/[0.02] border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0 truncate">
+                    <span className="text-cyan-300 font-medium">{log.action}</span>{' '}
+                    <span className="text-slate-400">• {log.actorName || 'Admin'}</span>
+                    {log.target && <span className="text-slate-500"> ({log.target})</span>}
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                    {formatRelativeTime(log.createdAt)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

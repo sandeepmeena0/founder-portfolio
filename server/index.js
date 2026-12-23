@@ -1347,13 +1347,53 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       .sort((a, b) => b.views - a.views);
 
     let chatbotStats = [];
+    let recentAudit = [];
     if (dbConnected) {
-      chatbotStats = await ChatbotClick.find().sort({ clicks: -1 }).limit(8).lean();
+      [chatbotStats, recentAudit] = await Promise.all([
+        ChatbotClick.find().sort({ clicks: -1 }).limit(8).lean(),
+        AuditLog.find().sort({ createdAt: -1 }).limit(5).lean(),
+      ]);
     } else {
       chatbotStats = readLocalJson(CHATBOT_STATS_FALLBACK_FILE)
         .sort((a, b) => (b.clicks || 0) - (a.clicks || 0))
         .slice(0, 8);
+      recentAudit = readLocalJson(AUDIT_FALLBACK_FILE).slice(0, 5);
     }
+
+    const ctaMap = new Map();
+    for (const ev of events) {
+      const label = String(ev.lastClickedCta || '').trim();
+      if (label) {
+        ctaMap.set(label, (ctaMap.get(label) || 0) + 1);
+      }
+    }
+    const topClickedCtas = Array.from(ctaMap.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+
+    const formTypeMap = new Map();
+    for (const ld of leads) {
+      const ft = ld.formType || 'General Form';
+      formTypeMap.set(ft, (formTypeMap.get(ft) || 0) + 1);
+    }
+    const formBreakdown = Array.from(formTypeMap.entries())
+      .map(([formType, count]) => ({ formType, count }))
+      .sort((a, b) => b.count - a.count);
+
+    const recentLeads = leads.slice(0, 5).map((l) => ({
+      _id: l._id,
+      formType: l.formType || 'General Form',
+      name: l.name || '',
+      email: l.email || '',
+      targetUrl: l.targetUrl || '',
+      country: l.country || '',
+      city: l.city || '',
+      status: l.status || 'new',
+      isReturning: Boolean(l.isReturning),
+      visitCount: l.visitCount || 1,
+      createdAt: l.createdAt,
+    }));
 
     const analyticsPayload = {
       kpis: {
@@ -1380,6 +1420,10 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       mapPoints,
       recentVisitors,
       topChatbotQuestions: chatbotStats,
+      topClickedCtas,
+      formBreakdown,
+      recentLeads,
+      recentAudit,
     };
     setServerCache(cacheKey, analyticsPayload, 30 * 1000);
     return res.json(analyticsPayload);
