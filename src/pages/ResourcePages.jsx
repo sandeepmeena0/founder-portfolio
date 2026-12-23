@@ -15,7 +15,6 @@ import {
   Search,
   Server,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
 
@@ -736,7 +735,7 @@ const useLiveScan = (steps) => {
   return { status, progress, stepIdx, domain, start, reset };
 };
 
-const ScanStatusPanel = ({ scan, steps, toolName }) => {
+const ScanStatusPanel = ({ scan }) => {
   if (scan.status === 'idle') return null;
 
   if (scan.status === 'scanning') {

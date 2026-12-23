@@ -35,6 +35,8 @@ const STATUS_BADGE = {
 export const AdminLeadsTab = () => {
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [actionError, setActionError] = useState('');
   const [formFilter, setFormFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -42,8 +44,10 @@ export const AdminLeadsTab = () => {
 
   const load = useCallback(async (force = false) => {
     setLoading(true);
+    setActionError('');
     const list = await fetchAdminLeads(force);
-    setLeads(list);
+    setLoadError(Boolean(list?.serverError));
+    setLeads(Array.isArray(list) ? list : []);
     setLoading(false);
   }, []);
 
@@ -52,18 +56,34 @@ export const AdminLeadsTab = () => {
   }, [load]);
 
   const handleStatusChange = async (id, nextStatus) => {
-    await updateAdminLead(id, { status: nextStatus });
+    setActionError('');
+    const res = await updateAdminLead(id, { status: nextStatus });
+    if (res && res.ok === false) {
+      setActionError(res.error || 'Could not update lead status on server.');
+      return;
+    }
     setLeads((prev) => prev.map((l) => (l._id === id ? { ...l, status: nextStatus } : l)));
   };
 
   const handleSaveNotes = async (id) => {
-    const note = notesDraft[id] ?? '';
-    await updateAdminLead(id, { adminNotes: note });
+    setActionError('');
+    const currentLead = leads.find((l) => l._id === id);
+    const note = notesDraft[id] !== undefined ? notesDraft[id] : currentLead?.adminNotes || '';
+    const res = await updateAdminLead(id, { adminNotes: note });
+    if (res && res.ok === false) {
+      setActionError(res.error || 'Could not save notes on server.');
+      return;
+    }
     setLeads((prev) => prev.map((l) => (l._id === id ? { ...l, adminNotes: note } : l)));
   };
 
   const handleDelete = async (id) => {
-    await deleteAdminLead(id);
+    setActionError('');
+    const res = await deleteAdminLead(id);
+    if (res && res.ok === false) {
+      setActionError(res.error || 'Could not delete lead on server.');
+      return;
+    }
     setLeads((prev) => prev.filter((l) => l._id !== id));
   };
 
@@ -196,6 +216,20 @@ export const AdminLeadsTab = () => {
       </div>
 
       {/* Submissions List */}
+      {(loadError || actionError) && (
+        <div className="rounded-2xl px-4 py-3 border border-rose-500/30 bg-rose-500/10 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-200">
+          <span>
+            {actionError || 'Backend server is currently unreachable. Showing no fake offline leads — click Refresh to retry.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => load(true)}
+            className="px-3 py-1 rounded-lg bg-rose-500/20 border border-rose-400/30 text-white font-semibold cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
       {loading ? (
         <div className="glass-card rounded-3xl p-10 text-center text-sm text-slate-400">
           Loading form submissions...

@@ -12,7 +12,6 @@ import {
   Copy,
   Eye,
   Lightbulb,
-  Lock,
   Quote,
   Search,
   Share2,
@@ -1202,14 +1201,15 @@ export const BlogPage = () => {
     };
     load(false);
 
-    const onUpdate = () => load(true);
-    window.addEventListener('ag-blogs-updated', onUpdate);
+    const onSameTabUpdate = () => load(false);
+    const onCrossTabUpdate = () => load(true);
+    window.addEventListener('ag-blogs-updated', onSameTabUpdate);
 
     let bc = null;
     try {
       if (typeof BroadcastChannel !== 'undefined') {
         bc = new BroadcastChannel('ag_blogs_sync');
-        bc.onmessage = onUpdate;
+        bc.onmessage = onCrossTabUpdate;
       }
     } catch {
       // ignore
@@ -1217,7 +1217,7 @@ export const BlogPage = () => {
 
     return () => {
       active = false;
-      window.removeEventListener('ag-blogs-updated', onUpdate);
+      window.removeEventListener('ag-blogs-updated', onSameTabUpdate);
       if (bc) bc.close();
     };
   }, []);

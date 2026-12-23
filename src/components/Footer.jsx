@@ -9,9 +9,17 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 export const Footer = () => {
   const { t } = useLang();
-  const { siteContent } = useSiteContent();
+  const { siteContent, isPageHidden } = useSiteContent();
   const founder = siteContent.founder;
   const settings = siteContent.settings;
+  const navLinks = [
+    { to: '/', label: t.nav.home },
+    { to: '/about', label: t.nav.about },
+    { to: '/expertise', label: t.nav.expertise },
+    { to: '/portfolio', label: t.nav.portfolio },
+    { to: '/ai-lab', label: t.nav.aiLab },
+    { to: '/use-cases', label: t.nav.useCases },
+  ].filter((item) => !isPageHidden(item.to));
   return (
     <footer className="border-t border-white/10 bg-[#05070B]/90 backdrop-blur-xl mt-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -39,12 +47,13 @@ export const Footer = () => {
               {t.footer.nav}
             </h4>
             <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link to="/" className="hover:text-cyan-300 transition-colors">{t.nav.home}</Link></li>
-              <li><Link to="/about" className="hover:text-cyan-300 transition-colors">{t.nav.about}</Link></li>
-              <li><Link to="/expertise" className="hover:text-cyan-300 transition-colors">{t.nav.expertise}</Link></li>
-              <li><Link to="/portfolio" className="hover:text-cyan-300 transition-colors">{t.nav.portfolio}</Link></li>
-              <li><Link to="/ai-lab" className="hover:text-cyan-300 transition-colors">{t.nav.aiLab}</Link></li>
-              <li><Link to="/use-cases" className="hover:text-cyan-300 transition-colors">{t.nav.useCases}</Link></li>
+              {navLinks.map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to} className="hover:text-cyan-300 transition-colors">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 

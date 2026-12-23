@@ -515,7 +515,9 @@ export const fetchAdminLeads = async (force = false) => {
           // still unreachable
         }
       }
-      return [];
+      const errList = [];
+      errList.serverError = true;
+      return errList;
     })().finally(() => {
       trackerInflight.delete(inflightKey);
     });

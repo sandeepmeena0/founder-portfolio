@@ -13,7 +13,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  FilePlus2,
   FileText,
   History,
   Image as ImageIcon,
@@ -727,6 +726,8 @@ export const AdminPage = () => {
     if (res.unauthorized) {
       setStoredToken('');
       setAdmin(null);
+    } else if (res.serverError) {
+      showNotice('error', res.error || 'Could not load blogs from backend server.');
     } else {
       setBlogs(res.blogs || []);
       if (res.source) setStorageMode(res.source);

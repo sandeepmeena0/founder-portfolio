@@ -3,13 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { submitLeadSubmission, buildWhatsAppUrl } from '../utils/tracker';
 import { useSiteContent } from '../context/SiteContentContext';
 import {
-  Bot,
-  Cpu,
   FlaskConical,
   Globe,
   Mail,
   Send,
-  Users,
   Megaphone,
   Video,
   ArrowUpRight,
@@ -26,7 +23,6 @@ import { ChallengeSelector } from '../components/ChallengeSelector';
 import { DigitalImpactMap } from '../components/DigitalImpactMap';
 import { BehindTheSystems3D } from '../components/BehindTheSystems3D';
 import { ScrollReveal } from '../components/ScrollReveal';
-import { AI_LAB_ITEMS, CASE_STUDIES, FOUNDER_INFO, INSIGHTS } from '../data/portfolioData';
 import { useLang } from '../context/LanguageContext';
 
 export const HomePage = () => {
@@ -510,7 +506,6 @@ export const ExpertisePage = () => {
 
 export const PortfolioPage = () => {
   const [filter, setFilter] = useState('All');
-  const categories = ['All', 'AI Agents + n8n', 'Webflow + RAG', 'Automation', 'Website Development', 'Digital Marketing', 'Video Production'];
   const PROJECT_IMAGES = {
     'Autonomous Inbound & CRM Engine': 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fm=webp&fit=crop&w=1400&q=82',
     'Webflow + AI Knowledge Assistant': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fm=webp&fit=crop&w=1400&q=82',

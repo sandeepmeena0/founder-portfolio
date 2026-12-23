@@ -156,7 +156,7 @@ const RangeToolbar = ({ range, setRange, loading, onRefresh, onExport, kpis, onJ
 const formatShortDate = (isoDate) => {
   if (!isoDate) return '';
   if (isoDate.includes(' ')) {
-    const [dPart, tPart] = isoDate.split(' ');
+    const [, tPart] = isoDate.split(' ');
     const [hh, mm] = tPart.split(':');
     const hourNum = Number(hh);
     const ampm = hourNum >= 12 ? 'PM' : 'AM';
@@ -166,7 +166,27 @@ const formatShortDate = (isoDate) => {
   }
   const d = new Date(`${isoDate}T00:00:00`);
   if (Number.isNaN(d.getTime())) return isoDate;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+};
+
+const ServerErrorBanner = ({ data, loading, onRetry }) => {
+  if (!data?.serverError) return null;
+  return (
+    <div className="rounded-2xl px-4 py-3 border border-rose-500/30 bg-rose-500/10 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-200">
+      <span>
+        {data.errorMessage ||
+          'Could not fetch live analytics from backend server right now. Check connection or retry.'}
+      </span>
+      <button
+        type="button"
+        onClick={onRetry}
+        disabled={loading}
+        className="px-3 py-1 rounded-lg bg-rose-500/20 border border-rose-400/30 text-white font-semibold cursor-pointer shrink-0"
+      >
+        {loading ? 'Retrying...' : 'Retry Sync'}
+      </button>
+    </div>
+  );
 };
 
 const TrafficTrendChart = ({ data = [], onInspectDay }) => {
@@ -783,6 +803,7 @@ export const AdminDashboardOverview = ({ blogStats, newLeadsCount, onNavigate })
 
   return (
     <div className="space-y-6">
+      <ServerErrorBanner data={data} loading={loading} onRetry={refresh} />
       {/* Live Activity Strip + Quick Range Bar */}
       <div className="glass-card rounded-2xl px-4 py-3 border border-emerald-500/25 bg-emerald-500/[0.04] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -1088,6 +1109,7 @@ export const AdminVisitorsView = () => {
 
   return (
     <div className="space-y-5">
+      <ServerErrorBanner data={data} loading={loading} onRetry={refresh} />
       <RangeToolbar
         range={range}
         setRange={setRange}
@@ -1261,6 +1283,7 @@ export const AdminTrafficView = () => {
 
   return (
     <div className="space-y-6">
+      <ServerErrorBanner data={data} loading={loading} onRetry={refresh} />
       <RangeToolbar
         range={range}
         setRange={setRange}
@@ -1464,6 +1487,7 @@ export const AdminLocationsView = () => {
 
   return (
     <div className="space-y-6">
+      <ServerErrorBanner data={data} loading={loading} onRetry={refresh} />
       <RangeToolbar range={range} setRange={setRange} loading={loading} onRefresh={refresh} kpis={kpis} />
 
       <div className="glass-card rounded-3xl p-4 sm:p-6 border border-cyan-500/20 space-y-4">
