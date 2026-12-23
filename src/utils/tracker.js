@@ -232,6 +232,7 @@ export const fetchAdminAnalytics = async (range = '30d', page = '', force = fals
       try {
         const qs = new URLSearchParams({
           range,
+          tz: String(new Date().getTimezoneOffset()),
           ...(page ? { page } : {}),
           ...(force ? { fresh: '1' } : {}),
         });

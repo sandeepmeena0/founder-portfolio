@@ -528,14 +528,15 @@ const resolveIpGeo = async (ip) => {
   if (isPrivateIp(ip)) return null;
   if (ipGeoCache.has(ip)) return ipGeoCache.get(ip);
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 1600);
+  // 1) Primary: ip-api.com
+  const c1 = new AbortController();
+  const t1 = setTimeout(() => c1.abort(), 1600);
   try {
     const r = await fetch(
       `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,regionName,city,lat,lon,isp`,
-      { signal: controller.signal }
+      { signal: c1.signal }
     );
-    clearTimeout(timer);
+    clearTimeout(t1);
     if (r.ok) {
       const d = await r.json();
       if (d?.status === 'success') {
@@ -548,16 +549,40 @@ const resolveIpGeo = async (ip) => {
           isp: d.isp || '',
         };
         ipGeoCache.set(ip, result);
-        if (ipGeoCache.size > 1000) {
-          const oldest = ipGeoCache.keys().next().value;
-          ipGeoCache.delete(oldest);
-        }
+        if (ipGeoCache.size > 1000) ipGeoCache.delete(ipGeoCache.keys().next().value);
         return result;
       }
     }
   } catch {
-    clearTimeout(timer);
+    clearTimeout(t1);
   }
+
+  // 2) HTTPS Fallback: ipwho.is
+  const c2 = new AbortController();
+  const t2 = setTimeout(() => c2.abort(), 1800);
+  try {
+    const r2 = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, { signal: c2.signal });
+    clearTimeout(t2);
+    if (r2.ok) {
+      const d2 = await r2.json();
+      if (d2?.success) {
+        const result = {
+          country: d2.country || '',
+          region: d2.region || '',
+          city: d2.city || '',
+          lat: typeof d2.latitude === 'number' ? d2.latitude : null,
+          lon: typeof d2.longitude === 'number' ? d2.longitude : null,
+          isp: d2.connection?.isp || d2.connection?.org || '',
+        };
+        ipGeoCache.set(ip, result);
+        if (ipGeoCache.size > 1000) ipGeoCache.delete(ipGeoCache.keys().next().value);
+        return result;
+      }
+    }
+  } catch {
+    clearTimeout(t2);
+  }
+
   return null;
 };
 
@@ -1010,8 +1035,9 @@ app.post('/api/track', async (req, res) => {
 app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
   const range = String(req.query.range || '30d');
   const pageFilter = String(req.query.page || '').trim();
+  const tzOffsetMin = Number.isFinite(Number(req.query.tz)) ? Number(req.query.tz) : -330; // Default IST (+5:30)
   const forceFresh = req.query.fresh === '1';
-  const cacheKey = `analytics:${range}:${pageFilter}`;
+  const cacheKey = `analytics:${range}:${pageFilter}:${tzOffsetMin}`;
   if (!forceFresh) {
     const cached = getServerCache(cacheKey);
     if (cached) return res.json(cached);
@@ -1032,14 +1058,14 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
     range === '30m' ? 1 : range === '24h' ? 1 : range === '7d' ? 7 : range === '90d' ? 90 : range === 'all' ? 3650 : 30;
 
   try {
-    let events = [];
+    let allEvents = [];
     let leads = [];
     if (dbConnected) {
       const dateQuery = range === 'all' ? {} : { createdAt: { $gte: since } };
-      events = await VisitorEvent.find(dateQuery).sort({ createdAt: -1 }).limit(5000).lean();
+      allEvents = await VisitorEvent.find(dateQuery).sort({ createdAt: -1 }).limit(5000).lean();
       leads = await LeadSubmission.find(dateQuery).sort({ createdAt: -1 }).limit(1000).lean();
     } else {
-      events = readLocalJson(VISITORS_FALLBACK_FILE).filter(
+      allEvents = readLocalJson(VISITORS_FALLBACK_FILE).filter(
         (e) => range === 'all' || new Date(e.createdAt || 0) >= since
       );
       leads = readLocalJson(LEADS_FALLBACK_FILE).filter(
@@ -1047,6 +1073,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       );
     }
 
+    const events = pageFilter ? allEvents.filter((e) => e.path === pageFilter) : allEvents;
     const totalViews = events.length;
     const uniqueSessions = new Set(events.map((e) => e.sessionId || e._id)).size;
     const timedEvents = events.filter((e) => Number(e.durationMs) > 0);
@@ -1062,25 +1089,50 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       uniqueSessions > 0 ? Number(((totalLeads / uniqueSessions) * 100).toFixed(1)) : 0;
     const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
     const onlineNow = new Set(
-      events
+      allEvents
         .filter((e) => new Date(e.createdAt || 0) >= fiveMinsAgo)
         .map((e) => e.sessionId || e._id)
     ).size;
     const thirtyMinsAgo = new Date(Date.now() - 30 * 60 * 1000);
-    const eventsLast30m = events.filter((e) => new Date(e.createdAt || 0) >= thirtyMinsAgo);
+    const eventsLast30m = allEvents.filter((e) => new Date(e.createdAt || 0) >= thirtyMinsAgo);
     const viewsLast30Min = eventsLast30m.length;
     const visitorsLast30Min = new Set(eventsLast30m.map((e) => e.sessionId || e._id)).size;
 
-    // Daily trend
+    // Client-timezone-adjusted bucket key helper
+    const toTzDate = (ms) => new Date(ms - tzOffsetMin * 60000);
+    const getBucketKey = (dtInput) => {
+      const d = toTzDate(new Date(dtInput || Date.now()).getTime());
+      const iso = d.toISOString();
+      if (range === '24h') return `${iso.slice(0, 10)} ${iso.slice(11, 13)}:00`;
+      if (range === '30m') {
+        const minBucket = String(Math.floor(Number(iso.slice(14, 16)) / 5) * 5).padStart(2, '0');
+        return `${iso.slice(0, 10)} ${iso.slice(11, 13)}:${minBucket}`;
+      }
+      return iso.slice(0, 10);
+    };
+
     const dailyMap = new Map();
-    const trendDays = Math.min(days, 30);
-    for (let d = trendDays - 1; d >= 0; d -= 1) {
-      const dt = new Date(Date.now() - d * 24 * 60 * 60 * 1000);
-      const key = dt.toISOString().slice(0, 10);
-      dailyMap.set(key, { date: key, views: 0, sessions: new Set(), leads: 0 });
+    if (range === '30m') {
+      const nowMs = Date.now();
+      for (let i = 5; i >= 0; i -= 1) {
+        const key = getBucketKey(nowMs - i * 5 * 60 * 1000);
+        if (!dailyMap.has(key)) dailyMap.set(key, { date: key, views: 0, sessions: new Set(), leads: 0 });
+      }
+    } else if (range === '24h') {
+      const nowMs = Date.now();
+      for (let h = 23; h >= 0; h -= 1) {
+        const key = getBucketKey(nowMs - h * 3600 * 1000);
+        if (!dailyMap.has(key)) dailyMap.set(key, { date: key, views: 0, sessions: new Set(), leads: 0 });
+      }
+    } else {
+      const trendDays = Math.min(days, 30);
+      for (let d = trendDays - 1; d >= 0; d -= 1) {
+        const key = getBucketKey(Date.now() - d * 24 * 60 * 60 * 1000);
+        if (!dailyMap.has(key)) dailyMap.set(key, { date: key, views: 0, sessions: new Set(), leads: 0 });
+      }
     }
     for (const ev of events) {
-      const key = new Date(ev.createdAt || Date.now()).toISOString().slice(0, 10);
+      const key = getBucketKey(ev.createdAt);
       if (dailyMap.has(key)) {
         const entry = dailyMap.get(key);
         entry.views += 1;
@@ -1088,7 +1140,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       }
     }
     for (const ld of leads) {
-      const key = new Date(ld.createdAt || Date.now()).toISOString().slice(0, 10);
+      const key = getBucketKey(ld.createdAt);
       if (dailyMap.has(key)) {
         dailyMap.get(key).leads += 1;
       }
@@ -1100,9 +1152,9 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       leads: d.leads,
     }));
 
-    // Page-by-page breakdown
+    // Page-by-page breakdown (from allEvents in range so route filter selector stays complete)
     const pageMap = new Map();
-    for (const ev of events) {
+    for (const ev of allEvents) {
       const p = ev.path || '/';
       if (!pageMap.has(p)) {
         pageMap.set(p, {

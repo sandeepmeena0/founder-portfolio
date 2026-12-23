@@ -155,6 +155,15 @@ const RangeToolbar = ({ range, setRange, loading, onRefresh, onExport, kpis, onJ
 
 const formatShortDate = (isoDate) => {
   if (!isoDate) return '';
+  if (isoDate.includes(' ')) {
+    const [dPart, tPart] = isoDate.split(' ');
+    const [hh, mm] = tPart.split(':');
+    const hourNum = Number(hh);
+    const ampm = hourNum >= 12 ? 'PM' : 'AM';
+    const h12 = hourNum % 12 || 12;
+    if (mm && mm !== '00') return `${h12}:${mm} ${ampm}`;
+    return `${h12} ${ampm}`;
+  }
   const d = new Date(`${isoDate}T00:00:00`);
   if (Number.isNaN(d.getTime())) return isoDate;
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -165,6 +174,11 @@ const TrafficTrendChart = ({ data = [], onInspectDay }) => {
   const [metricMode, setMetricMode] = useState('traffic'); // 'traffic' | 'leads'
   const [hoverIdx, setHoverIdx] = useState(null);
   const [selectedIdx, setSelectedIdx] = useState(null);
+
+  useEffect(() => {
+    setHoverIdx(null);
+    setSelectedIdx(null);
+  }, [data]);
 
   if (!data.length) {
     return (
