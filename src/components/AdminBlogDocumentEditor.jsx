@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlignCenter,
+  AlignJustify,
   AlignLeft,
   AlignRight,
   ArrowDown,
@@ -21,6 +22,8 @@ import {
   RemoveFormatting,
   Sparkles,
   Strikethrough,
+  Subscript,
+  Superscript,
   Table as TableIcon,
   Trash2,
   Underline,
@@ -72,13 +75,12 @@ export const AdminBlogDocumentEditor = ({
   coverPresets = [],
   onSubmit,
   onCancel,
-  onOpenSmartPaste,
   onNotify,
   slugify,
 }) => {
   const [editorMode, setEditorMode] = useState('write'); // 'write' | 'preview'
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(true);
+  const [advancedOpen, setAdvancedOpen] = useState(true);
   const [showPresets, setShowPresets] = useState(false);
   const [showSmartPaste, setShowSmartPaste] = useState(false);
   const [pasteInput, setPasteInput] = useState('');
@@ -97,7 +99,6 @@ export const AdminBlogDocumentEditor = ({
   const bodyImgUploadRef = useRef(null);
   const lastSyncedHtmlRef = useRef('');
 
-  // Keep contentEditable synced when form.bodyHtml changes externally (load/import/smart-paste/reset)
   useEffect(() => {
     const el = bodyRef.current;
     if (!el || editorMode !== 'write') return;
@@ -135,7 +136,7 @@ export const AdminBlogDocumentEditor = ({
       '<p>When leads arrive from website forms, Meta Ads, or WhatsApp, spreadsheets and manual email replies create silent delays. By the time a team member responds, the prospect has already booked with a faster competitor.</p>',
       '<ul><li>Instant 10-second qualification via AI agent</li><li>Automatic CRM sync and lead scoring</li><li>Direct calendar booking for high-intent prospects</li></ul>',
       '<h2>Core Architecture of an AI Lead Pipeline</h2>',
-      '<h3>1. Capture & Enrich</h3>',
+      '<h3>1. Capture &amp; Enrich</h3>',
       '<p>Every submission hits a webhook that enriches company details, detects intent, and routes the lead to the right pipeline.</p>',
       '<table><thead><tr><th>Stage</th><th>Manual Process</th><th>AI + n8n Workflow</th></tr></thead><tbody><tr><td>First Reply</td><td>4–12 hours</td><td>Under 15 seconds</td></tr><tr><td>Qualification</td><td>Phone tag</td><td>Automated Q&amp;A</td></tr><tr><td>CRM Logging</td><td>Copy-paste errors</td><td>100% structured sync</td></tr></tbody></table>',
       '<h2>Conclusion</h2>',
@@ -176,7 +177,6 @@ export const AdminBlogDocumentEditor = ({
     const raw = pasteInput.trim();
     if (!raw) return;
 
-    // 1. Direct HTML document detection
     if (/<(h1|h2|h3|p|article|section|div|ul|ol|table)\b/i.test(raw)) {
       const doc = new DOMParser().parseFromString(raw, 'text/html');
       const h1 = doc.querySelector('h1')?.textContent?.trim() || '';
@@ -203,7 +203,6 @@ export const AdminBlogDocumentEditor = ({
       return;
     }
 
-    // 2. Markdown / ChatGPT / Label-style structured text
     const parsed = parseRawBlogContent(raw);
     const bodyHtml = blogStructureToHtml({
       introduction: parsed.introduction,
@@ -223,7 +222,9 @@ export const AdminBlogDocumentEditor = ({
       excerpt: parsed.excerpt || prev.excerpt,
       tags: parsed.tags || prev.tags,
       autoKeywords: parsed.tags ? false : prev.autoKeywords,
-      readTimeOverride: parsed.readTime ? String(parsed.readTime).replace(/[^0-9]/g, '') : prev.readTimeOverride,
+      readTimeOverride: parsed.readTime
+        ? String(parsed.readTime).replace(/[^0-9]/g, '')
+        : prev.readTimeOverride,
       bodyHtml: bodyHtml || prev.bodyHtml,
       faqs: parsed.faqs?.length ? parsed.faqs : prev.faqs,
     }));
@@ -317,12 +318,10 @@ export const AdminBlogDocumentEditor = ({
     const t = stripHtmlText(form.bodyHtml || '');
     return t ? t.split(/\s+/).filter(Boolean).length : 0;
   })();
-
   const autoReadMinutes = Math.max(1, Math.round(wordCount / 200));
 
   return (
-    <div className="space-y-4">
-      {/* Hidden file inputs */}
+    <div className="space-y-4 max-w-5xl mx-auto">
       <input
         ref={fileImportRef}
         type="file"
@@ -351,24 +350,19 @@ export const AdminBlogDocumentEditor = ({
         }}
       />
 
-      {/* Header Bar (matches New blog | Status | Cancel | Add blog) */}
-      <div className="glass-card rounded-2xl px-4 py-3 sm:px-6 sm:py-4 border border-white/10 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-white truncate">
-            {editingId ? 'Edit blog' : 'New blog'}
-          </h2>
-          <span className="hidden sm:inline-flex text-[11px] font-mono text-slate-400">
-            {wordCount} words • ~{form.readTimeOverride || autoReadMinutes} min read
-          </span>
-        </div>
+      {/* TOP HEADER BAR: New blog | Status | Cancel | Add blog */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+          {editingId ? 'Edit blog' : 'New blog'}
+        </h2>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 hidden sm:inline">Status</span>
+            <span className="text-xs text-slate-400">Status</span>
             <select
               value={form.status || 'draft'}
               onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
-              className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400"
+              className="px-3.5 py-2 rounded-full bg-white/[0.04] border border-white/15 text-xs text-white focus:outline-none focus:border-blue-500"
             >
               <option value="draft" className="bg-slate-900">
                 Draft — not on the website
@@ -387,14 +381,14 @@ export const AdminBlogDocumentEditor = ({
               type="datetime-local"
               value={form.scheduledFor || ''}
               onChange={(e) => setForm((prev) => ({ ...prev, scheduledFor: e.target.value }))}
-              className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-violet-400/40 text-xs text-white focus:outline-none"
+              className="px-3 py-1.5 rounded-full bg-white/[0.04] border border-violet-400/40 text-xs text-white focus:outline-none"
             />
           )}
 
           <button
             type="button"
             onClick={onCancel}
-            className="px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 hover:bg-white/[0.08] text-xs font-medium text-slate-200 cursor-pointer"
+            className="px-4 py-2 rounded-full bg-white/[0.04] border border-white/15 hover:bg-white/[0.08] text-xs font-medium text-slate-200 cursor-pointer"
           >
             Cancel
           </button>
@@ -403,47 +397,48 @@ export const AdminBlogDocumentEditor = ({
             type="button"
             disabled={saving}
             onClick={() => onSubmit(form.status)}
-            className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-60 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 cursor-pointer"
+            className="px-5 py-2 rounded-full bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-xs font-semibold text-white shadow-lg shadow-blue-600/25 cursor-pointer"
           >
             {saving ? 'Saving...' : editingId ? 'Update blog' : 'Add blog'}
           </button>
         </div>
       </div>
 
-      {/* Write | Preview Segmented Tabs */}
-      <div className="glass-card rounded-2xl p-1.5 border border-white/10 grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
-          onClick={() => setEditorMode('write')}
-          className={`py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-            editorMode === 'write'
-              ? 'bg-white/[0.09] text-white border border-white/15 shadow-sm'
-              : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          Write
-        </button>
-        <button
-          type="button"
-          onClick={() => setEditorMode('preview')}
-          className={`py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-            editorMode === 'preview'
-              ? 'bg-white/[0.09] text-white border border-white/15 shadow-sm'
-              : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          Preview
-        </button>
-      </div>
-
-      {editorMode === 'preview' ? (
-        <div className="glass-card rounded-2xl p-4 sm:p-8 border border-white/10">
-          <BlogDetailTemplate blog={previewBlog} previewMode />
+      {/* MAIN DOCUMENT CARD */}
+      <div className="glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-5">
+        {/* Write | Preview Segmented Pill Bar */}
+        <div className="rounded-2xl p-1 bg-white/[0.04] border border-white/10 grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={() => setEditorMode('write')}
+            className={`py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              editorMode === 'write'
+                ? 'bg-white/[0.12] text-white shadow-sm'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Write
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditorMode('preview')}
+            className={`py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              editorMode === 'preview'
+                ? 'bg-white/[0.12] text-white shadow-sm'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Preview
+          </button>
         </div>
-      ) : (
-        <div className="space-y-4">
-          {/* PANEL 1: THE ARTICLE */}
-          <section className="glass-card rounded-2xl p-4 sm:p-6 border border-white/10 space-y-5">
+
+        {editorMode === 'preview' ? (
+          <div className="pt-2">
+            <BlogDetailTemplate blog={previewBlog} previewMode />
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {/* THE ARTICLE HEADER + IMPORT */}
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-white">The article</h3>
@@ -455,7 +450,7 @@ export const AdminBlogDocumentEditor = ({
                 <button
                   type="button"
                   onClick={() => setShowSmartPaste(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-400/30 hover:bg-cyan-500/20 text-xs font-medium text-cyan-300 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-400/30 hover:bg-blue-500/20 text-xs font-medium text-blue-300 cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   Smart Paste
@@ -463,7 +458,7 @@ export const AdminBlogDocumentEditor = ({
                 <button
                   type="button"
                   onClick={handleFillExample}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-blue-400/40 text-xs font-medium text-slate-200 cursor-pointer"
                 >
                   <Wand2 className="w-3.5 h-3.5" />
                   Fill Example
@@ -471,7 +466,7 @@ export const AdminBlogDocumentEditor = ({
                 <button
                   type="button"
                   onClick={() => fileImportRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-blue-400/40 text-xs font-medium text-slate-200 cursor-pointer"
                 >
                   <FileUp className="w-3.5 h-3.5" />
                   Import .html / .pdf
@@ -479,7 +474,7 @@ export const AdminBlogDocumentEditor = ({
               </div>
             </div>
 
-            {/* Title * */}
+            {/* TITLE * */}
             <div>
               <label className="block text-xs font-semibold text-slate-200 mb-1.5">
                 Title <span className="text-rose-400">*</span>
@@ -496,29 +491,15 @@ export const AdminBlogDocumentEditor = ({
                   }));
                 }}
                 placeholder="Enter article title..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                className="w-full px-4 py-2.5 rounded-full bg-white/[0.03] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
               />
             </div>
 
-            {/* Summary */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-200 mb-1.5">
-                Summary
-              </label>
-              <textarea
-                rows={2}
-                value={form.excerpt}
-                onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
-                placeholder="Short 1-2 line summary shown on blog cards (optional — auto-filled from opening paragraph if left blank)"
-                className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 resize-y"
-              />
-            </div>
-
-            {/* Cover image + Alt text */}
-            <div className="rounded-xl p-4 bg-white/[0.02] border border-white/10 space-y-4">
+            {/* COVER IMAGE + ALT TEXT */}
+            <div className="rounded-2xl p-4 sm:p-5 bg-white/[0.02] border border-white/10 space-y-4">
               <div className="text-xs font-semibold text-slate-200">Cover image</div>
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <div className="w-20 h-20 rounded-xl bg-white/[0.04] border border-white/15 overflow-hidden flex items-center justify-center shrink-0">
+                <div className="w-20 h-20 rounded-2xl bg-white/[0.04] border border-white/15 overflow-hidden flex items-center justify-center shrink-0">
                   {form.coverImage ? (
                     <img
                       src={form.coverImage}
@@ -538,7 +519,7 @@ export const AdminBlogDocumentEditor = ({
                     <button
                       type="button"
                       onClick={() => coverUploadRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/15 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-blue-400/40 text-xs font-medium text-slate-200 cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       Upload image
@@ -547,9 +528,9 @@ export const AdminBlogDocumentEditor = ({
                       <button
                         type="button"
                         onClick={() => setShowPresets((p) => !p)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-300 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 hover:border-blue-400/40 text-xs text-slate-300 cursor-pointer"
                       >
-                        Choose preset
+                        Presets
                       </button>
                     )}
                     {form.coverImage && (
@@ -573,7 +554,7 @@ export const AdminBlogDocumentEditor = ({
                             setForm((prev) => ({ ...prev, coverImage: p.url }));
                             setShowPresets(false);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400 text-[11px] text-slate-200 cursor-pointer"
+                          className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 hover:border-blue-400 text-[11px] text-slate-200 cursor-pointer"
                         >
                           {p.label}
                         </button>
@@ -585,8 +566,8 @@ export const AdminBlogDocumentEditor = ({
                     type="text"
                     value={form.coverImage}
                     onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
-                    placeholder="/uploads/... or https://..."
-                    className="w-full px-3 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                    placeholder="/uploads/... or /services/..."
+                    className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
                   />
                   <p className="text-[11px] text-slate-400">
                     Runs directly under the title, and is what social platforms show when the article is shared. 1200×630 is the size that fits both.
@@ -603,16 +584,19 @@ export const AdminBlogDocumentEditor = ({
                   value={form.coverAlt}
                   onChange={(e) => setForm((prev) => ({ ...prev, coverAlt: e.target.value }))}
                   placeholder="Describe what the photograph shows, for screen readers and search engines."
-                  className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                  className="w-full px-4 py-2.5 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
                 />
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Describe what the photograph shows, for screen readers and search engines.
+                </p>
               </div>
             </div>
 
-            {/* Keywords */}
-            <div className="rounded-xl p-4 bg-white/[0.02] border border-white/10 space-y-3">
+            {/* KEYWORDS */}
+            <div className="rounded-2xl p-4 sm:p-5 bg-white/[0.02] border border-white/10 space-y-2.5">
               <div className="text-xs font-semibold text-slate-200">Keywords</div>
-              <label className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/15 cursor-pointer">
-                <span className="inline-flex items-center gap-2 text-xs font-medium text-cyan-300">
+              <label className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-white/[0.03] border border-blue-500/40 cursor-pointer">
+                <span className="inline-flex items-center gap-2 text-xs font-semibold text-blue-300">
                   <Sparkles className="w-3.5 h-3.5" />
                   Auto-generate keywords
                 </span>
@@ -622,12 +606,12 @@ export const AdminBlogDocumentEditor = ({
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, autoKeywords: e.target.checked }))
                   }
-                  className="w-4 h-4 accent-cyan-500 rounded"
+                  className="w-4 h-4 accent-blue-600 rounded"
                 />
               </label>
 
               {form.autoKeywords ? (
-                <div className="px-3.5 py-2 rounded-xl bg-cyan-500/5 border border-cyan-400/20 text-[11px] text-slate-300">
+                <div className="px-3.5 py-2 rounded-xl bg-blue-500/10 border border-blue-400/20 text-[11px] text-slate-300">
                   When you save, keywords are picked for you from the ones older articles already use, so every keyword opens a list of related articles.
                 </div>
               ) : (
@@ -636,7 +620,7 @@ export const AdminBlogDocumentEditor = ({
                   value={form.tags}
                   onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
                   placeholder="AI Automation, Workflow, n8n, SEO (comma-separated)"
-                  className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                  className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
                 />
               )}
               <p className="text-[11px] text-slate-400">
@@ -644,26 +628,28 @@ export const AdminBlogDocumentEditor = ({
               </p>
             </div>
 
-            {/* PANEL 2: ARTICLE BODY */}
-            <div className="rounded-xl p-4 bg-white/[0.02] border border-white/10 space-y-3">
+            {/* ARTICLE BODY */}
+            <div className="rounded-2xl p-4 sm:p-5 bg-white/[0.02] border border-white/10 space-y-3">
               <div>
                 <div className="text-xs font-semibold text-slate-200">Article body</div>
                 <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
-                  Write the article as one document — an opening paragraph, then a Heading 2 for each main section (a Heading 3 for a heading inside one), paragraphs, lists, images and tables in between. A section titled exactly &ldquo;Conclusion&rdquo; prints as the article&apos;s closing band.
+                  Write the article as one document — an opening paragraph, then a Heading 2 for each main section (a Heading 3 for a heading inside one), paragraphs, lists, images and tables in between. A section titled exactly &ldquo;Conclusion&rdquo; prints as the article&apos;s closing band. Heading styles and spacing are the site&apos;s, so every article matches.
                 </p>
               </div>
 
-              {/* Rich Text Toolbar */}
-              <div className="rounded-xl p-2 bg-white/[0.03] border border-white/15 flex flex-wrap items-center gap-2">
+              {/* LABELED TOOLBAR GROUPS */}
+              <div className="rounded-2xl px-3 py-2.5 bg-white/[0.03] border border-white/15 flex flex-wrap items-end gap-3 overflow-x-auto">
                 {/* STYLES */}
-                <div className="flex items-center gap-1.5 pr-2 border-r border-white/10">
+                <div className="flex flex-col gap-1 pr-3 border-r border-white/10">
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-slate-400">
+                    STYLES
+                  </span>
                   <select
                     defaultValue="p"
                     onChange={(e) => {
                       handleStyleSelect(e.target.value);
                       e.target.value = 'p';
                     }}
-                    title="Text style"
                     className="px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/15 text-xs text-white focus:outline-none"
                   >
                     <option value="p" className="bg-slate-900">Paragraph</option>
@@ -674,71 +660,75 @@ export const AdminBlogDocumentEditor = ({
                 </div>
 
                 {/* TEXT DECORATION */}
-                <div className="flex items-center gap-0.5 pr-2 border-r border-white/10">
-                  <button type="button" onClick={() => execCmd('bold')} title="Bold" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Bold className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => execCmd('italic')} title="Italic" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Italic className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => execCmd('underline')} title="Underline" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Underline className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => execCmd('strikeThrough')} title="Strikethrough" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Strikethrough className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => execCmd('removeFormat')} title="Clear formatting" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><RemoveFormatting className="w-3.5 h-3.5" /></button>
+                <div className="flex flex-col gap-1 pr-3 border-r border-white/10">
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-slate-400">
+                    TEXT DECORATION
+                  </span>
+                  <div className="flex items-center gap-0.5">
+                    <button type="button" onClick={() => execCmd('bold')} title="Bold" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Bold className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('italic')} title="Italic" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Italic className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('underline')} title="Underline" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Underline className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('strikeThrough')} title="Strikethrough" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Strikethrough className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('superscript')} title="Superscript" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Superscript className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('subscript')} title="Subscript" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Subscript className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('removeFormat')} title="Clear formatting" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><RemoveFormatting className="w-3.5 h-3.5" /></button>
+                  </div>
                 </div>
 
                 {/* ALIGNMENT & PARAGRAPH */}
-                <div className="flex items-center gap-0.5 pr-2 border-r border-white/10">
-                  <button type="button" onClick={() => execCmd('justifyLeft')} title="Align Left" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><AlignLeft className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => execCmd('justifyCenter')} title="Align Center" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><AlignCenter className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => execCmd('justifyRight')} title="Align Right" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><AlignRight className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => execCmd('insertUnorderedList')} title="Bullet List" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><List className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => execCmd('insertOrderedList')} title="Numbered List" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><ListOrdered className="w-3.5 h-3.5" /></button>
+                <div className="flex flex-col gap-1 pr-3 border-r border-white/10">
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-slate-400">
+                    ALIGNMENT &amp; PARAGRAPH
+                  </span>
+                  <div className="flex items-center gap-0.5">
+                    <button type="button" onClick={() => execCmd('justifyLeft')} title="Align Left" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><AlignLeft className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('justifyCenter')} title="Align Center" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><AlignCenter className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('justifyRight')} title="Align Right" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><AlignRight className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('justifyFull')} title="Justify" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><AlignJustify className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('insertUnorderedList')} title="Bullet List" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><List className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('insertOrderedList')} title="Numbered List" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><ListOrdered className="w-3.5 h-3.5" /></button>
+                  </div>
                 </div>
 
-                {/* INSERT & OBJECTS */}
-                <div className="flex items-center gap-0.5 pr-2 border-r border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => setInsertModal('image')}
-                    title="Insert Image"
-                    className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"
-                  >
-                    <ImageIcon className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setInsertModal('table')}
-                    title="Insert Table"
-                    className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"
-                  >
-                    <TableIcon className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => execCmd('formatBlock', 'pre')}
-                    title="Code Block"
-                    className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"
-                  >
-                    <Code className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setInsertModal('link')}
-                    title="Insert Link (Internal or External)"
-                    className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"
-                  >
-                    <Link2 className="w-3.5 h-3.5" />
-                  </button>
+                {/* INSERT */}
+                <div className="flex flex-col gap-1 pr-3 border-r border-white/10">
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-slate-400">
+                    INSERT
+                  </span>
+                  <div className="flex items-center gap-0.5">
+                    <button type="button" onClick={() => setInsertModal('image')} title="Insert Image" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><ImageIcon className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => setInsertModal('table')} title="Insert Table" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><TableIcon className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('formatBlock', 'pre')} title="Code Block" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Code className="w-3.5 h-3.5" /></button>
+                  </div>
                 </div>
 
-                {/* UNDO / REDO */}
-                <div className="flex items-center gap-0.5">
-                  <button type="button" onClick={() => execCmd('undo')} title="Undo" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Undo2 className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => execCmd('redo')} title="Redo" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Redo2 className="w-3.5 h-3.5" /></button>
+                {/* OBJECTS */}
+                <div className="flex flex-col gap-1 pr-3 border-r border-white/10">
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-slate-400">
+                    OBJECTS
+                  </span>
+                  <div className="flex items-center gap-0.5">
+                    <button type="button" onClick={() => setInsertModal('link')} title="Insert Link" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Link2 className="w-3.5 h-3.5" /></button>
+                  </div>
+                </div>
+
+                {/* REVIEW & TOOLS */}
+                <div className="flex flex-col gap-1">
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-slate-400">
+                    REVIEW &amp; TOOLS
+                  </span>
+                  <div className="flex items-center gap-0.5">
+                    <button type="button" onClick={() => execCmd('undo')} title="Undo" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Undo2 className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => execCmd('redo')} title="Redo" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Redo2 className="w-3.5 h-3.5" /></button>
+                  </div>
                 </div>
               </div>
 
-              {/* Inline Insert Helper Bar */}
+              {/* Inline Insert Helper */}
               {insertModal && (
-                <div className="rounded-xl p-3 bg-cyan-500/10 border border-cyan-400/30 space-y-2.5">
+                <div className="rounded-xl p-3 bg-blue-500/10 border border-blue-400/30 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-cyan-200 capitalize">
+                    <span className="text-xs font-semibold text-blue-200 capitalize">
                       Insert {insertModal}
                     </span>
                     <button
@@ -785,7 +775,7 @@ export const AdminBlogDocumentEditor = ({
                           type="text"
                           value={insertData.label}
                           onChange={(e) => setInsertData((d) => ({ ...d, label: e.target.value }))}
-                          placeholder="Link text (e.g. Read our AI Automation Guide)"
+                          placeholder="Link text"
                           className="px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-white"
                         />
                         <input
@@ -852,14 +842,14 @@ export const AdminBlogDocumentEditor = ({
                   <button
                     type="button"
                     onClick={handleInsertConfirm}
-                    className="px-3.5 py-1.5 rounded-lg bg-cyan-500 text-xs font-semibold text-white cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-xs font-semibold text-white cursor-pointer"
                   >
                     Insert into article
                   </button>
                 </div>
               )}
 
-              {/* ContentEditable Document Canvas */}
+              {/* DOCUMENT CANVAS */}
               <div className="relative">
                 {!stripHtmlText(form.bodyHtml) && (
                   <div className="pointer-events-none absolute top-4 left-4 right-4 text-xs sm:text-sm text-slate-500">
@@ -872,18 +862,18 @@ export const AdminBlogDocumentEditor = ({
                   suppressContentEditableWarning
                   onInput={syncFromEditorDom}
                   onBlur={syncFromEditorDom}
-                  className="blog-doc-editor min-h-[280px] max-h-[620px] overflow-y-auto rounded-xl bg-white/[0.02] border border-white/15 p-4 text-sm text-slate-100 leading-relaxed focus:outline-none focus:border-cyan-400 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-cyan-200 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_blockquote]:border-l-2 [&_blockquote]:border-cyan-400 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-slate-300 [&_a]:text-cyan-300 [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_th]:border [&_th]:border-white/20 [&_th]:bg-white/5 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_td]:border [&_td]:border-white/15 [&_td]:px-2.5 [&_td]:py-1.5 [&_pre]:bg-slate-950 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:text-xs [&_pre]:font-mono"
+                  className="blog-doc-editor min-h-[280px] max-h-[620px] overflow-y-auto rounded-2xl bg-white/[0.02] border border-white/15 p-4 text-sm text-slate-100 leading-relaxed focus:outline-none focus:border-blue-500 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-blue-200 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_blockquote]:border-l-2 [&_blockquote]:border-blue-400 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-slate-300 [&_a]:text-blue-300 [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_th]:border [&_th]:border-white/20 [&_th]:bg-white/5 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_td]:border [&_td]:border-white/15 [&_td]:px-2.5 [&_td]:py-1.5 [&_pre]:bg-slate-950 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:text-xs [&_pre]:font-mono"
                 />
               </div>
             </div>
 
-            {/* PANEL 3: FREQUENTLY ASKED QUESTIONS */}
-            <div className="rounded-xl p-4 bg-white/[0.02] border border-white/10 space-y-3">
+            {/* FREQUENTLY ASKED QUESTIONS */}
+            <div className="rounded-2xl p-4 sm:p-5 bg-white/[0.02] border border-white/10 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-xs font-semibold text-slate-200">
                     Frequently asked questions{' '}
-                    <span className="text-slate-400 font-mono">({form.faqs?.length || 0})</span>
+                    <span className="text-slate-400 font-mono">{form.faqs?.length || 0}</span>
                   </div>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     Optional. Printed at the foot of the article as a collapsible dropdown, questions in bold and answers hidden until clicked — and they are also what the page tells Google it answers (FAQPage schema).
@@ -897,7 +887,7 @@ export const AdminBlogDocumentEditor = ({
                       faqs: [...(prev.faqs || []), { q: '', a: '' }],
                     }))
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 hover:border-cyan-400/40 text-xs font-medium text-white cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-blue-400/40 text-xs font-medium text-white cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add question
@@ -907,31 +897,33 @@ export const AdminBlogDocumentEditor = ({
               {(form.faqs || []).map((faq, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl p-3.5 bg-white/[0.02] border border-white/10 space-y-2.5"
+                  className="rounded-2xl p-4 bg-white/[0.02] border border-white/10 space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-300">
-                      <GripVertical className="w-3.5 h-3.5 text-slate-500" />
-                      #{idx + 1}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white/[0.05] border border-white/10 text-slate-400">
+                        <GripVertical className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 text-[11px] font-mono">
+                        #{idx + 1}
+                      </span>
+                    </div>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => moveFaq(idx, -1)}
                         disabled={idx === 0}
-                        className="p-1 rounded-lg hover:bg-white/10 disabled:opacity-30 text-slate-300 cursor-pointer"
-                        title="Move up"
+                        className="p-1.5 rounded-full border border-white/10 hover:bg-white/10 disabled:opacity-30 text-slate-300 cursor-pointer"
                       >
-                        <ArrowUp className="w-3.5 h-3.5" />
+                        <ArrowUp className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
                         onClick={() => moveFaq(idx, 1)}
                         disabled={idx === form.faqs.length - 1}
-                        className="p-1 rounded-lg hover:bg-white/10 disabled:opacity-30 text-slate-300 cursor-pointer"
-                        title="Move down"
+                        className="p-1.5 rounded-full border border-white/10 hover:bg-white/10 disabled:opacity-30 text-slate-300 cursor-pointer"
                       >
-                        <ArrowDown className="w-3.5 h-3.5" />
+                        <ArrowDown className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
@@ -941,10 +933,9 @@ export const AdminBlogDocumentEditor = ({
                             faqs: prev.faqs.filter((_, i) => i !== idx),
                           }))
                         }
-                        className="p-1 rounded-lg hover:bg-rose-500/20 text-rose-300 cursor-pointer"
-                        title="Delete question"
+                        className="p-1.5 rounded-full border border-white/10 hover:bg-rose-500/20 text-rose-300 cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3 h-3" />
                       </button>
                     </div>
                   </div>
@@ -964,8 +955,7 @@ export const AdminBlogDocumentEditor = ({
                           ),
                         }))
                       }
-                      placeholder="Enter question..."
-                      className="w-full px-3 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
                     />
                   </div>
                   <div>
@@ -983,158 +973,151 @@ export const AdminBlogDocumentEditor = ({
                           ),
                         }))
                       }
-                      placeholder="Enter answer..."
-                      className="w-full px-3 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400 resize-y"
+                      className="w-full px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500 resize-y"
                     />
                   </div>
                 </div>
               ))}
             </div>
-          </section>
 
-          {/* PANEL 4: COLLAPSIBLE SEARCH LISTING */}
-          <section className="glass-card rounded-2xl border border-white/10 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setSearchOpen((o) => !o)}
-              className="w-full px-4 py-3.5 sm:px-6 flex items-center justify-between text-left hover:bg-white/[0.02] cursor-pointer"
-            >
-              <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white">
-                {searchOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                Search listing
-                <span className="font-normal text-xs text-slate-400">
-                  how this article reads in Google — optional
+            {/* SEARCH LISTING */}
+            <div className="rounded-2xl bg-white/[0.02] border border-white/10 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setSearchOpen((o) => !o)}
+                className="w-full px-4 py-3.5 sm:px-5 flex items-center justify-between text-left hover:bg-white/[0.02] cursor-pointer"
+              >
+                <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white">
+                  {searchOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  Search listing
+                  <span className="font-normal text-xs text-slate-400">
+                    how this article reads in Google — optional
+                  </span>
                 </span>
-              </span>
-            </button>
+              </button>
 
-            {searchOpen && (
-              <div className="px-4 pb-5 sm:px-6 space-y-4 border-t border-white/10 pt-4">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-slate-200">Meta title</label>
-                    <span className="text-[11px] font-mono text-slate-400">
-                      {(form.seoTitle || '').length}/60
-                    </span>
-                  </div>
-                  <input
-                    type="text"
-                    value={form.seoTitle}
-                    onChange={(e) => setForm((prev) => ({ ...prev, seoTitle: e.target.value }))}
-                    placeholder="Leave blank to use article title..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
-                  />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    The blue headline in Google. Aim for 50–60 characters; past that it is cut off mid-word. Leave blank to use the article title.
-                  </p>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-slate-200">Meta description</label>
-                    <span className="text-[11px] font-mono text-slate-400">
-                      {(form.seoDescription || '').length}/160
-                    </span>
-                  </div>
-                  <textarea
-                    rows={2}
-                    value={form.seoDescription}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, seoDescription: e.target.value }))
-                    }
-                    placeholder="Leave blank to use the Summary above..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400 resize-y"
-                  />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    The grey paragraph under it. Aim for 150–160 characters. Leave blank to use the Summary above.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-200 mb-1">
-                    Meta keywords
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={form.metaKeywordsText || ''}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, metaKeywordsText: e.target.value }))
-                    }
-                    placeholder="One per line..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400 resize-y"
-                  />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    One per line. Optional — the visible Keywords above are what links articles together.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-200 mb-1">
-                    Canonical URL
-                  </label>
-                  <input
-                    type="text"
-                    value={form.canonicalUrl || ''}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, canonicalUrl: e.target.value }))
-                    }
-                    placeholder="/blog/..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
-                  />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Leave blank. Only set this if the article is a duplicate of another page on the site, and then to that page&apos;s path.
-                  </p>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* PANEL 5: COLLAPSIBLE ADVANCED */}
-          <section className="glass-card rounded-2xl border border-white/10 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setAdvancedOpen((o) => !o)}
-              className="w-full px-4 py-3.5 sm:px-6 flex items-center justify-between text-left hover:bg-white/[0.02] cursor-pointer"
-            >
-              <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white">
-                {advancedOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                Advanced
-                <span className="font-normal text-xs text-slate-400">
-                  web address, dates, reading time — all filled in for you
-                </span>
-              </span>
-            </button>
-
-            {advancedOpen && (
-              <div className="px-4 pb-5 sm:px-6 space-y-4 border-t border-white/10 pt-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-200 mb-1">
-                    Web address <span className="text-rose-400">*</span>
-                  </label>
-                  <div className="flex items-center rounded-xl bg-white/[0.03] border border-white/15 overflow-hidden">
-                    <span className="px-3 py-2 text-xs font-mono text-slate-400 border-r border-white/10 bg-white/[0.02]">
-                      /blog/
-                    </span>
+              {searchOpen && (
+                <div className="px-4 pb-5 sm:px-5 space-y-4 border-t border-white/10 pt-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs font-semibold text-slate-200">Meta title</label>
+                      <span className="text-[11px] font-mono text-slate-400">
+                        {(form.seoTitle || '').length}/60
+                      </span>
+                    </div>
                     <input
                       type="text"
-                      value={form.slug}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          slug: slugify(e.target.value),
-                          slugManuallyEdited: true,
-                        }))
-                      }
-                      placeholder="your-article-slug"
-                      className="flex-1 px-3 py-2 bg-transparent text-xs sm:text-sm text-white focus:outline-none"
+                      value={form.seoTitle}
+                      onChange={(e) => setForm((prev) => ({ ...prev, seoTitle: e.target.value }))}
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
                     />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      The blue headline in Google. Aim for 50–60 characters; past that it is cut off mid-word. Leave blank to use the article title.
+                    </p>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    The article lives at /blog/&lt;this&gt;. Changing it on a published article breaks every link and search result already pointing at the old address.
-                  </p>
-                </div>
 
-                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs font-semibold text-slate-200">Meta description</label>
+                      <span className="text-[11px] font-mono text-slate-400">
+                        {(form.seoDescription || '').length}/160
+                      </span>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={form.seoDescription}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, seoDescription: e.target.value }))
+                      }
+                      className="w-full px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500 resize-y"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      The grey paragraph under it. Aim for 150–160 characters. Leave blank to use the Summary above. Write it for somebody deciding whether to click — a list of keywords gets rewritten by Google.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Meta keywords
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={form.metaKeywordsText || ''}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, metaKeywordsText: e.target.value }))
+                      }
+                      className="w-full px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500 resize-y"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      One per line. Optional — the visible Keywords above are what links articles together.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Canonical URL
+                    </label>
+                    <input
+                      type="text"
+                      value={form.canonicalUrl || ''}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, canonicalUrl: e.target.value }))
+                      }
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Leave blank. Only set this if the article is a duplicate of another page on the site, and then to that page&apos;s path — it hands your search ranking to whatever it points at.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* ADVANCED */}
+            <div className="rounded-2xl bg-white/[0.02] border border-white/10 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setAdvancedOpen((o) => !o)}
+                className="w-full px-4 py-3.5 sm:px-5 flex items-center justify-between text-left hover:bg-white/[0.02] cursor-pointer"
+              >
+                <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white">
+                  {advancedOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  Advanced
+                  <span className="font-normal text-xs text-slate-400">
+                    web address, dates, reading time — all filled in for you
+                  </span>
+                </span>
+              </button>
+
+              {advancedOpen && (
+                <div className="px-4 pb-5 sm:px-5 space-y-4 border-t border-white/10 pt-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Web address <span className="text-rose-400">*</span>
+                    </label>
+                    <div className="flex items-center rounded-full bg-white/[0.03] border border-white/15 overflow-hidden">
+                      <span className="px-4 py-2 text-xs font-mono text-slate-400 border-r border-white/10 bg-white/[0.02]">
+                        /blog/
+                      </span>
+                      <input
+                        type="text"
+                        value={form.slug}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            slug: slugify(e.target.value),
+                            slugManuallyEdited: true,
+                          }))
+                        }
+                        placeholder="your-article-slug"
+                        className="flex-1 px-3 py-2 bg-transparent text-xs sm:text-sm text-white focus:outline-none"
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      The article lives at /blog/&lt;this&gt;. Changing it on a published article breaks every link and search result already pointing at the old address.
+                    </p>
+                  </div>
+
                   <div>
                     <label className="block text-xs font-semibold text-slate-200 mb-1">
                       Reading time (minutes)
@@ -1147,32 +1130,13 @@ export const AdminBlogDocumentEditor = ({
                       onChange={(e) =>
                         setForm((prev) => ({ ...prev, readTimeOverride: e.target.value }))
                       }
-                      className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
                     />
                     <p className="text-[11px] text-slate-400 mt-1">
                       Worked out from the body automatically. Type a number here only to overrule it.
                     </p>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-200 mb-1">
-                      Category
-                    </label>
-                    <select
-                      value={form.category}
-                      onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
-                    >
-                      {CATEGORIES.map((c) => (
-                        <option key={c} value={c} className="bg-slate-900">
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-200 mb-1">
                       Last updated
@@ -1186,10 +1150,10 @@ export const AdminBlogDocumentEditor = ({
                           updatedAtLabel: formatIsoToDisplay(e.target.value),
                         }))
                       }
-                      className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
                     />
                     <p className="text-[11px] text-slate-400 mt-1">
-                      Shown as &ldquo;Updated ...&rdquo; on the page.
+                      Shown as &ldquo;Updated ...&rdquo; on the page. Moved forward automatically whenever the article&apos;s content changes; set it by hand only to overrule that.
                     </p>
                   </div>
 
@@ -1206,43 +1170,63 @@ export const AdminBlogDocumentEditor = ({
                           publishedAt: formatIsoToDisplay(e.target.value),
                         }))
                       }
-                      className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
                     />
                     <p className="text-[11px] text-slate-400 mt-1">
                       Orders the blog listing, newest first. Left blank, it is stamped the first time the article goes live.
                     </p>
                   </div>
+
+                  <div className="grid sm:grid-cols-2 gap-4 pt-1">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-200 mb-1">
+                        Category
+                      </label>
+                      <select
+                        value={form.category}
+                        onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+                        className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
+                      >
+                        {CATEGORIES.map((c) => (
+                          <option key={c} value={c} className="bg-slate-900">
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex items-end pb-2">
+                      <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(form.featured)}
+                          onChange={(e) =>
+                            setForm((prev) => ({ ...prev, featured: e.target.checked }))
+                          }
+                          className="w-4 h-4 accent-blue-600 rounded"
+                        />
+                        Featured on Blog Page
+                      </label>
+                    </div>
+                  </div>
                 </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
-                <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(form.featured)}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, featured: e.target.checked }))
-                    }
-                    className="w-4 h-4 accent-cyan-500 rounded"
-                  />
-                  Featured on Blog Page
-                </label>
-              </div>
-            )}
-          </section>
-        </div>
-      )}
-
-      {/* Smart Paste / Auto-Fill Modal */}
+      {/* SMART PASTE & AUTO-FILL MODAL */}
       {showSmartPaste && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="glass-card rounded-2xl border border-white/15 w-full max-w-2xl p-5 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-cyan-400" />
+                  <Sparkles className="w-4 h-4 text-blue-400" />
                   Smart Paste &amp; Auto-Fill
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Paste HTML, Markdown, or ChatGPT/Gemini output — Title, Summary, Body (H2/H3/Tables/Lists/Conclusion), Keywords, and FAQs auto-fill cleanly.
+                  Paste HTML, Markdown, or ChatGPT/Gemini output — Title, Cover Alt, Keywords, Body (H2/H3/Tables/Lists/Conclusion), and FAQs auto-fill cleanly.
                 </p>
               </div>
               <button
@@ -1259,7 +1243,7 @@ export const AdminBlogDocumentEditor = ({
               value={pasteInput}
               onChange={(e) => setPasteInput(e.target.value)}
               placeholder={`Paste raw HTML (<h1>...<h2>...<p>...) OR Markdown:\n\nTitle: Your Blog Title\nSummary: 1-2 line summary\nKeywords: AI Automation, n8n, SEO\n\nOpening paragraph...\n\n## First Main Section\nParagraphs, bullets, or tables...\n\n## Conclusion\nClosing takeaway...\n\nFAQs:\nQ: Question?\nA: Answer.`}
-              className="w-full px-3.5 py-3 rounded-xl bg-slate-950/70 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 font-mono resize-y"
+              className="w-full px-3.5 py-3 rounded-xl bg-slate-950/70 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400 font-mono resize-y"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1270,7 +1254,7 @@ export const AdminBlogDocumentEditor = ({
                   navigator.clipboard?.writeText(prompt);
                   onNotify?.({ type: 'success', text: 'ChatGPT / Gemini format prompt copied!' });
                 }}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
+                className="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-blue-400/40 text-xs text-slate-200 cursor-pointer"
               >
                 Copy AI Prompt
               </button>
@@ -1279,14 +1263,14 @@ export const AdminBlogDocumentEditor = ({
                 <button
                   type="button"
                   onClick={() => setShowSmartPaste(false)}
-                  className="px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 text-xs text-slate-300 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/15 text-xs text-slate-300 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleApplySmartPaste}
-                  className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+                  className="px-4 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white cursor-pointer"
                 >
                   Auto-Fill Document
                 </button>
