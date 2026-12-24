@@ -20,6 +20,7 @@ import {
   Plus,
   Redo2,
   RemoveFormatting,
+  Smile,
   Sparkles,
   Strikethrough,
   Subscript,
@@ -84,7 +85,7 @@ export const AdminBlogDocumentEditor = ({
   const [showPresets, setShowPresets] = useState(false);
   const [showSmartPaste, setShowSmartPaste] = useState(false);
   const [pasteInput, setPasteInput] = useState('');
-  const [insertModal, setInsertModal] = useState(null); // null | 'image' | 'link' | 'table'
+  const [insertModal, setInsertModal] = useState(null); // null | 'image' | 'link' | 'table' | 'emoji'
   const [insertData, setInsertData] = useState({
     url: '',
     alt: '',
@@ -653,8 +654,12 @@ export const AdminBlogDocumentEditor = ({
                     className="px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/15 text-xs text-white focus:outline-none"
                   >
                     <option value="p" className="bg-slate-900">Paragraph</option>
-                    <option value="h2" className="bg-slate-900">Heading 2</option>
-                    <option value="h3" className="bg-slate-900">Heading 3</option>
+                    <option value="h1" className="bg-slate-900">Heading 1</option>
+                    <option value="h2" className="bg-slate-900">Heading 2 (section)</option>
+                    <option value="h3" className="bg-slate-900">Heading 3 (sub-section)</option>
+                    <option value="h4" className="bg-slate-900">Heading 4</option>
+                    <option value="h5" className="bg-slate-900">Heading 5</option>
+                    <option value="h6" className="bg-slate-900">Heading 6</option>
                     <option value="blockquote" className="bg-slate-900">Quote</option>
                   </select>
                 </div>
@@ -709,6 +714,7 @@ export const AdminBlogDocumentEditor = ({
                   </span>
                   <div className="flex items-center gap-0.5">
                     <button type="button" onClick={() => setInsertModal('link')} title="Insert Link" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Link2 className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => setInsertModal(insertModal === 'emoji' ? null : 'emoji')} title="Insert Emoji" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Smile className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
 
@@ -839,13 +845,33 @@ export const AdminBlogDocumentEditor = ({
                     </div>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={handleInsertConfirm}
-                    className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-xs font-semibold text-white cursor-pointer"
-                  >
-                    Insert into article
-                  </button>
+                  {insertModal === 'emoji' && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {['🚀', '✨', '⚡', '💡', '✅', '📊', '🤖', '🔥', '🎯', '📌', '📈', '💼', '🔗', '📝', '⭐', '👉', '⚠️', '💬'].map((em) => (
+                        <button
+                          key={em}
+                          type="button"
+                          onClick={() => {
+                            execCmd('insertText', em);
+                            setInsertModal(null);
+                          }}
+                          className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-base flex items-center justify-center cursor-pointer"
+                        >
+                          {em}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {insertModal !== 'emoji' && (
+                    <button
+                      type="button"
+                      onClick={handleInsertConfirm}
+                      className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      Insert into article
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -862,7 +888,7 @@ export const AdminBlogDocumentEditor = ({
                   suppressContentEditableWarning
                   onInput={syncFromEditorDom}
                   onBlur={syncFromEditorDom}
-                  className="blog-doc-editor min-h-[280px] max-h-[620px] overflow-y-auto rounded-2xl bg-white/[0.02] border border-white/15 p-4 text-sm text-slate-100 leading-relaxed focus:outline-none focus:border-blue-500 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-blue-200 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_blockquote]:border-l-2 [&_blockquote]:border-blue-400 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-slate-300 [&_a]:text-blue-300 [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_th]:border [&_th]:border-white/20 [&_th]:bg-white/5 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_td]:border [&_td]:border-white/15 [&_td]:px-2.5 [&_td]:py-1.5 [&_pre]:bg-slate-950 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:text-xs [&_pre]:font-mono"
+                  className="blog-doc-editor min-h-[280px] max-h-[620px] overflow-y-auto rounded-2xl bg-white/[0.02] border border-white/15 p-4 text-sm text-slate-100 leading-relaxed focus:outline-none focus:border-blue-500 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-white [&_h1]:mt-5 [&_h1]:mb-2.5 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-blue-200 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_h4]:text-sm [&_h4]:font-semibold [&_h4]:text-slate-100 [&_h4]:mt-3 [&_h4]:mb-1 [&_h5]:text-xs [&_h5]:font-semibold [&_h5]:uppercase [&_h5]:tracking-wider [&_h5]:text-slate-300 [&_h5]:mt-3 [&_h6]:text-xs [&_h6]:font-medium [&_h6]:text-slate-400 [&_h6]:mt-2 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_blockquote]:border-l-2 [&_blockquote]:border-blue-400 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-slate-300 [&_a]:text-blue-300 [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_th]:border [&_th]:border-white/20 [&_th]:bg-white/5 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_td]:border [&_td]:border-white/15 [&_td]:px-2.5 [&_td]:py-1.5 [&_pre]:bg-slate-950 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:text-xs [&_pre]:font-mono"
                 />
               </div>
             </div>
