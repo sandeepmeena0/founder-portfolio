@@ -322,10 +322,10 @@ export const AdminLeadsTab = () => {
                       {(lead.landingPage || Number(lead.pagesVisited) > 1 || Number(lead.visitCount) > 1) && (
                         <span className="text-indigo-300">
                           {lead.isReturning || Number(lead.visitCount) > 1
-                            ? `Returning #${lead.visitCount || 2}`
-                            : '1st Visit'}
-                          {lead.landingPage ? ` • Entry: ${lead.landingPage}` : ''}
-                          {lead.pagesVisited ? ` • ${lead.pagesVisited} pgs` : ''}
+                            ? `Visit #${lead.visitCount || 2}`
+                            : 'First Visit'}
+                          {lead.landingPage ? ` • Started on: ${lead.landingPage}` : ''}
+                          {lead.pagesVisited ? ` • ${lead.pagesVisited} pages viewed` : ''}
                         </span>
                       )}
                     </div>

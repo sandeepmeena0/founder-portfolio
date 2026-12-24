@@ -88,8 +88,8 @@ const PAGE_CARDS = [
   },
   {
     id: 'seo',
-    badge: 'Global SEO',
-    title: 'SEO & OG Tags Manager',
+    badge: 'Search & Social',
+    title: 'Page SEO & Social Previews',
     desc: 'Set Meta Title, Description & Social Share thumbnail for every page.',
     liveUrl: '/',
     image: COVER_PRESETS[2].url,
@@ -1780,10 +1780,10 @@ export const AdminCmsTab = ({ showNotice }) => {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-white">
-                  Global SEO, Schema &amp; Social Share (OG) Manager
+                  Page SEO &amp; Social Share Previews
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Control Meta Title, Description, Keywords, Robots Indexing, Canonical URLs &amp; OG Thumbnail per page.
+                  Set Google Search Title, Description, Keywords, and WhatsApp/LinkedIn share thumbnail for each page.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">

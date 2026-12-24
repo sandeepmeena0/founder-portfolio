@@ -240,10 +240,10 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
             <BellRing className="w-5 h-5 text-cyan-400" />
             <div>
               <h2 className="font-display text-lg font-bold text-white">
-                Instant Lead Webhook Alerts
+                Instant Lead Alerts (Slack / Discord / n8n)
               </h2>
               <p className="text-xs text-slate-400">
-                Paste a Discord, Slack, or n8n Webhook URL to get notified immediately whenever any visitor submits a form.
+                Optional: Paste a notification link to receive an instant alert whenever a visitor submits any form.
               </p>
             </div>
           </div>
@@ -277,9 +277,9 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
 
         <div className="lg:col-span-4 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-white/10 flex flex-col justify-between gap-4">
           <div>
-            <h2 className="font-display text-lg font-bold text-white">Full Site Backup</h2>
+            <h2 className="font-display text-lg font-bold text-white">Download Site Backup</h2>
             <p className="text-xs text-slate-400 mt-1">
-              Download all Blogs, Leads, and CMS Settings in one portable JSON snapshot.
+              Save a backup file of all your Blogs, Leads, and Website Page settings on your computer.
             </p>
           </div>
           <button
@@ -288,7 +288,7 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
             className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-300 cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            Download Full JSON Backup
+            Download Backup File
           </button>
         </div>
       </div>
@@ -470,7 +470,7 @@ export const AdminActivityTab = ({ blogs = [], showNotice }) => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-cyan-400" />
-            <h2 className="font-display text-lg font-bold text-white">Admin Activity Audit Log</h2>
+            <h2 className="font-display text-lg font-bold text-white">Recent Admin Activity</h2>
           </div>
           <button
             type="button"

@@ -843,7 +843,7 @@ export const AdminDashboardOverview = ({
           <span className="hidden md:inline text-slate-400 font-mono">
             Avg. Time: <strong className="text-slate-200">{formatDuration(kpis.avgTimeSec)}</strong> • Scroll:{' '}
             <strong className="text-cyan-300">{kpis.avgScrollPct || 0}%</strong> • Returning:{' '}
-            <strong className="text-indigo-300">{kpis.returningPct || 0}%</strong> • Conv:{' '}
+            <strong className="text-indigo-300">{kpis.returningPct || 0}%</strong> • Lead Rate:{' '}
             <strong className="text-emerald-300">{kpis.conversionRate || 0}%</strong>
           </span>
         </div>
@@ -901,9 +901,9 @@ export const AdminDashboardOverview = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           {
-            label: `${dashRange.toUpperCase()} Page Views`,
+            label: `Page Views (${dashRange === 'all' ? 'All Time' : dashRange})`,
             val: kpis.totalViews || 0,
-            sub: `${kpis.uniqueVisitors || 0} unique • Avg ${formatDuration(kpis.avgTimeSec)}`,
+            sub: `${kpis.uniqueVisitors || 0} unique visitors • Avg ${formatDuration(kpis.avgTimeSec)}`,
             color: 'text-cyan-400',
             iconBg: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400',
             accent: 'from-cyan-400 to-blue-500',
@@ -911,9 +911,9 @@ export const AdminDashboardOverview = ({
             tab: 'traffic',
           },
           {
-            label: 'Form Leads & Conv.',
+            label: 'New Form Leads',
             val: newLeadsCount || 0,
-            sub: `${kpis.totalLeads || 0} in range • ${kpis.conversionRate || 0}% conv.`,
+            sub: `${kpis.totalLeads || 0} total • ${kpis.conversionRate || 0}% conversion`,
             color: 'text-amber-400',
             iconBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
             accent: 'from-amber-400 to-orange-500',
@@ -923,7 +923,7 @@ export const AdminDashboardOverview = ({
           {
             label: 'Reader Engagement',
             val: `${kpis.avgScrollPct || 0}%`,
-            sub: `Scroll • ${kpis.returningPct || 0}% return • ${kpis.bounceRatePct || 0}% bounce`,
+            sub: `Avg Scroll • ${kpis.returningPct || 0}% returning • ${kpis.bounceRatePct || 0}% bounce`,
             color: 'text-indigo-400',
             iconBg: 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400',
             accent: 'from-indigo-400 to-purple-500',
@@ -931,9 +931,9 @@ export const AdminDashboardOverview = ({
             tab: 'visitors',
           },
           {
-            label: 'Blogs & Reach',
+            label: 'Published Blogs',
             val: `${blogStats.published || 0} Live`,
-            sub: `${kpis.topCountry || '—'} top • ${blogStats.scheduled || 0} sched.`,
+            sub: `Top country: ${kpis.topCountry || '—'} • ${blogStats.scheduled || 0} scheduled`,
             color: 'text-emerald-400',
             iconBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
             accent: 'from-emerald-400 to-teal-500',
@@ -1051,7 +1051,7 @@ export const AdminDashboardOverview = ({
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-mono text-slate-200 truncate">{pg.path}</span>
                       <span className="font-mono text-cyan-300 shrink-0">
-                        {pg.views} <span className="text-slate-500">({pg.avgScrollPct || 0}% scrl)</span>
+                        {pg.views} <span className="text-slate-500">({pg.avgScrollPct || 0}% scroll)</span>
                       </span>
                     </div>
                     <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
@@ -1112,7 +1112,7 @@ export const AdminDashboardOverview = ({
           {topClickedCtas.length > 0 && (
             <div className="space-y-1 pt-1 border-t border-white/10">
               <div className="text-[10px] font-mono uppercase tracking-wider text-amber-300/90">
-                Top Clicked CTAs
+                Most Clicked Buttons
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {topClickedCtas.slice(0, 3).map((cta) => (
@@ -1445,9 +1445,9 @@ export const AdminDashboardOverview = ({
               </div>
             </div>
             <div className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5">
-              <div className="text-slate-400 text-[10px]">CMS PAGES</div>
+              <div className="text-slate-400 text-[10px]">WEBSITE PAGES</div>
               <div className="text-white font-semibold mt-0.5 truncate">
-                {customPagesCount} custom / {hiddenPagesCount} hidden
+                {customPagesCount} custom, {hiddenPagesCount} hidden
               </div>
             </div>
             <div className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5">
@@ -1457,9 +1457,9 @@ export const AdminDashboardOverview = ({
               </div>
             </div>
             <div className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5">
-              <div className="text-slate-400 text-[10px]">WHATSAPP / HOOK</div>
+              <div className="text-slate-400 text-[10px]">WHATSAPP &amp; ALERTS</div>
               <div className="text-amber-300 font-semibold mt-0.5 truncate">
-                {siteContent.settings?.whatsappNumber || siteContent.settings?.webhookUrl ? 'Configured' : 'Optional'}
+                {siteContent.settings?.whatsappNumber || siteContent.settings?.webhookUrl ? 'Active' : 'Not Set'}
               </div>
             </div>
           </div>
@@ -1714,7 +1714,7 @@ export const AdminVisitorsView = () => {
                   </div>
                   {ev.lastClickedCta && (
                     <div className="text-[10px] font-mono text-amber-300/90 truncate">
-                      Clicked CTA: &ldquo;{ev.lastClickedCta}&rdquo; ({ev.clickCount || 1} clicks)
+                      Last Clicked: &ldquo;{ev.lastClickedCta}&rdquo; ({ev.clickCount || 1} clicks)
                     </div>
                   )}
                 </div>
@@ -1725,11 +1725,11 @@ export const AdminVisitorsView = () => {
               <table className="w-full text-left border-collapse min-w-[860px]">
                 <thead>
                   <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
-                    <th className="py-2.5 pr-3">IP, Network &amp; TZ</th>
+                    <th className="py-2.5 pr-3">IP Address &amp; Timezone</th>
                     <th className="py-2.5 px-3">Location &amp; Visit</th>
-                    <th className="py-2.5 px-3">Device, OS &amp; Screen</th>
-                    <th className="py-2.5 px-3">Journey, Scroll &amp; CTA</th>
-                    <th className="py-2.5 px-3">Source / UTM</th>
+                    <th className="py-2.5 px-3">Device &amp; Screen</th>
+                    <th className="py-2.5 px-3">Page, Time &amp; Scroll</th>
+                    <th className="py-2.5 px-3">Traffic Source</th>
                     <th className="py-2.5 pl-3">When</th>
                   </tr>
                 </thead>
@@ -1798,7 +1798,7 @@ export const AdminVisitorsView = () => {
                         )}
                         {ev.lastClickedCta && (
                           <div className="text-[10px] text-amber-300/90 truncate max-w-[220px]">
-                            CTA: {ev.lastClickedCta}
+                            Clicked: {ev.lastClickedCta}
                           </div>
                         )}
                       </td>
@@ -2493,11 +2493,11 @@ export const AdminEngagementFunnelView = () => {
 
         <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3 min-w-0">
           <div className="text-xs font-mono uppercase tracking-wider text-amber-300">
-            Ad Campaigns &amp; UTM ROI
+            Ad Campaigns &amp; Tracking Links
           </div>
           {(data?.campaignBreakdown || []).length === 0 ? (
             <p className="text-xs text-slate-400 py-3">
-              No UTM/ad click links (`?utm_source=...` / `gclid` / `fbclid`) tracked yet.
+              No ad or campaign links (?utm_source=..., Google Ads, Meta Ads) visited yet.
             </p>
           ) : (
             <div className="space-y-2">

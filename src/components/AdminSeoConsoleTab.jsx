@@ -472,10 +472,10 @@ export const AdminSeoConsoleTab = ({ blogs = [], onNavigate, onEditBlog }) => {
           )}
 
           <div className="rounded-xl bg-white/[0.02] border border-white/10 p-3 text-[11px] text-slate-400 space-y-1">
-            <div className="text-slate-200 font-semibold">Auto-Active Technical SEO:</div>
-            <div>• Canonical tags &amp; OpenGraph social previews on every page</div>
-            <div>• JSON-LD Schema (`Person`, `Organization`, `BlogPosting`, `FAQPage`)</div>
-            <div>• Auto-updating `/sitemap.xml` on every new blog publish</div>
+            <div className="text-slate-200 font-semibold">Auto-Active SEO Features:</div>
+            <div>• Duplicate-URL protection &amp; WhatsApp/LinkedIn share previews on every page</div>
+            <div>• Google Rich Results structured data (Author, Business, Blog &amp; FAQs)</div>
+            <div>• Live Sitemap updates automatically whenever you publish a blog</div>
           </div>
         </div>
       </div>
@@ -484,7 +484,7 @@ export const AdminSeoConsoleTab = ({ blogs = [], onNavigate, onEditBlog }) => {
       <div className="grid md:grid-cols-2 gap-6 min-w-0">
         <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-3">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-rose-300">
-            <AlertTriangle className="w-4 h-4" /> 404 Broken URLs / Crawl Errors
+            <AlertTriangle className="w-4 h-4" /> Broken Links (404 Errors)
           </div>
           {crawlErrors404.length === 0 ? (
             <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-4 text-xs text-emerald-200 flex items-center gap-2">
@@ -513,7 +513,7 @@ export const AdminSeoConsoleTab = ({ blogs = [], onNavigate, onEditBlog }) => {
 
         <div className="glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-3">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-amber-300">
-            <Gauge className="w-4 h-4" /> Core Web Vitals (Speed Watch)
+            <Gauge className="w-4 h-4" /> Slow Loading Pages (&gt; 2.5s)
           </div>
           {slowPages.length === 0 ? (
             <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-4 text-xs text-emerald-200 flex items-center gap-2">
