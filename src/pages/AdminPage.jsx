@@ -1338,7 +1338,7 @@ export const AdminPage = () => {
         </header>
 
         {/* Main Workspace */}
-        <div className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
           {/* Toast Notice */}
           {notice && (
             <div
@@ -1615,7 +1615,7 @@ export const AdminPage = () => {
             {editorStep === 'basics' && (
               <div className="space-y-4">
             {/* ARTICLE HEADER (Matches /blog/:slug exact layout) */}
-            <div className="glass-card rounded-3xl p-5 sm:p-8 border border-white/10 space-y-5">
+            <div className="glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5 text-xs font-mono">
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <select
@@ -3076,7 +3076,7 @@ export const AdminPage = () => {
                 </div>
 
                 {/* Publish Readiness Checklist */}
-                <div className="grid grid-cols-4 gap-1.5 text-[10px] font-mono">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] font-mono">
                   {[
                     { label: 'Title', ok: Boolean(form.title.trim()) },
                     { label: 'Summary', ok: Boolean(form.excerpt.trim()) },

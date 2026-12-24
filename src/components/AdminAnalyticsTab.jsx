@@ -947,7 +947,7 @@ export const AdminDashboardOverview = ({
               key={card.label}
               type="button"
               onClick={() => onNavigate(card.tab)}
-              className="relative overflow-hidden text-left glass-card rounded-2xl p-4 sm:p-5 border border-white/10 hover:border-cyan-400/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/5 transition-all duration-200 cursor-pointer group"
+              className="relative overflow-hidden min-w-0 text-left glass-card rounded-2xl p-3.5 sm:p-5 border border-white/10 hover:border-cyan-400/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/5 transition-all duration-200 cursor-pointer group"
             >
               <div className={`absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r ${card.accent} opacity-75 group-hover:opacity-100 transition-opacity`} />
               <div className="flex items-center justify-between gap-2">
@@ -2311,7 +2311,7 @@ export const AdminEngagementFunnelView = () => {
 
           <div className="space-y-2">
             <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Traffic by Day (Mon–Sun)</div>
-            <div className="grid grid-cols-7 gap-2 items-end h-24 pt-2">
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 items-end h-24 pt-2">
               {peakDays.map((d) => {
                 const hPct = d.views > 0 ? Math.max(12, Math.round((d.views / maxDayViews) * 100)) : 6;
                 const isBest = bestDay?.day === d.day && d.views > 0;
@@ -2341,7 +2341,8 @@ export const AdminEngagementFunnelView = () => {
 
           <div className="space-y-2 pt-2 border-t border-white/10">
             <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Hourly Activity (12 AM – 11 PM)</div>
-            <div className="grid grid-cols-12 gap-1 sm:gap-1.5 items-end h-16">
+            <div className="overflow-x-auto no-scrollbar">
+              <div className="grid grid-cols-12 gap-1 sm:gap-1.5 items-end h-16 min-w-[300px]">
               {peakHours.filter((_, i) => i % 2 === 0).map((slot, idx) => {
                 const pairViews = (slot.views || 0) + (peakHours[idx * 2 + 1]?.views || 0);
                 const hPct = pairViews > 0 ? Math.max(14, Math.round((pairViews / Math.max(1, maxHourViews)) * 100)) : 8;
@@ -2365,6 +2366,7 @@ export const AdminEngagementFunnelView = () => {
                   </div>
                 );
               })}
+              </div>
             </div>
           </div>
         </div>

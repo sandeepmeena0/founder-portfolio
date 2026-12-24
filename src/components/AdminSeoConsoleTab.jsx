@@ -367,7 +367,7 @@ export const AdminSeoConsoleTab = ({ blogs = [], onNavigate, onEditBlog }) => {
           return (
             <div
               key={card.label}
-              className="relative overflow-hidden glass-card rounded-2xl p-4 sm:p-5 border border-white/10"
+              className="relative overflow-hidden min-w-0 glass-card rounded-2xl p-3.5 sm:p-5 border border-white/10"
             >
               <div className={`absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r ${card.accent}`} />
               <div className="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wider text-slate-400">
@@ -397,11 +397,11 @@ export const AdminSeoConsoleTab = ({ blogs = [], onNavigate, onEditBlog }) => {
               Pick any page or blog to inspect indexing status, Google snippet look, schema, and internal links.
             </p>
           </div>
-          <div className="flex items-center gap-2 w-full lg:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto min-w-0">
             <select
               value={inspectPath}
               onChange={(e) => setInspectPath(e.target.value)}
-              className="flex-1 lg:w-80 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs font-mono text-cyan-200 outline-none cursor-pointer"
+              className="w-full min-w-0 sm:flex-1 lg:w-80 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs font-mono text-cyan-200 outline-none cursor-pointer"
             >
               {auditRows.map((r) => (
                 <option key={r.id} value={r.path}>
@@ -429,9 +429,9 @@ export const AdminSeoConsoleTab = ({ blogs = [], onNavigate, onEditBlog }) => {
         </div>
 
         {inspectedRow && (
-          <div className="grid lg:grid-cols-12 gap-5 items-start">
+          <div className="grid lg:grid-cols-12 gap-5 items-start min-w-0">
             {/* Google Search Result Preview Card */}
-            <div className="lg:col-span-7 rounded-2xl bg-[#0B0F17] border border-white/10 p-4 sm:p-5 space-y-2">
+            <div className="lg:col-span-7 min-w-0 rounded-2xl bg-[#0B0F17] border border-white/10 p-4 sm:p-5 space-y-2">
               <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                 Google Search Result Preview
               </div>
