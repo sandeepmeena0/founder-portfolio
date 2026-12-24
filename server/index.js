@@ -1523,6 +1523,82 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       formSubmissions: totalLeads,
     };
 
+    // Real Bounce Rate % (sessions with 1 view and <10s duration)
+    const sessionStatsMap = new Map();
+    for (const ev of events) {
+      const sid = String(ev.sessionId || ev._id);
+      const cur = sessionStatsMap.get(sid) || { count: 0, maxDur: 0 };
+      cur.count += 1;
+      cur.maxDur = Math.max(cur.maxDur, Number(ev.durationMs) || 0);
+      sessionStatsMap.set(sid, cur);
+    }
+    let bouncedSessions = 0;
+    for (const st of sessionStatsMap.values()) {
+      if (st.count === 1 && st.maxDur < 10000) bouncedSessions += 1;
+    }
+    const bounceRatePct =
+      sessionStatsMap.size > 0 ? Math.round((bouncedSessions / sessionStatsMap.size) * 100) : 0;
+
+    // Real Active Visitors in last 5 mins (details, not just count)
+    const activeNowMap = new Map();
+    for (const ev of allEvents) {
+      if (new Date(ev.createdAt || 0) < fiveMinsAgo) continue;
+      const sid = String(ev.sessionId || ev._id);
+      if (!activeNowMap.has(sid)) {
+        activeNowMap.set(sid, {
+          sessionId: sid,
+          path: ev.path || '/',
+          city: ev.city || '',
+          country: ev.country || 'Unknown',
+          deviceType: ev.deviceType || 'Desktop',
+          createdAt: ev.createdAt,
+        });
+      }
+    }
+    const activeVisitorsNow = Array.from(activeNowMap.values()).slice(0, 8);
+
+    // Real Campaign / Ad Platform Breakdown
+    const campaignMap = new Map();
+    for (const ev of events) {
+      const camp = [ev.adPlatform, ev.utmCampaign || ev.utmSource].filter(Boolean).join(' • ');
+      if (!camp) continue;
+      if (!campaignMap.has(camp)) campaignMap.set(camp, { campaign: camp, views: 0, sessions: new Set(), leads: 0 });
+      const row = campaignMap.get(camp);
+      row.views += 1;
+      row.sessions.add(ev.sessionId || ev._id);
+    }
+    for (const ld of leads) {
+      const camp = [ld.adPlatform, ld.utmCampaign || ld.utmSource].filter(Boolean).join(' • ');
+      if (camp && campaignMap.has(camp)) {
+        campaignMap.get(camp).leads += 1;
+      }
+    }
+    const campaignBreakdown = Array.from(campaignMap.values())
+      .map((c) => ({
+        campaign: c.campaign,
+        views: c.views,
+        uniqueVisitors: c.sessions.size,
+        leads: c.leads,
+      }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 8);
+
+    // Real Language & Theme Preferences
+    const langMap = new Map();
+    const themeMap = new Map();
+    for (const ev of events) {
+      const l = String(ev.language || 'en').toUpperCase();
+      langMap.set(l, (langMap.get(l) || 0) + 1);
+      const th = String(ev.theme || 'dark').toLowerCase() === 'light' ? 'Light' : 'Dark';
+      themeMap.set(th, (themeMap.get(th) || 0) + 1);
+    }
+    const languageBreakdown = Array.from(langMap.entries())
+      .map(([language, count]) => ({ language, count }))
+      .sort((a, b) => b.count - a.count);
+    const themeBreakdown = Array.from(themeMap.entries())
+      .map(([theme, count]) => ({ theme, count }))
+      .sort((a, b) => b.count - a.count);
+
     // Built-in Search & SEO Console aggregations (Organic Search + 404 Monitor)
     const searchEngineRegex = /google|bing|duckduckgo|yahoo|baidu|yandex|ecosia|search/i;
     const organicEvents = allEvents.filter(
@@ -1619,6 +1695,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
         avgScrollPct,
         avgLoadMs,
         returningPct,
+        bounceRatePct,
         totalLeads,
         conversionRate,
         onlineNow,
@@ -1636,6 +1713,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       sourceBreakdown,
       mapPoints,
       recentVisitors,
+      activeVisitorsNow,
       topChatbotQuestions: chatbotStats,
       topClickedCtas,
       topOutboundClicks,
@@ -1645,6 +1723,9 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       exitPages,
       peakHours: hourBuckets,
       peakDays: dayBuckets,
+      campaignBreakdown,
+      languageBreakdown,
+      themeBreakdown,
       conversionFunnel,
       searchConsole,
       formBreakdown,

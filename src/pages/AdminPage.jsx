@@ -25,7 +25,6 @@ import {
   Lock,
   LogOut,
   Mail,
-  MapPin,
   Menu,
   Moon,
   Plus,
@@ -36,19 +35,14 @@ import {
   Sparkles,
   Sun,
   Trash2,
-  TrendingUp,
   Upload,
   UserPlus,
-  Users,
   Wand2,
   X,
 } from 'lucide-react';
 import {
   AdminDashboardOverview,
-  AdminVisitorsView,
-  AdminTrafficView,
-  AdminLocationsView,
-  AdminEngagementFunnelView,
+  AdminAnalyticsWorkspace,
 } from '../components/AdminAnalyticsTab';
 import { AdminLeadsTab } from '../components/AdminLeadsTab';
 import { AdminCmsTab } from '../components/AdminCmsTab';
@@ -374,7 +368,8 @@ export const AdminPage = () => {
   const [loginBusy, setLoginBusy] = useState(false);
 
   // Dashboard state
-  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'leads' | 'cms' | 'history' | 'media' | 'visitors' | 'traffic' | 'locations' | 'activity' | 'team' | 'editor' | 'preview'
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [analyticsSubTab, setAnalyticsSubTab] = useState('visitors');
   const [historyViewMode, setHistoryViewMode] = useState('cards'); // 'cards' | 'list'
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLight, setIsLight] = useState(() =>
@@ -1081,13 +1076,10 @@ export const AdminPage = () => {
       ],
     },
     {
-      title: 'Analytics',
+      title: 'Analytics & SEO',
       items: [
-        { id: 'visitors', label: 'Visitors', icon: Users },
-        { id: 'traffic', label: 'Traffic & Pages', icon: Activity },
-        { id: 'insights', label: 'Engagement & Funnel', icon: TrendingUp },
+        { id: 'analytics', label: 'Analytics', icon: Activity },
         { id: 'seo-console', label: 'Search & SEO Console', icon: Globe },
-        { id: 'locations', label: 'Locations & Map', icon: MapPin },
       ],
     },
     {
@@ -1112,8 +1104,27 @@ export const AdminPage = () => {
       ? 'Live Blog Preview'
       : navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || 'Dashboard';
 
+  const TAB_DESCRIPTIONS = {
+    dashboard: 'Executive overview of traffic, AI Bot questions, recent leads, and blogs.',
+    leads: 'Track and reply to Contact, Growth Plan, SEO, and tool inquiries.',
+    cms: 'Edit any page text, visibility, SEO tags, and AI Chatbot FAQs live.',
+    history: 'Manage, preview, schedule, or edit all blog articles.',
+    media: 'Copy and reuse cover images and uploaded site photos.',
+    analytics: 'Live visitors, page traffic, bounce rate, conversion funnel, and world map.',
+    'seo-console': 'Organic search performance, sitemap health, 404 monitor, and SEO scores.',
+    team: 'Manage admin password, email, and team editor accounts.',
+    activity: 'WhatsApp alerts, email auto-reply, JSON backup, and activity logs.',
+    editor: 'Write, Smart-Paste, and optimize your blog article.',
+    preview: 'Full-page live preview of your blog template.',
+  };
+
   const handleSelectTab = (id) => {
-    setActiveTab(id);
+    if (id === 'visitors' || id === 'traffic' || id === 'insights' || id === 'locations') {
+      setAnalyticsSubTab(id);
+      setActiveTab('analytics');
+    } else {
+      setActiveTab(id);
+    }
     if (id === 'team' && isSuperAdmin) loadUsers();
     setSidebarOpen(false);
   };
@@ -1282,6 +1293,11 @@ export const AdminPage = () => {
                 <h1 className="font-display text-lg sm:text-xl font-bold text-white truncate">
                   {activeNavTitle}
                 </h1>
+                {TAB_DESCRIPTIONS[activeTab] && (
+                  <p className="hidden sm:block text-xs text-slate-400 truncate">
+                    {TAB_DESCRIPTIONS[activeTab]}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -1380,10 +1396,8 @@ export const AdminPage = () => {
         {/* WEBSITE: MEDIA LIBRARY */}
         {activeTab === 'media' && <AdminMediaTab blogs={blogs} />}
 
-        {/* ANALYTICS: SEPARATE VISITORS, TRAFFIC & LOCATIONS */}
-        {activeTab === 'visitors' && <AdminVisitorsView />}
-        {activeTab === 'traffic' && <AdminTrafficView />}
-        {activeTab === 'insights' && <AdminEngagementFunnelView />}
+        {/* ANALYTICS: UNIFIED ANALYTICS WORKSPACE */}
+        {activeTab === 'analytics' && <AdminAnalyticsWorkspace initialTab={analyticsSubTab} />}
         {activeTab === 'seo-console' && (
           <AdminSeoConsoleTab
             blogs={blogs}

@@ -923,7 +923,7 @@ export const AdminDashboardOverview = ({
           {
             label: 'Reader Engagement',
             val: `${kpis.avgScrollPct || 0}%`,
-            sub: `Avg Scroll • ${kpis.returningPct || 0}% returning`,
+            sub: `Scroll • ${kpis.returningPct || 0}% return • ${kpis.bounceRatePct || 0}% bounce`,
             color: 'text-indigo-400',
             iconBg: 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400',
             accent: 'from-indigo-400 to-purple-500',
@@ -2199,21 +2199,21 @@ export const AdminEngagementFunnelView = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           {
+            label: 'Bounce Rate',
+            val: `${kpis.bounceRatePct || 0}%`,
+            sub: 'Single-page exits (<10s)',
+            color: (kpis.bounceRatePct || 0) <= 50 ? 'text-emerald-400' : 'text-amber-400',
+          },
+          {
             label: 'Avg. Page Load',
             val: kpis.avgLoadMs ? `${(kpis.avgLoadMs / 1000).toFixed(2)}s` : '—',
             sub: kpis.avgLoadMs && kpis.avgLoadMs < 2000 ? 'Fast Load Speed' : 'Real Browser Timing',
-            color: 'text-emerald-400',
-          },
-          {
-            label: 'Peak Traffic Day',
-            val: bestDay && bestDay.views > 0 ? bestDay.day : '—',
-            sub: bestDay && bestDay.views > 0 ? `${bestDay.views} views on ${bestDay.day}` : 'Waiting for data',
             color: 'text-cyan-400',
           },
           {
-            label: 'Peak Traffic Hour',
-            val: bestHour && bestHour.views > 0 ? formatHourLabel(bestHour.hour) : '—',
-            sub: bestHour && bestHour.views > 0 ? `${bestHour.views} views in this hour` : 'Local client time',
+            label: 'Peak Day & Hour',
+            val: bestDay && bestDay.views > 0 ? `${bestDay.day} • ${bestHour ? formatHourLabel(bestHour.hour) : ''}` : '—',
+            sub: bestDay && bestDay.views > 0 ? `${bestDay.views} views on ${bestDay.day}` : 'Waiting for data',
             color: 'text-amber-400',
           },
           {
@@ -2459,6 +2459,142 @@ export const AdminEngagementFunnelView = () => {
           )}
         </div>
       </div>
+
+      {/* Real Active Now + Ad Campaigns + Language / Theme Preferences */}
+      <div className="grid md:grid-cols-3 gap-5 min-w-0">
+        <div className="glass-card rounded-3xl p-5 border border-emerald-500/20 space-y-3 min-w-0">
+          <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-emerald-300">
+            <span>Active Right Now (5m)</span>
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30">
+              {(data?.activeVisitorsNow || []).length} live
+            </span>
+          </div>
+          {(data?.activeVisitorsNow || []).length === 0 ? (
+            <p className="text-xs text-slate-400 py-3">No active visitor in the last 5 minutes.</p>
+          ) : (
+            <div className="space-y-2">
+              {(data?.activeVisitorsNow || []).map((av) => (
+                <div
+                  key={av.sessionId}
+                  className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono text-cyan-300 truncate">{av.path}</div>
+                    <div className="text-[10px] text-slate-400 truncate">
+                      {[av.city, av.country].filter(Boolean).join(', ') || 'Visitor'} • {av.deviceType}
+                    </div>
+                  </div>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3 min-w-0">
+          <div className="text-xs font-mono uppercase tracking-wider text-amber-300">
+            Ad Campaigns &amp; UTM ROI
+          </div>
+          {(data?.campaignBreakdown || []).length === 0 ? (
+            <p className="text-xs text-slate-400 py-3">
+              No UTM/ad click links (`?utm_source=...` / `gclid` / `fbclid`) tracked yet.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {(data?.campaignBreakdown || []).map((cm) => (
+                <div
+                  key={cm.campaign}
+                  className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                >
+                  <span className="text-slate-200 truncate">{cm.campaign}</span>
+                  <span className="font-mono text-amber-300 shrink-0">
+                    {cm.views}v • {cm.leads} leads
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3 min-w-0">
+          <div className="text-xs font-mono uppercase tracking-wider text-cyan-300">
+            Visitor Language &amp; Theme
+          </div>
+          <div className="space-y-2.5 text-xs">
+            <div className="flex flex-wrap gap-1.5">
+              {(data?.languageBreakdown || []).length === 0 ? (
+                <span className="text-slate-400">No language data yet.</span>
+              ) : (
+                (data?.languageBreakdown || []).map((lg) => (
+                  <span
+                    key={lg.language}
+                    className="px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/25 font-mono text-cyan-200"
+                  >
+                    {lg.language}: <strong>{lg.count}</strong>
+                  </span>
+                ))
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-white/10">
+              {(data?.themeBreakdown || []).map((th) => (
+                <span
+                  key={th.theme}
+                  className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 font-mono text-slate-300"
+                >
+                  {th.theme} Mode: <strong className="text-white">{th.count}</strong>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// UNIFIED ANALYTICS WORKSPACE (Clean horizontal sub-tabs replacing 4 separate sidebar items)
+export const AdminAnalyticsWorkspace = ({ initialTab = 'visitors' }) => {
+  const [subTab, setSubTab] = useState(initialTab);
+
+  useEffect(() => {
+    if (initialTab) setSubTab(initialTab);
+  }, [initialTab]);
+
+  const tabs = [
+    { id: 'visitors', label: 'Live Visitors', icon: Users },
+    { id: 'traffic', label: 'Traffic & Pages', icon: Activity },
+    { id: 'insights', label: 'Funnel, Bounce & Peaks', icon: TrendingUp },
+    { id: 'locations', label: 'World Map & Cities', icon: MapPin },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="glass-card rounded-2xl p-1.5 border border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const active = subTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSubTab(t.id)}
+              className={`shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                active
+                  ? 'bg-gradient-to-r from-cyan-500/25 to-blue-600/25 text-white border border-cyan-400/45 shadow-sm'
+                  : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
+              }`}
+            >
+              <Icon className={`w-3.5 h-3.5 ${active ? 'text-cyan-300' : 'text-slate-400'}`} />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {subTab === 'visitors' && <AdminVisitorsView />}
+      {subTab === 'traffic' && <AdminTrafficView />}
+      {subTab === 'insights' && <AdminEngagementFunnelView />}
+      {subTab === 'locations' && <AdminLocationsView />}
     </div>
   );
 };
