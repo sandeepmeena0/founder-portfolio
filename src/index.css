@@ -446,6 +446,27 @@ html.light-mode ::-webkit-scrollbar-thumb {
 ::-webkit-scrollbar {
   width: 7px;
 }
+
+/* Premium Admin Panel Typography & Surface Polish */
+.admin-shell {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.01em;
+}
+.admin-shell .glass-card {
+  background: linear-gradient(160deg, rgba(16, 22, 36, 0.78), rgba(9, 13, 22, 0.9));
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.55);
+}
+html.light-mode .admin-shell .glass-card {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.09);
+  box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.06);
+}
+.admin-shell h1,
+.admin-shell h2,
+.admin-shell h3 {
+  letter-spacing: -0.02em;
+}
 ::-webkit-scrollbar-track {
   background: #030508;
 }

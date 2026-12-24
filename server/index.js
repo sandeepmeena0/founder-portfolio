@@ -355,6 +355,56 @@ const auditLogSchema = new mongoose.Schema(
 );
 const AuditLog = mongoose.models.AuditLog || mongoose.model('AuditLog', auditLogSchema);
 
+const crawlerHitSchema = new mongoose.Schema(
+  {
+    botName: { type: String, required: true, unique: true },
+    lastPath: { type: String, default: '/' },
+    hits: { type: Number, default: 1 },
+    lastSeenAt: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+const CrawlerHit = mongoose.models.CrawlerHit || mongoose.model('CrawlerHit', crawlerHitSchema);
+const localCrawlerHits = new Map();
+
+const detectCrawlerName = (ua = '') => {
+  const s = String(ua || '');
+  if (!s) return '';
+  if (/googlebot|google-inspectiontool|adsbot-google/i.test(s)) return 'Googlebot';
+  if (/bingbot|msnbot/i.test(s)) return 'Bingbot';
+  if (/oai-searchbot|gptbot|chatgpt-user/i.test(s)) return 'OpenAI / GPTBot';
+  if (/perplexitybot/i.test(s)) return 'PerplexityBot';
+  if (/claudebot|anthropic-ai/i.test(s)) return 'ClaudeBot';
+  if (/applebot/i.test(s)) return 'Applebot';
+  if (/duckduckbot/i.test(s)) return 'DuckDuckBot';
+  if (/yandexbot/i.test(s)) return 'YandexBot';
+  if (/linkedinbot/i.test(s)) return 'LinkedInBot';
+  if (/whatsapp/i.test(s)) return 'WhatsApp Preview';
+  if (/facebookexternalhit|meta-externalagent/i.test(s)) return 'Meta Crawler';
+  return '';
+};
+
+const recordCrawlerHit = (req, pathLabel = '/') => {
+  const botName = detectCrawlerName(req.headers?.['user-agent']);
+  if (!botName) return;
+  const cleanPath = String(pathLabel || req.originalUrl || '/').slice(0, 180);
+  if (dbConnected) {
+    CrawlerHit.findOneAndUpdate(
+      { botName },
+      { $inc: { hits: 1 }, $set: { lastPath: cleanPath, lastSeenAt: new Date() } },
+      { upsert: true }
+    ).catch(() => {});
+    return;
+  }
+  const prev = localCrawlerHits.get(botName) || { botName, hits: 0 };
+  localCrawlerHits.set(botName, {
+    botName,
+    lastPath: cleanPath,
+    hits: prev.hits + 1,
+    lastSeenAt: new Date().toISOString(),
+  });
+};
+
 // MongoDB Chatbot Question Click Stats Schema
 const chatbotClickSchema = new mongoose.Schema(
   {
@@ -1432,16 +1482,21 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
 
     let chatbotStats = [];
     let recentAudit = [];
+    let crawlerStats = [];
     if (dbConnected) {
-      [chatbotStats, recentAudit] = await Promise.all([
+      [chatbotStats, recentAudit, crawlerStats] = await Promise.all([
         ChatbotClick.find().sort({ clicks: -1 }).limit(8).lean(),
         AuditLog.find().sort({ createdAt: -1 }).limit(5).lean(),
+        CrawlerHit.find().sort({ lastSeenAt: -1 }).limit(12).lean(),
       ]);
     } else {
       chatbotStats = readLocalJson(CHATBOT_STATS_FALLBACK_FILE)
         .sort((a, b) => (b.clicks || 0) - (a.clicks || 0))
         .slice(0, 8);
       recentAudit = readLocalJson(AUDIT_FALLBACK_FILE).slice(0, 5);
+      crawlerStats = Array.from(localCrawlerHits.values()).sort(
+        (a, b) => new Date(b.lastSeenAt) - new Date(a.lastSeenAt)
+      );
     }
 
     const ctaMap = new Map();
@@ -1662,6 +1717,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       crawlErrors404: Array.from(crawl404Map.values())
         .sort((a, b) => b.hits - a.hits)
         .slice(0, 12),
+      crawlers: crawlerStats,
     };
 
     const formTypeMap = new Map();
@@ -2434,6 +2490,7 @@ const sanitizeBlogPayload = (body = {}) => {
 // GET all blogs (public gets published; admin with ?all=true gets full history)
 app.get('/api/blogs', async (req, res) => {
   const wantsAll = req.query.all === 'true';
+  if (!wantsAll) recordCrawlerHit(req, '/blog');
   if (wantsAll && !verifyToken(extractBearer(req))) {
     return res.status(401).json({ error: 'Unauthorized to view drafts.' });
   }
@@ -2646,6 +2703,7 @@ const xmlEscape = (str = '') =>
     .replace(/'/g, '&apos;');
 
 const serveSitemapXml = async (req, res) => {
+  recordCrawlerHit(req, '/sitemap.xml');
   try {
     await publishDueScheduledBlogs();
     const base = resolveSiteOrigin(req);
@@ -2737,6 +2795,7 @@ const serveSitemapXml = async (req, res) => {
 };
 
 const serveRobotsTxt = (req, res) => {
+  recordCrawlerHit(req, '/robots.txt');
   const base = resolveSiteOrigin(req);
   const body = `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${base}/sitemap.xml\n`;
   res.set('Content-Type', 'text/plain; charset=utf-8');

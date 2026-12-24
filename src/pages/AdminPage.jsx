@@ -1159,10 +1159,10 @@ export const AdminPage = () => {
         </div>
 
         {/* Navigation Groups */}
-        <nav className="space-y-3.5">
+        <nav className="space-y-4">
           {navGroups.map((group) => (
             <div key={group.title} className="space-y-1">
-              <div className="px-3 text-[10px] font-mono uppercase tracking-widest text-slate-500">
+              <div className="px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                 {group.title}
               </div>
               <div className="space-y-0.5">
@@ -1176,13 +1176,16 @@ export const AdminPage = () => {
                       key={item.id}
                       type="button"
                       onClick={() => handleSelectTab(item.id)}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer text-left ${
+                      className={`relative w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all cursor-pointer text-left ${
                         active
-                          ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/20'
-                          : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+                          ? 'bg-gradient-to-r from-cyan-500/20 via-blue-600/15 to-transparent text-white border border-cyan-400/35 shadow-sm'
+                          : 'text-slate-300 hover:text-white hover:bg-white/[0.04] border border-transparent'
                       }`}
                     >
-                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
+                      {active && (
+                        <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-cyan-400" />
+                      )}
+                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-300' : 'text-slate-400'}`} />
                       <span className="truncate flex-1">{item.label}</span>
                       {item.badge > 0 && (
                         <span
@@ -1275,7 +1278,7 @@ export const AdminPage = () => {
       {/* Right Main Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Admin Header Bar */}
-        <header className="admin-header sticky top-0 z-30 border-b border-white/10 bg-[#05070B]/85 backdrop-blur-xl px-4 sm:px-6 lg:px-8 py-3.5">
+        <header className="admin-header sticky top-0 z-30 border-b border-white/10 bg-[#05070B]/90 backdrop-blur-2xl px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
