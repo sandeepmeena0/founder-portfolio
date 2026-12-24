@@ -1175,47 +1175,6 @@ export const AdminDashboardOverview = ({
         </div>
       </div>
 
-      {/* Live World Visitor Map + Top Countries Snapshot */}
-      <div className="glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
-              <Globe className="w-4 h-4 text-cyan-400" />
-            </div>
-            <div>
-              <h2 className="font-display text-base sm:text-lg font-bold text-white">
-                Global Visitor Map &amp; Top Locations
-              </h2>
-              <p className="text-xs text-slate-400">
-                {mapPoints.length} mapped cities across {(data?.countryBreakdown || []).length} countries in {rangeTitle}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('locations')}
-            className="text-xs font-mono text-cyan-300 hover:text-white cursor-pointer shrink-0"
-          >
-            Full Interactive Map →
-          </button>
-        </div>
-
-        {(data?.countryBreakdown || []).length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {(data?.countryBreakdown || []).slice(0, 6).map((c) => (
-              <span
-                key={c.country}
-                className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-mono text-slate-200"
-              >
-                {c.country}: <strong className="text-cyan-300">{c.views}</strong> views ({c.uniqueVisitors} uniq)
-              </span>
-            ))}
-          </div>
-        )}
-
-        <WorldVisitorMap points={mapPoints} countryBreakdown={data?.countryBreakdown || []} />
-      </div>
-
       {/* Side-by-Side: AI Bot Top Questions + Recent Leads & Forms CRM */}
       <div className="grid lg:grid-cols-12 gap-6 min-w-0">
         {/* AI Twin Bot: Most Asked Client Questions */}
