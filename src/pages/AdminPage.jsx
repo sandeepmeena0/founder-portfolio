@@ -426,9 +426,44 @@ export const AdminPage = () => {
   const [loginError, setLoginError] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
 
-  // Dashboard state
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [analyticsSubTab, setAnalyticsSubTab] = useState('visitors');
+  // Dashboard state (persisted in URL ?tab= and sessionStorage so refresh stays on the same page)
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const fromUrl = sp.get('tab');
+      if (fromUrl) return fromUrl;
+      return sessionStorage.getItem('ag_admin_active_tab_v1') || 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  });
+  const [analyticsSubTab, setAnalyticsSubTab] = useState(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const fromUrl = sp.get('sub');
+      if (fromUrl) return fromUrl;
+      return sessionStorage.getItem('ag_admin_analytics_sub_v1') || 'visitors';
+    } catch {
+      return 'visitors';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('ag_admin_active_tab_v1', activeTab);
+      sessionStorage.setItem('ag_admin_analytics_sub_v1', analyticsSubTab);
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', activeTab);
+      if (activeTab === 'analytics') {
+        url.searchParams.set('sub', analyticsSubTab);
+      } else {
+        url.searchParams.delete('sub');
+      }
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // ignore
+    }
+  }, [activeTab, analyticsSubTab]);
   const [historyViewMode, setHistoryViewMode] = useState('cards'); // 'cards' | 'list'
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLight, setIsLight] = useState(() =>
