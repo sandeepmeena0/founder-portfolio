@@ -172,6 +172,23 @@ export const AdminBlogDocumentEditor = ({
       seoTitle: 'AI Agents & n8n Lead Automation Guide (2026)',
       seoDescription:
         'Learn how AI agents and n8n workflows automate lead qualification, CRM sync, and follow-ups in under 15 seconds.',
+      metaKeywordsText: 'AI Automation\nAI Agents\nn8n Workflows\nLead Generation',
+      customSchemaJson: JSON.stringify(
+        {
+          '@context': 'https://schema.org',
+          '@type': 'TechArticle',
+          headline: sampleTitle,
+          author: { '@type': 'Person', name: 'Avinash Gour' },
+        },
+        null,
+        2
+      ),
+      ctaHeading: 'Ready to automate your lead follow-ups?',
+      ctaText:
+        'Book a 15-minute automation audit and see how AI agents + n8n can cut your response time under 15 seconds.',
+      ctaButtonLabel: 'Book a Strategy Call',
+      ctaButtonUrl: '/contact',
+      updatedAtLabel: formatIsoToDisplay(new Date().toISOString().slice(0, 10)),
     }));
     onNotify?.({ type: 'success', text: 'Sample article auto-filled in document format.' });
   };
@@ -184,21 +201,31 @@ export const AdminBlogDocumentEditor = ({
       const doc = new DOMParser().parseFromString(raw, 'text/html');
       const h1 = doc.querySelector('h1')?.textContent?.trim() || '';
       const titleTag = doc.querySelector('title')?.textContent?.trim() || '';
+      const schemaScript = doc.querySelector('script[type="application/ld+json"]')?.textContent?.trim() || '';
       if (h1) doc.querySelector('h1')?.remove();
       const metaDesc = doc.querySelector('meta[name="description"]')?.getAttribute('content') || '';
+      const metaKw = doc.querySelector('meta[name="keywords"]')?.getAttribute('content') || '';
       const ogImg = doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
       const cleanHtml = sanitizeArticleHtml(doc.body.innerHTML);
       const firstPara = doc.body.querySelector('p')?.textContent?.trim() || '';
       const resolvedTitle = h1 || titleTag;
+      const summaryText = metaDesc || firstPara.slice(0, 160);
 
       setForm((prev) => ({
         ...prev,
         title: resolvedTitle || prev.title,
         slug: prev.slugManuallyEdited ? prev.slug : slugify(resolvedTitle || prev.title),
-        excerpt: metaDesc || prev.excerpt || firstPara.slice(0, 160),
+        excerpt: summaryText || prev.excerpt,
         coverImage: ogImg || prev.coverImage,
+        coverAlt: prev.coverAlt || (resolvedTitle ? `${resolvedTitle} — cover visual` : ''),
         bodyHtml: cleanHtml || prev.bodyHtml,
-        seoDescription: metaDesc || prev.seoDescription,
+        seoTitle: prev.seoTitle || (resolvedTitle ? resolvedTitle.slice(0, 60) : ''),
+        seoDescription: metaDesc || prev.seoDescription || summaryText.slice(0, 160),
+        metaKeywordsText: metaKw
+          ? metaKw.split(',').map((k) => k.trim()).filter(Boolean).join('\n')
+          : prev.metaKeywordsText,
+        customSchemaJson: schemaScript || prev.customSchemaJson,
+        updatedAtLabel: prev.updatedAtLabel || formatIsoToDisplay(new Date().toISOString().slice(0, 10)),
       }));
       setShowSmartPaste(false);
       setPasteInput('');
@@ -212,17 +239,27 @@ export const AdminBlogDocumentEditor = ({
       sections: parsed.sections,
       conclusion: parsed.conclusion,
     });
+    const resolvedTitle = parsed.title || '';
+    const resolvedSummary = parsed.excerpt || '';
 
     setForm((prev) => ({
       ...prev,
-      title: parsed.title || prev.title,
-      slug: parsed.slug || (parsed.title ? slugify(parsed.title) : prev.slug),
+      title: resolvedTitle || prev.title,
+      slug: parsed.slug || (resolvedTitle ? slugify(resolvedTitle) : prev.slug),
       slugManuallyEdited: Boolean(parsed.slug),
       category: parsed.category || prev.category,
       featured: parsed.featured !== null ? parsed.featured : prev.featured,
       coverImage: parsed.coverImage || prev.coverImage,
-      coverAlt: parsed.coverAlt || prev.coverAlt,
-      excerpt: parsed.excerpt || prev.excerpt,
+      coverAlt: parsed.coverAlt || prev.coverAlt || (resolvedTitle ? `${resolvedTitle} — editorial cover` : ''),
+      excerpt: resolvedSummary || prev.excerpt,
+      seoTitle: prev.seoTitle || (resolvedTitle ? resolvedTitle.slice(0, 60) : ''),
+      seoDescription: prev.seoDescription || (resolvedSummary ? resolvedSummary.slice(0, 160) : ''),
+      metaKeywordsText:
+        prev.metaKeywordsText ||
+        (parsed.tags ? parsed.tags.split(',').map((k) => k.trim()).filter(Boolean).join('\n') : ''),
+      ctaHeading: parsed.ctaHeading || prev.ctaHeading,
+      ctaText: parsed.ctaText || prev.ctaText,
+      updatedAtLabel: prev.updatedAtLabel || formatIsoToDisplay(new Date().toISOString().slice(0, 10)),
       tags: parsed.tags || prev.tags,
       autoKeywords: parsed.tags ? false : prev.autoKeywords,
       readTimeOverride: parsed.readTime
@@ -354,18 +391,18 @@ export const AdminBlogDocumentEditor = ({
       />
 
       {/* TOP HEADER BAR: New blog | Status | Cancel | Add blog */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
         <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
           {editingId ? 'Edit blog' : 'New blog'}
         </h2>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400">Status</span>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+          <div className="flex items-center gap-2 flex-1 sm:flex-initial min-w-0">
+            <span className="text-xs text-slate-400 shrink-0">Status</span>
             <select
               value={form.status || 'draft'}
               onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
-              className="px-3.5 py-2 rounded-full bg-white/[0.04] border border-white/15 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="w-full sm:w-auto min-w-0 px-3.5 py-2 rounded-full bg-white/[0.04] border border-white/15 text-xs text-white focus:outline-none focus:border-blue-500"
             >
               <option value="draft" className="bg-slate-900">
                 Draft — not on the website
@@ -1044,6 +1081,70 @@ export const AdminBlogDocumentEditor = ({
                 Optional. Extra structured data for this article alone, added to the Article/FAQ schema the page already emits automatically — for things nothing else here generates, e.g. Product, HowTo or Review markup. Paste a single &#123; ... &#125; object or an [ ... ] array of them; must be valid JSON. Leave blank for none.
               </p>
             </div>
+
+            {/* LIVE SEO READINESS METER */}
+            {(() => {
+              const bodyStr = String(form.bodyHtml || '');
+              const plainBody = stripHtmlText(bodyStr);
+              const metaDesc = (form.seoDescription || form.excerpt || plainBody.slice(0, 155)).trim();
+              const h2Count = (bodyStr.match(/<h2\b/gi) || []).length;
+              const hasInternalLink = /href=["']\/[^"']+["']/i.test(bodyStr);
+              const checks = [
+                { label: 'Title (30–70 chars)', ok: (form.title || '').trim().length >= 30 && (form.title || '').trim().length <= 75, pts: 20 },
+                { label: 'Cover Alt text', ok: Boolean((form.coverAlt || '').trim()), pts: 15 },
+                { label: 'Meta Desc (110–160 chars)', ok: metaDesc.length >= 110 && metaDesc.length <= 165, pts: 20 },
+                { label: '2+ H2 sections', ok: h2Count >= 2, pts: 20 },
+                { label: 'Internal link (/...)', ok: hasInternalLink, pts: 10 },
+                { label: 'FAQs (Schema)', ok: (form.faqs || []).some((f) => f.q?.trim() && f.a?.trim()), pts: 15 },
+              ];
+              const seoScore = checks.reduce((sum, c) => sum + (c.ok ? c.pts : 0), 0);
+              const missing = checks.filter((c) => !c.ok).map((c) => c.label);
+
+              return (
+                <div className="rounded-2xl p-3.5 sm:p-4 bg-white/[0.02] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="text-xs font-semibold text-white">Live SEO Score</span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold ${
+                          seoScore >= 85
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
+                            : seoScore >= 60
+                            ? 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
+                            : 'bg-rose-500/15 text-rose-300 border border-rose-400/30'
+                        }`}
+                      >
+                        {seoScore}/100
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-400">
+                        {wordCount} words • {h2Count} H2
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 truncate">
+                      {missing.length > 0 ? `Improve: ${missing.join(' • ')}` : 'All on-page SEO & schema checks passed!'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const fallbackDesc = (form.excerpt || plainBody).slice(0, 155).trim();
+                      setForm((prev) => ({
+                        ...prev,
+                        coverAlt: prev.coverAlt || (prev.title ? `${prev.title} — guide illustration` : ''),
+                        seoTitle: prev.seoTitle || (prev.title ? prev.title.slice(0, 60) : ''),
+                        seoDescription: prev.seoDescription || fallbackDesc,
+                        excerpt: prev.excerpt || fallbackDesc,
+                      }));
+                      onNotify?.({ type: 'success', text: 'Auto-filled SEO Meta Title, Description & Cover Alt.' });
+                    }}
+                    className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-400/30 hover:bg-blue-500/25 text-xs font-medium text-blue-300 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Auto-Optimize SEO
+                  </button>
+                </div>
+              );
+            })()}
 
             {/* PUBLISHING DETAILS */}
             <div className="rounded-2xl bg-white/[0.02] border border-white/10 overflow-hidden">

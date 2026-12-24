@@ -459,7 +459,9 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
         .filter(Boolean);
 
   const updatedLabel =
-    blog.updatedAt && !Number.isNaN(Date.parse(blog.updatedAt))
+    blog.updatedAtLabel && String(blog.updatedAtLabel).trim()
+      ? String(blog.updatedAtLabel).trim()
+      : blog.updatedAt && !Number.isNaN(Date.parse(blog.updatedAt))
       ? new Date(blog.updatedAt).toLocaleDateString('en-US', {
           month: 'short',
           day: 'numeric',
@@ -842,7 +844,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 const img = e.target.closest('img');
                 if (img) openLightbox(img.getAttribute('src'), img.getAttribute('alt'));
               }}
-              className="blog-doc-render text-slate-300 text-[16px] sm:text-[17px] leading-[1.9] space-y-4 [&_h2]:font-display [&_h2]:text-xl [&_h2]:sm:text-2xl [&_h2]:lg:text-3xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:pt-6 [&_h2]:pb-2 [&_h2]:border-b [&_h2]:border-white/10 [&_h2]:scroll-mt-28 [&_h3]:font-display [&_h3]:text-lg [&_h3]:sm:text-xl [&_h3]:font-semibold [&_h3]:text-cyan-200 [&_h3]:pt-3 [&_h3]:scroll-mt-28 [&_p]:leading-[1.9] [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_blockquote]:glass-card [&_blockquote]:rounded-2xl [&_blockquote]:p-5 [&_blockquote]:border-l-4 [&_blockquote]:border-cyan-400 [&_blockquote]:italic [&_blockquote]:text-slate-200 [&_a]:text-cyan-300 [&_a]:underline [&_a:hover]:text-cyan-200 [&_img]:rounded-2xl [&_img]:border [&_img]:border-white/10 [&_img]:my-4 [&_img]:cursor-zoom-in [&_table]:w-full [&_table]:border-collapse [&_table]:my-5 [&_table]:rounded-xl [&_table]:overflow-hidden [&_th]:bg-white/[0.06] [&_th]:border [&_th]:border-white/15 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_th]:text-white [&_td]:border [&_td]:border-white/10 [&_td]:px-3 [&_td]:py-2 [&_td]:text-sm [&_pre]:bg-slate-950/90 [&_pre]:border [&_pre]:border-white/10 [&_pre]:rounded-xl [&_pre]:p-4 [&_pre]:text-xs [&_pre]:font-mono [&_pre]:overflow-x-auto"
+              className="blog-doc-render text-slate-300 text-[16px] sm:text-[17px] leading-[1.9] space-y-4 [&_h2]:font-display [&_h2]:text-xl [&_h2]:sm:text-2xl [&_h2]:lg:text-3xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:pt-6 [&_h2]:pb-2 [&_h2]:border-b [&_h2]:border-white/10 [&_h2]:scroll-mt-28 [&_h3]:font-display [&_h3]:text-lg [&_h3]:sm:text-xl [&_h3]:font-semibold [&_h3]:text-cyan-200 [&_h3]:pt-3 [&_h3]:scroll-mt-28 [&_p]:leading-[1.9] [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_blockquote]:glass-card [&_blockquote]:rounded-2xl [&_blockquote]:p-5 [&_blockquote]:border-l-4 [&_blockquote]:border-cyan-400 [&_blockquote]:italic [&_blockquote]:text-slate-200 [&_a]:text-cyan-300 [&_a]:underline [&_a:hover]:text-cyan-200 [&_img]:rounded-2xl [&_img]:border [&_img]:border-white/10 [&_img]:my-4 [&_img]:cursor-zoom-in [&_table]:block [&_table]:overflow-x-auto [&_table]:max-w-full [&_table]:border-collapse [&_table]:my-5 [&_table]:rounded-xl [&_table]:overflow-hidden [&_th]:bg-white/[0.06] [&_th]:border [&_th]:border-white/15 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_th]:text-white [&_td]:border [&_td]:border-white/10 [&_td]:px-3 [&_td]:py-2 [&_td]:text-sm [&_pre]:bg-slate-950/90 [&_pre]:border [&_pre]:border-white/10 [&_pre]:rounded-xl [&_pre]:p-4 [&_pre]:text-xs [&_pre]:font-mono [&_pre]:overflow-x-auto"
               dangerouslySetInnerHTML={{ __html: docParsed.mainHtml }}
             />
             {docParsed.conclusionHtml && (
@@ -1228,6 +1230,35 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {/* Custom Call to Action Band (from Document Editor) */}
+        {(blog.ctaHeading || blog.ctaText || blog.ctaButtonLabel) && (
+          <div className="glass-card rounded-3xl p-6 sm:p-8 border border-blue-500/25 bg-gradient-to-br from-blue-600/10 via-cyan-500/5 to-transparent space-y-4">
+            {blog.ctaHeading && (
+              <h3 className="font-display text-xl sm:text-2xl font-bold text-white">
+                {blog.ctaHeading}
+              </h3>
+            )}
+            {blog.ctaText && (
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+                {blog.ctaText}
+              </p>
+            )}
+            {blog.ctaButtonLabel && (
+              <Link
+                to={
+                  blog.ctaButtonUrl && String(blog.ctaButtonUrl).startsWith('/')
+                    ? blog.ctaButtonUrl
+                    : '/contact'
+                }
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 transition-colors"
+              >
+                {blog.ctaButtonLabel}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
           </div>
         )}
 

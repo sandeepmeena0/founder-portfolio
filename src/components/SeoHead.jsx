@@ -268,20 +268,42 @@ export const useBlogSeo = (blog) => {
   useEffect(() => {
     if (!blog) return;
     const tags = Array.isArray(blog.tags) ? blog.tags.filter(Boolean) : [];
+    const metaKws = Array.isArray(blog.metaKeywords) ? blog.metaKeywords.filter(Boolean) : [];
+    const combinedKws = Array.from(new Set([...metaKws, ...tags]));
     const createdIso = blog.createdAt ? new Date(blog.createdAt).toISOString() : '';
     const updatedIso = blog.updatedAt ? new Date(blog.updatedAt).toISOString() : createdIso;
     const fullTitle = blog.seoTitle?.trim()
       ? blog.seoTitle.trim()
       : `${blog.title} — Avinash Gour | Infotive Solutions`;
     const metaDesc = (blog.seoDescription || blog.excerpt || '').trim();
+    const canonicalPath =
+      blog.canonicalUrl && String(blog.canonicalUrl).trim().startsWith('/')
+        ? String(blog.canonicalUrl).trim()
+        : `/blog/${blog.slug}`;
+
+    let jsonLd = buildBlogJsonLd(blog);
+    if (blog.customSchemaJson && String(blog.customSchemaJson).trim()) {
+      try {
+        const extra = JSON.parse(blog.customSchemaJson);
+        const extraNodes = Array.isArray(extra) ? extra : [extra];
+        if (jsonLd && Array.isArray(jsonLd['@graph'])) {
+          jsonLd = { ...jsonLd, '@graph': [...jsonLd['@graph'], ...extraNodes] };
+        }
+      } catch {
+        // ignore invalid JSON
+      }
+    }
 
     applyPageSeo({
       title: fullTitle,
       description: metaDesc,
-      keywords: tags.length > 0 ? `${tags.join(', ')}, Avinash Gour, Infotive Solutions` : undefined,
+      keywords:
+        combinedKws.length > 0
+          ? `${combinedKws.join(', ')}, Avinash Gour, Infotive Solutions`
+          : undefined,
       ogImage: blog.coverImage || DEFAULT_IMAGE,
       ogType: 'article',
-      path: `/blog/${blog.slug}`,
+      path: canonicalPath,
       noindex: blog.status && blog.status !== 'published',
       articleMeta: {
         publishedTime: createdIso,
@@ -289,7 +311,7 @@ export const useBlogSeo = (blog) => {
         author: blog.author || 'Avinash Gour',
         section: blog.category || 'AI & Automation',
       },
-      jsonLd: buildBlogJsonLd(blog),
+      jsonLd,
     });
   }, [blog]);
 };
