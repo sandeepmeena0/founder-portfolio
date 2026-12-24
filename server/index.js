@@ -276,6 +276,7 @@ const visitorEventSchema = new mongoose.Schema(
     clickCount: { type: Number, default: 0 },
     lastClickedCta: { type: String, default: '' },
     isExit: { type: Boolean, default: false },
+    is404: { type: Boolean, default: false },
     outboundClicks: { type: [String], default: [] },
     blogSearchTerms: { type: [String], default: [] },
     faqOpened: { type: [String], default: [] },
@@ -1016,6 +1017,7 @@ app.post('/api/track', async (req, res) => {
   const clickCount = Math.max(0, Math.min(500, Math.round(Number(body.clickCount) || 0)));
   const lastClickedCta = String(body.lastClickedCta || '').trim().slice(0, 80);
   const isExit = Boolean(body.isExit);
+  const is404 = Boolean(body.is404);
   const blogShared = Boolean(body.blogShared);
   const outboundClicks = Array.isArray(body.outboundClicks)
     ? body.outboundClicks.map((x) => String(x || '').trim().slice(0, 90)).filter(Boolean).slice(0, 20)
@@ -1037,6 +1039,7 @@ app.post('/api/track', async (req, res) => {
         clickCount > 0 ||
         lastClickedCta ||
         isExit ||
+        is404 ||
         blogShared ||
         outboundClicks.length > 0 ||
         blogSearchTerms.length > 0 ||
@@ -1049,6 +1052,7 @@ app.post('/api/track', async (req, res) => {
       if (clickCount > 0) updateFields.clickCount = clickCount;
       if (lastClickedCta) updateFields.lastClickedCta = lastClickedCta;
       if (isExit) updateFields.isExit = true;
+      if (is404) updateFields.is404 = true;
       if (blogShared) updateFields.blogShared = true;
 
       if (dbConnected && mongoose.isValidObjectId(eventId)) {
@@ -1130,6 +1134,7 @@ app.post('/api/track', async (req, res) => {
       clickCount: 0,
       lastClickedCta: '',
       isExit: false,
+      is404: false,
       outboundClicks: [],
       blogSearchTerms: [],
       faqOpened: [],
@@ -1518,6 +1523,71 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       formSubmissions: totalLeads,
     };
 
+    // Built-in Search & SEO Console aggregations (Organic Search + 404 Monitor)
+    const searchEngineRegex = /google|bing|duckduckgo|yahoo|baidu|yandex|ecosia|search/i;
+    const organicEvents = allEvents.filter(
+      (ev) => searchEngineRegex.test(String(ev.referrer || '')) || String(ev.utmMedium || '').toLowerCase() === 'organic'
+    );
+    const organicEngineMap = new Map();
+    const organicPageMap = new Map();
+    for (const ev of organicEvents) {
+      const ref = String(ev.referrer || '').toLowerCase();
+      let engine = 'Other Search';
+      if (ref.includes('google')) engine = 'Google Search';
+      else if (ref.includes('bing')) engine = 'Bing';
+      else if (ref.includes('duckduckgo')) engine = 'DuckDuckGo';
+      else if (ref.includes('yahoo')) engine = 'Yahoo';
+      organicEngineMap.set(engine, (organicEngineMap.get(engine) || 0) + 1);
+
+      const p = ev.path || '/';
+      if (!organicPageMap.has(p)) {
+        organicPageMap.set(p, { path: p, views: 0, durationSum: 0, durationCount: 0, scrollSum: 0, scrollCount: 0 });
+      }
+      const op = organicPageMap.get(p);
+      op.views += 1;
+      if (Number(ev.durationMs) > 0) {
+        op.durationSum += Math.min(600000, Number(ev.durationMs));
+        op.durationCount += 1;
+      }
+      if (Number(ev.scrollDepthPct) > 0) {
+        op.scrollSum += Math.min(100, Number(ev.scrollDepthPct));
+        op.scrollCount += 1;
+      }
+    }
+
+    const crawl404Map = new Map();
+    for (const ev of allEvents) {
+      if (!ev.is404) continue;
+      const p = ev.path || '/';
+      const cur = crawl404Map.get(p) || { path: p, hits: 0, lastSeen: ev.createdAt, referrer: ev.referrer || 'Direct' };
+      cur.hits += 1;
+      if (new Date(ev.createdAt || 0) > new Date(cur.lastSeen || 0)) {
+        cur.lastSeen = ev.createdAt;
+        cur.referrer = ev.referrer || 'Direct';
+      }
+      crawl404Map.set(p, cur);
+    }
+
+    const searchConsole = {
+      organicViews: organicEvents.length,
+      organicUnique: new Set(organicEvents.map((e) => e.sessionId || e._id)).size,
+      organicByEngine: Array.from(organicEngineMap.entries())
+        .map(([engine, count]) => ({ engine, count }))
+        .sort((a, b) => b.count - a.count),
+      organicLandingPages: Array.from(organicPageMap.values())
+        .map((r) => ({
+          path: r.path,
+          views: r.views,
+          avgTimeSec: r.durationCount ? Math.round(r.durationSum / r.durationCount / 1000) : 0,
+          avgScrollPct: r.scrollCount ? Math.round(r.scrollSum / r.scrollCount) : 0,
+        }))
+        .sort((a, b) => b.views - a.views)
+        .slice(0, 8),
+      crawlErrors404: Array.from(crawl404Map.values())
+        .sort((a, b) => b.hits - a.hits)
+        .slice(0, 12),
+    };
+
     const formTypeMap = new Map();
     for (const ld of leads) {
       const ft = ld.formType || 'General Form';
@@ -1576,6 +1646,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       peakHours: hourBuckets,
       peakDays: dayBuckets,
       conversionFunnel,
+      searchConsole,
       formBreakdown,
       recentLeads,
       recentAudit,

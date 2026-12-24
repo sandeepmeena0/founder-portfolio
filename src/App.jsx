@@ -5,7 +5,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { LanguageProvider, AutoPageTranslator, useLang } from './context/LanguageContext';
 import { SiteContentProvider, useSiteContent } from './context/SiteContentContext';
-import { trackPageView, trackPageDuration, getPageLoadMs } from './utils/tracker';
+import { trackPageView, trackPageDuration, getPageLoadMs, emitEngagementHint } from './utils/tracker';
 import {
   applyPageSeo,
   buildBaseIdentityNodes,
@@ -97,6 +97,7 @@ function PageTracker() {
     blogSearchTerms: [],
     faqOpened: [],
     blogShared: false,
+    is404: false,
   });
 
   useEffect(() => {
@@ -113,6 +114,7 @@ function PageTracker() {
         blogSearchTerms: prev.blogSearchTerms,
         faqOpened: prev.faqOpened,
         blogShared: prev.blogShared,
+        is404: prev.is404,
       });
     }
 
@@ -131,6 +133,7 @@ function PageTracker() {
       blogSearchTerms: [],
       faqOpened: [],
       blogShared: false,
+      is404: false,
     };
 
     const updateScrollDepth = () => {
@@ -191,6 +194,8 @@ function PageTracker() {
         }
       } else if (type === 'blogShare') {
         activeVisitRef.current.blogShared = true;
+      } else if (type === 'is404') {
+        activeVisitRef.current.is404 = true;
       }
     };
 
@@ -225,6 +230,7 @@ function PageTracker() {
             blogSearchTerms: activeVisitRef.current.blogSearchTerms,
             faqOpened: activeVisitRef.current.faqOpened,
             blogShared: activeVisitRef.current.blogShared,
+            is404: activeVisitRef.current.is404,
           }
         );
       }
@@ -466,6 +472,39 @@ function SeoManager() {
   return null;
 }
 
+function NotFound404View() {
+  useEffect(() => {
+    emitEngagementHint('is404', window.location.pathname);
+  }, []);
+  return (
+    <div className="pt-36 pb-28 px-4 text-center max-w-xl mx-auto space-y-5">
+      <div className="inline-flex items-center px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-xs font-mono text-cyan-300">
+        404 • Page Not Found
+      </div>
+      <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
+        This page doesn&apos;t exist
+      </h1>
+      <p className="text-sm text-slate-400">
+        The link may have moved or been mistyped. Head back to explore our AI systems, playbooks, and services.
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <Link
+          to="/"
+          className="px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white"
+        >
+          Back to Home
+        </Link>
+        <Link
+          to="/blog"
+          className="px-5 py-2.5 rounded-full bg-white/[0.05] border border-white/15 text-xs font-semibold text-slate-200 hover:text-white"
+        >
+          Explore Blog
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function AnimatedRoutes() {
   const { pathname, search } = useLocation();
   const { lang } = useLang();
@@ -515,36 +554,7 @@ function AnimatedRoutes() {
         <Route path="/p/:slug" element={<CustomPageView />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/contact" element={<ContactPage />} />
-        <Route
-          path="*"
-          element={
-            <div className="pt-36 pb-28 px-4 text-center max-w-xl mx-auto space-y-5">
-              <div className="inline-flex items-center px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-xs font-mono text-cyan-300">
-                404 • Page Not Found
-              </div>
-              <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">
-                This page doesn&apos;t exist
-              </h1>
-              <p className="text-sm text-slate-400">
-                The link may have moved or been mistyped. Head back to explore our AI systems, playbooks, and services.
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <Link
-                  to="/"
-                  className="px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white"
-                >
-                  Back to Home
-                </Link>
-                <Link
-                  to="/blog"
-                  className="px-5 py-2.5 rounded-full bg-white/[0.05] border border-white/15 text-xs font-semibold text-slate-200 hover:text-white"
-                >
-                  Explore Blog
-                </Link>
-              </div>
-            </div>
-          }
-        />
+        <Route path="*" element={<NotFound404View />} />
       </Routes>
     </div>
   );

@@ -51,6 +51,7 @@ import {
 } from '../components/AdminAnalyticsTab';
 import { AdminLeadsTab } from '../components/AdminLeadsTab';
 import { AdminCmsTab } from '../components/AdminCmsTab';
+import { AdminSeoConsoleTab } from '../components/AdminSeoConsoleTab';
 import { AdminMediaTab, AdminActivityTab } from '../components/AdminEnterpriseTab';
 import { fetchAdminLeads } from '../utils/tracker';
 import {
@@ -1084,6 +1085,7 @@ export const AdminPage = () => {
         { id: 'visitors', label: 'Visitors', icon: Users },
         { id: 'traffic', label: 'Traffic & Pages', icon: Activity },
         { id: 'insights', label: 'Engagement & Funnel', icon: TrendingUp },
+        { id: 'seo-console', label: 'Search & SEO Console', icon: Globe },
         { id: 'locations', label: 'Locations & Map', icon: MapPin },
       ],
     },
@@ -1381,6 +1383,20 @@ export const AdminPage = () => {
         {activeTab === 'visitors' && <AdminVisitorsView />}
         {activeTab === 'traffic' && <AdminTrafficView />}
         {activeTab === 'insights' && <AdminEngagementFunnelView />}
+        {activeTab === 'seo-console' && (
+          <AdminSeoConsoleTab
+            blogs={blogs}
+            onNavigate={handleSelectTab}
+            onEditBlog={(blog) => {
+              setEditingId(blog._id);
+              setSlugTouched(true);
+              setForm(blogToForm(blog));
+              setEditorStep('seo');
+              setActiveTab('editor');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
         {activeTab === 'locations' && <AdminLocationsView />}
 
         {/* ADMINISTRATION: ALERTS & ACTIVITY LOG */}

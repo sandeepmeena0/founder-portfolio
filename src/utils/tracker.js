@@ -322,6 +322,7 @@ export const trackPageDuration = (
     lastClickedCta = '',
     pageLoadMs = 0,
     isExit = false,
+    is404 = false,
     outboundClicks = [],
     blogSearchTerms = [],
     faqOpened = [],
@@ -341,6 +342,7 @@ export const trackPageDuration = (
     cleanLoad === 0 &&
     !cleanCta &&
     !isExit &&
+    !is404 &&
     !blogShared &&
     outboundClicks.length === 0 &&
     blogSearchTerms.length === 0 &&
@@ -359,6 +361,7 @@ export const trackPageDuration = (
       if (cleanClicks > 0) list[idx].clickCount = cleanClicks;
       if (cleanCta) list[idx].lastClickedCta = cleanCta;
       if (isExit) list[idx].isExit = true;
+      if (is404) list[idx].is404 = true;
       if (blogShared) list[idx].blogShared = true;
       writeLocalList(LOCAL_VISITORS_KEY, list);
     }
@@ -373,6 +376,7 @@ export const trackPageDuration = (
       clickCount: cleanClicks,
       lastClickedCta: cleanCta,
       isExit: Boolean(isExit),
+      is404: Boolean(is404),
       outboundClicks,
       blogSearchTerms,
       faqOpened,
