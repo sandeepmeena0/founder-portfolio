@@ -86,7 +86,7 @@ export const DEFAULT_SEO_PAGES = {
   '/expertise': {
     title: 'Core Expertise — AI Automation, Web Dev, Marketing & Video',
     description:
-      'Explore AI agents, Webflow/MERN web engineering, performance ads, SEO, and studio video production.',
+      'Explore custom AI agents, n8n workflows, Webflow/MERN web engineering, performance ads, SEO, and studio video production services.',
     keywords: 'AI automation services, Webflow agency, MERN development, digital marketing SEO, video production',
     ogImage: '/avinash-gour.jpg',
     robots: 'index, follow',
@@ -94,14 +94,15 @@ export const DEFAULT_SEO_PAGES = {
   '/portfolio': {
     title: 'Portfolio & Case Studies — Infotive Solutions',
     description:
-      'Real AI, automation, Webflow, MERN, and growth case studies deployed across 11 countries.',
+      'Browse real AI agents, n8n automation systems, Webflow builds, MERN portals, and digital growth case studies across 11 countries.',
     keywords: 'AI automation case studies, Webflow portfolio, n8n project examples, Infotive Solutions work',
     ogImage: '/avinash-gour.jpg',
     robots: 'index, follow',
   },
   '/ai-lab': {
     title: 'AI Lab & Live Prototypes — Avinash Gour',
-    description: 'Interactive R&D prototypes for Voice-to-CRM, RAG advisors, and AI workflows.',
+    description:
+      'Test interactive R&D prototypes for Voice-to-CRM agents, RAG knowledge advisors, and custom AI automation workflows live.',
     keywords: 'AI Lab, RAG chatbot demo, Voice to CRM agent, AI workflow prototypes',
     ogImage: '/avinash-gour.jpg',
     robots: 'index, follow',
@@ -133,7 +134,7 @@ export const DEFAULT_SEO_PAGES = {
   '/ai-map': {
     title: 'Free Growth Plan — Find Your Biggest Automation Opportunity',
     description:
-      'Generate a tailored AI automation & digital growth roadmap for your business in 2 minutes.',
+      'Answer a few quick questions to generate a tailored AI automation, lead-capture, and digital growth roadmap in 2 minutes.',
     keywords: 'free AI growth plan, business automation roadmap, workflow audit',
     ogImage: '/avinash-gour.jpg',
     robots: 'index, follow',
@@ -141,7 +142,7 @@ export const DEFAULT_SEO_PAGES = {
   '/tools/seo-checker': {
     title: 'Free Website SEO Checker — Infotive Solutions',
     description:
-      'Audit meta tags, heading hierarchy, canonical URLs, Open Graph, and SEO readiness for your website.',
+      'Instantly audit meta tags, heading hierarchy, canonical URLs, Open Graph previews, and technical SEO readiness for any website.',
     keywords: 'free SEO checker, website SEO audit, meta tag checker, Infotive Solutions',
     ogImage: '/avinash-gour.jpg',
     robots: 'index, follow',
@@ -157,7 +158,7 @@ export const DEFAULT_SEO_PAGES = {
   '/tools/who-hosts-my-website': {
     title: 'Who Hosts My Website Lookup Tool — Infotive Solutions',
     description:
-      'Check hosting infrastructure, CDN provider, DNS records, and stack details for any website domain.',
+      'Quickly look up hosting infrastructure, cloud provider, CDN network, DNS records, and tech stack details for any website domain.',
     keywords: 'who hosts my website, website hosting lookup, CDN and DNS checker',
     ogImage: '/avinash-gour.jpg',
     robots: 'index, follow',
@@ -172,7 +173,8 @@ export const DEFAULT_SEO_PAGES = {
   },
   '/contact': {
     title: 'Book a Strategy Call — Avinash Gour & Infotive Solutions',
-    description: 'Tell us what you want to automate, build, or scale. Response within 24 hours.',
+    description:
+      'Tell Avinash Gour and Infotive Solutions what you want to automate, build, or scale. Fast response within 24 business hours.',
     keywords: 'book strategy call Avinash Gour, contact Infotive Solutions, hire AI automation agency',
     ogImage: '/avinash-gour.jpg',
     robots: 'index, follow',
