@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -435,7 +435,6 @@ export const AdminPage = () => {
   const [form, setForm] = useState(createEmptyForm);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null); // { type: 'success' | 'error', text: string }
-  const [editorStep, setEditorStep] = useState('basics'); // 'basics' | 'sections' | 'faq' | 'seo'
   const [openExtras, setOpenExtras] = useState({});
   const [uploadingCover, setUploadingCover] = useState(false);
   const [showAiPaste, setShowAiPaste] = useState(false);
@@ -898,7 +897,6 @@ export const AdminPage = () => {
     setEditingId(null);
     setSlugTouched(false);
     setForm(createEmptyForm());
-    setEditorStep('basics');
     setActiveTab('history');
   };
 
@@ -906,7 +904,6 @@ export const AdminPage = () => {
     setEditingId(blog._id);
     setSlugTouched(true);
     setForm(blogToForm(blog));
-    setEditorStep('basics');
     setActiveTab('editor');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -915,7 +912,6 @@ export const AdminPage = () => {
     setEditingId(null);
     setSlugTouched(false);
     setForm(createEmptyForm());
-    setEditorStep('basics');
   };
 
   const handleDelete = async (id) => {
@@ -1466,7 +1462,6 @@ export const AdminPage = () => {
               setEditingId(blog._id);
               setSlugTouched(true);
               setForm(blogToForm(blog));
-              setEditorStep('seo');
               setActiveTab('editor');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
