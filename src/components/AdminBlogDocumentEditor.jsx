@@ -26,9 +26,17 @@ import {
   Underline,
   Undo2,
   Upload,
+  Wand2,
+  X,
 } from 'lucide-react';
 import { BlogDetailTemplate } from '../pages/BlogPages';
-import { parseImportedFileToArticle, stripHtmlText } from '../utils/blogHtml';
+import { parseRawBlogContent } from '../data/blogData';
+import {
+  blogStructureToHtml,
+  parseImportedFileToArticle,
+  sanitizeArticleHtml,
+  stripHtmlText,
+} from '../utils/blogHtml';
 
 const CATEGORIES = [
   'AI & Automation',
@@ -72,6 +80,8 @@ export const AdminBlogDocumentEditor = ({
   const [searchOpen, setSearchOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [showPresets, setShowPresets] = useState(false);
+  const [showSmartPaste, setShowSmartPaste] = useState(false);
+  const [pasteInput, setPasteInput] = useState('');
   const [insertModal, setInsertModal] = useState(null); // null | 'image' | 'link' | 'table'
   const [insertData, setInsertData] = useState({
     url: '',
@@ -115,6 +125,116 @@ export const AdminBlogDocumentEditor = ({
   const handleStyleSelect = (tag) => {
     if (!tag) return;
     execCmd('formatBlock', tag);
+  };
+
+  const handleFillExample = () => {
+    const sampleTitle = 'How AI Agents & n8n Workflows Automate 80% of Lead Follow-Ups in 2026';
+    const sampleHtml = [
+      '<p>Most service businesses lose 40% to 60% of inbound inquiries simply because nobody replies within the first five minutes. Combining AI agents with n8n workflow automation solves this permanently without hiring extra sales reps.</p>',
+      '<h2>Why Manual Lead Follow-Up Fails</h2>',
+      '<p>When leads arrive from website forms, Meta Ads, or WhatsApp, spreadsheets and manual email replies create silent delays. By the time a team member responds, the prospect has already booked with a faster competitor.</p>',
+      '<ul><li>Instant 10-second qualification via AI agent</li><li>Automatic CRM sync and lead scoring</li><li>Direct calendar booking for high-intent prospects</li></ul>',
+      '<h2>Core Architecture of an AI Lead Pipeline</h2>',
+      '<h3>1. Capture & Enrich</h3>',
+      '<p>Every submission hits a webhook that enriches company details, detects intent, and routes the lead to the right pipeline.</p>',
+      '<table><thead><tr><th>Stage</th><th>Manual Process</th><th>AI + n8n Workflow</th></tr></thead><tbody><tr><td>First Reply</td><td>4–12 hours</td><td>Under 15 seconds</td></tr><tr><td>Qualification</td><td>Phone tag</td><td>Automated Q&amp;A</td></tr><tr><td>CRM Logging</td><td>Copy-paste errors</td><td>100% structured sync</td></tr></tbody></table>',
+      '<h2>Conclusion</h2>',
+      '<p>Businesses that automate first-response speed and structured qualification convert significantly more pipeline from the same ad spend. Start with one high-volume form and expand step by step.</p>',
+    ].join('\n');
+
+    setForm((prev) => ({
+      ...prev,
+      title: sampleTitle,
+      slug: slugify(sampleTitle),
+      slugManuallyEdited: false,
+      category: 'AI & Automation',
+      excerpt:
+        'How combining AI agents with n8n workflow automation cuts response time under 15 seconds and doubles qualified sales calls.',
+      coverImage: coverPresets[0]?.url || prev.coverImage,
+      coverAlt: 'AI workflow automation pipeline diagram connecting CRM and lead capture',
+      autoKeywords: true,
+      tags: 'AI Automation, AI Agents, n8n, Lead Generation',
+      bodyHtml: sampleHtml,
+      faqs: [
+        {
+          q: 'How fast can an AI + n8n lead workflow be deployed?',
+          a: 'A core webhook, AI qualification prompt, and CRM/WhatsApp notification pipeline can go live in 3 to 5 days.',
+        },
+        {
+          q: 'Does it replace our human sales team?',
+          a: 'No — it handles instant first response, qualification, and scheduling so your closers only spend time on high-intent calls.',
+        },
+      ],
+      seoTitle: 'AI Agents & n8n Lead Automation Guide (2026)',
+      seoDescription:
+        'Learn how AI agents and n8n workflows automate lead qualification, CRM sync, and follow-ups in under 15 seconds.',
+    }));
+    onNotify?.({ type: 'success', text: 'Sample article auto-filled in document format.' });
+  };
+
+  const handleApplySmartPaste = () => {
+    const raw = pasteInput.trim();
+    if (!raw) return;
+
+    // 1. Direct HTML document detection
+    if (/<(h1|h2|h3|p|article|section|div|ul|ol|table)\b/i.test(raw)) {
+      const doc = new DOMParser().parseFromString(raw, 'text/html');
+      const h1 = doc.querySelector('h1')?.textContent?.trim() || '';
+      const titleTag = doc.querySelector('title')?.textContent?.trim() || '';
+      if (h1) doc.querySelector('h1')?.remove();
+      const metaDesc = doc.querySelector('meta[name="description"]')?.getAttribute('content') || '';
+      const ogImg = doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
+      const cleanHtml = sanitizeArticleHtml(doc.body.innerHTML);
+      const firstPara = doc.body.querySelector('p')?.textContent?.trim() || '';
+      const resolvedTitle = h1 || titleTag;
+
+      setForm((prev) => ({
+        ...prev,
+        title: resolvedTitle || prev.title,
+        slug: prev.slugManuallyEdited ? prev.slug : slugify(resolvedTitle || prev.title),
+        excerpt: metaDesc || prev.excerpt || firstPara.slice(0, 160),
+        coverImage: ogImg || prev.coverImage,
+        bodyHtml: cleanHtml || prev.bodyHtml,
+        seoDescription: metaDesc || prev.seoDescription,
+      }));
+      setShowSmartPaste(false);
+      setPasteInput('');
+      onNotify?.({ type: 'success', text: 'HTML article auto-filled into Document Editor.' });
+      return;
+    }
+
+    // 2. Markdown / ChatGPT / Label-style structured text
+    const parsed = parseRawBlogContent(raw);
+    const bodyHtml = blogStructureToHtml({
+      introduction: parsed.introduction,
+      sections: parsed.sections,
+      conclusion: parsed.conclusion,
+    });
+
+    setForm((prev) => ({
+      ...prev,
+      title: parsed.title || prev.title,
+      slug: parsed.slug || (parsed.title ? slugify(parsed.title) : prev.slug),
+      slugManuallyEdited: Boolean(parsed.slug),
+      category: parsed.category || prev.category,
+      featured: parsed.featured !== null ? parsed.featured : prev.featured,
+      coverImage: parsed.coverImage || prev.coverImage,
+      coverAlt: parsed.coverAlt || prev.coverAlt,
+      excerpt: parsed.excerpt || prev.excerpt,
+      tags: parsed.tags || prev.tags,
+      autoKeywords: parsed.tags ? false : prev.autoKeywords,
+      readTimeOverride: parsed.readTime ? String(parsed.readTime).replace(/[^0-9]/g, '') : prev.readTimeOverride,
+      bodyHtml: bodyHtml || prev.bodyHtml,
+      faqs: parsed.faqs?.length ? parsed.faqs : prev.faqs,
+    }));
+    setShowSmartPaste(false);
+    setPasteInput('');
+    onNotify?.({
+      type: 'success',
+      text: `Auto-filled: ${parsed.sections?.length || 0} section(s)${
+        parsed.faqs?.length ? `, ${parsed.faqs.length} FAQ(s)` : ''
+      }.`,
+    });
   };
 
   const handleImportFile = async (e) => {
@@ -332,16 +452,22 @@ export const AdminBlogDocumentEditor = ({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {onOpenSmartPaste && (
-                  <button
-                    type="button"
-                    onClick={onOpenSmartPaste}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-400/30 hover:bg-cyan-500/20 text-xs font-medium text-cyan-300 cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Smart Paste
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setShowSmartPaste(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-400/30 hover:bg-cyan-500/20 text-xs font-medium text-cyan-300 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Smart Paste
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFillExample}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
+                >
+                  <Wand2 className="w-3.5 h-3.5" />
+                  Fill Example
+                </button>
                 <button
                   type="button"
                   onClick={() => fileImportRef.current?.click()}
@@ -1102,6 +1228,71 @@ export const AdminBlogDocumentEditor = ({
               </div>
             )}
           </section>
+        </div>
+      )}
+
+      {/* Smart Paste / Auto-Fill Modal */}
+      {showSmartPaste && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card rounded-2xl border border-white/15 w-full max-w-2xl p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-cyan-400" />
+                  Smart Paste &amp; Auto-Fill
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Paste HTML, Markdown, or ChatGPT/Gemini output — Title, Summary, Body (H2/H3/Tables/Lists/Conclusion), Keywords, and FAQs auto-fill cleanly.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSmartPaste(false)}
+                className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <textarea
+              rows={11}
+              value={pasteInput}
+              onChange={(e) => setPasteInput(e.target.value)}
+              placeholder={`Paste raw HTML (<h1>...<h2>...<p>...) OR Markdown:\n\nTitle: Your Blog Title\nSummary: 1-2 line summary\nKeywords: AI Automation, n8n, SEO\n\nOpening paragraph...\n\n## First Main Section\nParagraphs, bullets, or tables...\n\n## Conclusion\nClosing takeaway...\n\nFAQs:\nQ: Question?\nA: Answer.`}
+              className="w-full px-3.5 py-3 rounded-xl bg-slate-950/70 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 font-mono resize-y"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const prompt = `Write an SEO-optimized blog post in clean Markdown with:\nTitle: ...\nSummary: (120-155 chars)\nKeywords: (comma-separated)\n\nOpening paragraph (100 words)\n\n## Main Section 1\n### Subsection\n- Bullet points\n\n## Main Section 2\n(Include a markdown table if helpful)\n\n## Conclusion\nClosing takeaway\n\nFAQs:\nQ: ...\nA: ...`;
+                  navigator.clipboard?.writeText(prompt);
+                  onNotify?.({ type: 'success', text: 'ChatGPT / Gemini format prompt copied!' });
+                }}
+                className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 hover:border-cyan-400/40 text-xs text-slate-200 cursor-pointer"
+              >
+                Copy AI Prompt
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSmartPaste(false)}
+                  className="px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 text-xs text-slate-300 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApplySmartPaste}
+                  className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Auto-Fill Document
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
