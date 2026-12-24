@@ -281,7 +281,7 @@ const formToPayload = (form, statusOverride, existingBlogs = []) => {
         quote: stripTagsPreserveLinks(s.quote || ''),
         bulletPoints: String(s.bulletText || '')
           .split('\n')
-          .map((line) => stripTagsPreserveLinks(line.replace(/^[-â€¢*]\s*/, '')))
+          .map((line) => stripTagsPreserveLinks(line.replace(/^[-•*]\s*/, '')))
           .filter(Boolean),
         image: (s.image || '').trim(),
         imageAlt: stripTagsPreserveLinks(s.imageAlt || ''),
@@ -619,7 +619,7 @@ export const AdminPage = () => {
       excerpt:
         'A complete step-by-step playbook showing how businesses automate lead replies, CRM entry, and daily follow-ups without hiring extra staff.',
       introduction:
-        'Every growing business faces the same bottleneck: inquiries arrive across website forms, WhatsApp, and email, while your team spends hours manually copying details into spreadsheets and CRMs. When prospects wait hours for a reply, warm leads go cold.\n\nIn this guide, you will learn the exact automation architecture we deploy at Infotive Solutionsâ€”including real workflows, a side-by-side manual vs. automated comparison table, common mistakes to avoid, and a practical 14-day launch checklist.',
+        'Every growing business faces the same bottleneck: inquiries arrive across website forms, WhatsApp, and email, while your team spends hours manually copying details into spreadsheets and CRMs. When prospects wait hours for a reply, warm leads go cold.\n\nIn this guide, you will learn the exact automation architecture we deploy at Infotive Solutions—including real workflows, a side-by-side manual vs. automated comparison table, common mistakes to avoid, and a practical 14-day launch checklist.',
       coverImage: COVER_PRESETS[1].url,
       author: 'Avinash Gour',
       authorRole: 'Founder & CEO, Infotive Solutions',
@@ -636,7 +636,7 @@ export const AdminPage = () => {
       sections: [
         {
           heading: 'Start with the Tasks You Repeat Every Day',
-          body: 'Look at what eats up your teamâ€™s morning: answering the same WhatsApp questions, copying form leads into a sheet, or sending manual reminders.',
+          body: 'Look at what eats up your team’s morning: answering the same WhatsApp questions, copying form leads into a sheet, or sending manual reminders.',
           subSections: [
             {
               heading: 'Common Mistakes Businesses Make First',
@@ -649,7 +649,7 @@ export const AdminPage = () => {
           ],
           tableTitle: 'Manual Process vs. AI Automation Comparison',
           tableText:
-            'Stage | Manual Workflow | Automated AI System\nLead Response Time | 2â€“6 hours | Under 60 seconds\nCRM Data Entry | 15 hrs / week | 0 hrs (100% auto)\nFollow-Up Consistency | Often missed | 24/7 scheduled',
+            'Stage | Manual Workflow | Automated AI System\nLead Response Time | 2–6 hours | Under 60 seconds\nCRM Data Entry | 15 hrs / week | 0 hrs (100% auto)\nFollow-Up Consistency | Often missed | 24/7 scheduled',
           bulletText:
             'Connect website form to Google Sheet / CRM\nSend instant confirmation message\nAlert your sales team on WhatsApp or Slack',
           quote: 'Automate the boring work so your team can focus on real customers.',
@@ -683,7 +683,7 @@ export const AdminPage = () => {
       faqs: [
         {
           q: 'How fast can we launch our first AI workflow?',
-          a: 'A focused automation sprint takes 2â€“3 weeks from workflow audit to live production.',
+          a: 'A focused automation sprint takes 2–3 weeks from workflow audit to live production.',
         },
         {
           q: 'Do we need to replace our existing CRM or website?',
@@ -1336,7 +1336,7 @@ export const AdminPage = () => {
               {admin.name || 'Avinash Gour'}
             </div>
             <div className="text-[10px] font-mono text-slate-400 truncate">
-              {isSuperAdmin ? 'Super Admin' : 'Editor'} â€¢ {admin.email}
+              {isSuperAdmin ? 'Super Admin' : 'Editor'} • {admin.email}
             </div>
           </div>
         </div>
@@ -1531,7 +1531,7 @@ export const AdminPage = () => {
           <AdminActivityTab blogs={blogs} showNotice={showNotice} />
         )}
 
-        {/* BLOG STUDIO EDITOR (Opened from Blogs â†’ + Add Blog / Edit) */}
+        {/* BLOG STUDIO EDITOR (Opened from Blogs → + Add Blog / Edit) */}
         {activeTab === 'editor' && (
           <AdminBlogDocumentEditor
             editingId={editingId}
@@ -1703,7 +1703,7 @@ export const AdminPage = () => {
                           </h3>
 
                           <div className="text-[11px] font-mono text-slate-400 truncate">
-                            {blog.uploadedBy || 'Avinash Gour'} ({blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? 'Editor' : 'Admin'}) â€¢ {blog.publishedAt}
+                            {blog.uploadedBy || 'Avinash Gour'} ({blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? 'Editor' : 'Admin'}) • {blog.publishedAt}
                           </div>
                         </div>
 
@@ -1904,7 +1904,7 @@ export const AdminPage = () => {
           <div className="space-y-4">
             <div className="rounded-2xl bg-cyan-500/10 border border-cyan-500/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-cyan-200">
               <span>
-                Exact preview of the fixed Blog Template â€” every uploaded article uses this same UI automatically.
+                Exact preview of the fixed Blog Template — every uploaded article uses this same UI automatically.
               </span>
               <button
                 type="button"
