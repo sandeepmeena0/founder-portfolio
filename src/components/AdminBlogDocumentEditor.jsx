@@ -36,6 +36,7 @@ import {
 import { BlogDetailTemplate } from '../pages/BlogPages';
 import {
   GPT_BLOG_FORMAT_PROMPT,
+  extractFaqsFromHtmlDoc,
   parseDocumentBlogPaste,
   parseImportedFileToArticle,
   sanitizeArticleHtml,
@@ -203,6 +204,7 @@ export const AdminBlogDocumentEditor = ({
       const titleTag = doc.querySelector('title')?.textContent?.trim() || '';
       const schemaScript = doc.querySelector('script[type="application/ld+json"]')?.textContent?.trim() || '';
       if (h1) doc.querySelector('h1')?.remove();
+      const extractedFaqs = extractFaqsFromHtmlDoc(doc);
       const metaDesc = doc.querySelector('meta[name="description"]')?.getAttribute('content') || '';
       const metaKw = doc.querySelector('meta[name="keywords"]')?.getAttribute('content') || '';
       const ogImg = doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
@@ -215,10 +217,13 @@ export const AdminBlogDocumentEditor = ({
         ...prev,
         title: resolvedTitle || prev.title,
         slug: prev.slugManuallyEdited ? prev.slug : slugify(resolvedTitle || prev.title),
+        author: 'Avinash Gour',
+        authorRole: 'Founder & CEO, Infotive Solutions',
         excerpt: summaryText || prev.excerpt,
         coverImage: ogImg || prev.coverImage,
-        coverAlt: prev.coverAlt || (resolvedTitle ? `${resolvedTitle} — cover visual` : ''),
+        coverAlt: prev.coverAlt || (resolvedTitle ? `${resolvedTitle} — Avinash Gour | Infotive Solutions` : ''),
         bodyHtml: cleanHtml || prev.bodyHtml,
+        faqs: extractedFaqs.length > 0 ? extractedFaqs : prev.faqs,
         seoTitle: prev.seoTitle || (resolvedTitle ? resolvedTitle.slice(0, 60) : ''),
         seoDescription: metaDesc || prev.seoDescription || summaryText.slice(0, 160),
         metaKeywordsText: metaKw
@@ -229,7 +234,10 @@ export const AdminBlogDocumentEditor = ({
       }));
       setShowSmartPaste(false);
       setPasteInput('');
-      onNotify?.({ type: 'success', text: 'HTML article auto-filled into Document Editor.' });
+      onNotify?.({
+        type: 'success',
+        text: `HTML auto-filled${extractedFaqs.length ? ` + ${extractedFaqs.length} FAQ(s)` : ''}.`,
+      });
       return;
     }
 
@@ -1542,68 +1550,130 @@ export const AdminBlogDocumentEditor = ({
       </div>
 
       {/* SMART PASTE & AUTO-FILL MODAL */}
-      {showSmartPaste && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card rounded-2xl border border-white/15 w-full max-w-2xl p-5 sm:p-6 space-y-4 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-blue-400" />
-                  Smart Paste &amp; Auto-Fill
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Paste HTML, Markdown, or ChatGPT/Gemini output — Title, Cover Alt, Keywords, Body (H2/H3/Tables/Lists/Conclusion), and FAQs auto-fill cleanly.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowSmartPaste(false)}
-                className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <textarea
-              rows={11}
-              value={pasteInput}
-              onChange={(e) => setPasteInput(e.target.value)}
-              placeholder={`Paste raw HTML (<h1>...<h2>...<p>...) OR Markdown:\n\nTitle: Your Blog Title\nSummary: 1-2 line summary\nKeywords: AI Automation, n8n, SEO\n\nOpening paragraph...\n\n## First Main Section\nParagraphs, bullets, or tables...\n\n## Conclusion\nClosing takeaway...\n\nFAQs:\nQ: Question?\nA: Answer.`}
-              className="w-full px-3.5 py-3 rounded-xl bg-slate-950/70 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400 font-mono resize-y"
-            />
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(GPT_BLOG_FORMAT_PROMPT);
-                  onNotify?.({ type: 'success', text: 'Exact ChatGPT / Gemini format prompt copied!' });
-                }}
-                className="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-blue-400/40 text-xs text-slate-200 cursor-pointer"
-              >
-                Copy Exact GPT Prompt
-              </button>
-
-              <div className="flex items-center gap-2">
+      {showSmartPaste && (() => {
+        const previewParsed = pasteInput.trim() ? parseDocumentBlogPaste(pasteInput) : null;
+        const isHtmlPaste = /<(h1|h2|h3|p|article|section|div|ul|ol|table)\b/i.test(pasteInput);
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+            <div className="glass-card rounded-3xl border border-white/15 w-full max-w-2xl max-h-[92vh] flex flex-col p-4 sm:p-6 space-y-4 shadow-2xl overflow-hidden">
+              {/* Header */}
+              <div className="flex items-start justify-between gap-3 shrink-0">
+                <div>
+                  <h3 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-blue-400" />
+                    Smart Paste &amp; Auto-Fill
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    1. Copy GPT Prompt or paste your blog &rarr; 2. Click Auto-Fill Document (Author stays fixed as Avinash Gour).
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowSmartPaste(false)}
-                  className="px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/15 text-xs text-slate-300 cursor-pointer"
+                  className="p-1.5 rounded-full hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Quick Action Bar */}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(GPT_BLOG_FORMAT_PROMPT);
+                    onNotify?.({ type: 'success', text: 'Exact ChatGPT / Gemini format prompt copied!' });
+                  }}
+                  className="px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-400/30 hover:bg-blue-500/25 text-xs font-medium text-blue-300 cursor-pointer"
+                >
+                  1. Copy Exact GPT Prompt
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const clip = await navigator.clipboard.readText();
+                      if (clip) setPasteInput(clip);
+                    } catch {
+                      onNotify?.({ type: 'error', text: 'Use Ctrl+V inside the box below to paste.' });
+                    }
+                  }}
+                  className="px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-blue-400/40 text-xs text-slate-200 cursor-pointer"
+                >
+                  Paste from Clipboard
+                </button>
+                {pasteInput && (
+                  <button
+                    type="button"
+                    onClick={() => setPasteInput('')}
+                    className="px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/10 hover:text-rose-300 text-xs text-slate-400 cursor-pointer ml-auto"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              {/* Paste Input */}
+              <textarea
+                rows={10}
+                value={pasteInput}
+                onChange={(e) => setPasteInput(e.target.value)}
+                placeholder={`Paste ChatGPT / Gemini output or HTML here...\n\nTitle: Your Blog Title\nCategory: AI & Automation\nSummary: ...\nKeywords: ...\n\nArticle Body:\nOpening paragraph...\n\n## Section 1\n...\n\nFAQs:\nQ: Question?\nA: Answer.`}
+                className="w-full flex-1 min-h-[180px] px-4 py-3 rounded-2xl bg-slate-950/70 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400 font-mono resize-none"
+              />
+
+              {/* Live Detection Preview Pills */}
+              {pasteInput.trim() && (
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <span className="text-[11px] font-mono text-slate-400 mr-1">Detected:</span>
+                  {isHtmlPaste ? (
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-mono text-emerald-300">
+                      HTML Document ✓
+                    </span>
+                  ) : (
+                    <>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono border ${previewParsed?.title ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300' : 'bg-white/[0.03] border-white/10 text-slate-500'}`}>
+                        Title {previewParsed?.title ? '✓' : '—'}
+                      </span>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono border ${previewParsed?.bodyHtml ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300' : 'bg-white/[0.03] border-white/10 text-slate-500'}`}>
+                        Body {previewParsed?.bodyHtml ? '✓' : '—'}
+                      </span>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono border ${previewParsed?.faqs?.length ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300' : 'bg-white/[0.03] border-white/10 text-slate-500'}`}>
+                        FAQs ({previewParsed?.faqs?.length || 0})
+                      </span>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono border ${previewParsed?.seoTitle || previewParsed?.seoDescription ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300' : 'bg-white/[0.03] border-white/10 text-slate-500'}`}>
+                        SEO Meta {previewParsed?.seoTitle || previewParsed?.seoDescription ? '✓' : '—'}
+                      </span>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono border ${previewParsed?.ctaHeading ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300' : 'bg-white/[0.03] border-white/10 text-slate-500'}`}>
+                        CTA {previewParsed?.ctaHeading ? '✓' : '—'}
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Footer */}
+              <div className="flex items-center justify-end gap-2 shrink-0 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowSmartPaste(false)}
+                  className="px-4 py-2 rounded-full bg-white/[0.04] border border-white/15 text-xs text-slate-300 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
+                  disabled={!pasteInput.trim()}
                   onClick={handleApplySmartPaste}
-                  className="px-4 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-xs font-semibold text-white shadow-lg shadow-blue-600/25 cursor-pointer"
                 >
-                  Auto-Fill Document
+                  2. Auto-Fill Document
                 </button>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

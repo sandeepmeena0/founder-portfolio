@@ -537,6 +537,53 @@ A: [Clear, direct answer 2.]
 Q: [Question 3?]
 A: [Clear, direct answer 3.]`;
 
+export const extractFaqsFromHtmlDoc = (doc) => {
+  if (!doc?.body) return [];
+  const faqs = [];
+  const headings = Array.from(doc.body.querySelectorAll('h2, h3'));
+  const faqHeader = headings.find((h) =>
+    /^(?:faqs?|frequently asked questions)/i.test(h.textContent.trim())
+  );
+  if (!faqHeader) return faqs;
+
+  const toRemove = [faqHeader];
+  let node = faqHeader.nextElementSibling;
+  let currentQ = '';
+  while (node) {
+    const tag = node.tagName.toUpperCase();
+    if (tag === 'H2') break;
+    toRemove.push(node);
+    const txt = node.textContent.trim();
+    if (tag === 'H3' || tag === 'H4') {
+      currentQ = txt;
+    } else if (tag === 'P' || tag === 'DIV') {
+      if (/^Q\d*[:.]/i.test(txt)) {
+        const lines = txt.split('\n');
+        const qLine = lines[0].replace(/^Q\d*[:.]\s*/i, '').trim();
+        const aRest = lines.slice(1).join(' ').replace(/^A\d*[:.]\s*/i, '').trim();
+        if (qLine && aRest) {
+          faqs.push({ q: qLine, a: aRest });
+          currentQ = '';
+        } else {
+          currentQ = qLine;
+        }
+      } else if (/^A\d*[:.]/i.test(txt) && currentQ) {
+        faqs.push({ q: currentQ, a: txt.replace(/^A\d*[:.]\s*/i, '').trim() });
+        currentQ = '';
+      } else if (currentQ && txt) {
+        faqs.push({ q: currentQ, a: txt });
+        currentQ = '';
+      }
+    }
+    node = node.nextElementSibling;
+  }
+
+  if (faqs.length > 0) {
+    toRemove.forEach((el) => el.remove());
+  }
+  return faqs;
+};
+
 export const parseDocumentBlogPaste = (rawText = '') => {
   const raw = String(rawText || '').replace(/\r\n/g, '\n').trim();
   if (!raw) return null;
@@ -575,23 +622,56 @@ export const parseDocumentBlogPaste = (rawText = '') => {
     }
   });
 
-  // Extract FAQs section (from "FAQs:" or "## Frequently Asked Questions" to end or next top-level block)
+  // Extract FAQs section (handles FAQs:, **FAQs:**, ## Frequently Asked Questions, Q:/A:, Q1:/A1:, Question:/Answer:, ### Q?, 1. **Q?**)
   const faqMatch = working.match(
-    /(?:^|\n)(?:#{1,3}\s*)?(?:FAQs|Frequently Asked Questions)\s*:?\s*\n([\s\S]*?)(?=\n(?:Schema|JSON-LD)\s*:|$)/i
+    /(?:^|\n)\s*(?:#{1,4}\s*|\*{1,2})?(?:FAQs?|Frequently Asked Questions)(?:\s*\([^)]*\))?\s*:?\*{0,2}\s*\n([\s\S]*?)(?=\n\s*(?:Schema|JSON-LD)\s*:|$)/i
   );
   if (faqMatch) {
     const faqBlock = faqMatch[1].trim();
     working = working.replace(faqMatch[0], '\n');
-    const qaPairs = faqBlock.split(/(?=(?:^|\n)\s*(?:\*\*Q\d*[:.]?\*\*|Q\d*\s*[:.]))/i);
-    qaPairs.forEach((chunk) => {
-      const qm = chunk.match(/(?:\*\*Q\d*[:.]?\*\*|Q\d*\s*[:.])\s*(.+)/i);
-      const am = chunk.match(/(?:\*\*A\d*[:.]?\*\*|A\d*\s*[:.])\s*([\s\S]+)/i);
+
+    // Pattern 1: Q:/Q1:/Question: + A:/A1:/Answer:
+    const qaChunks = faqBlock
+      .split(/(?=(?:^|\n)\s*(?:\*{0,2}(?:Q(?:uestion)?\s*\d*)\s*[:.]\*{0,2}))/i)
+      .filter((c) => c.trim());
+
+    qaChunks.forEach((chunk) => {
+      const qm = chunk.match(
+        /^\s*\*{0,2}(?:Q(?:uestion)?\s*\d*)\s*[:.]\*{0,2}\s*(.+?)(?:\n|$)/i
+      );
+      const am = chunk.match(
+        /(?:^|\n)\s*\*{0,2}(?:A(?:nswer)?\s*\d*)\s*[:.]\*{0,2}\s*([\s\S]+)/i
+      );
       if (qm && am) {
         const q = qm[1].replace(/\*\*/g, '').trim();
         const a = am[1].replace(/\*\*/g, '').trim();
         if (q && a) result.faqs.push({ q, a });
       }
     });
+
+    // Pattern 2 fallback: ### Question? \n Answer OR 1. **Question?** \n Answer
+    if (result.faqs.length === 0) {
+      const altChunks = faqBlock
+        .split(/(?=(?:^|\n)\s*(?:#{3,4}\s+|\d+[.)]\s+|\*\*[^*\n]+\?\*\*))/)
+        .filter((c) => c.trim());
+      altChunks.forEach((chunk) => {
+        const lines = chunk.trim().split('\n').map((l) => l.trim()).filter(Boolean);
+        if (lines.length >= 2) {
+          const q = lines[0]
+            .replace(/^#{3,4}\s+/, '')
+            .replace(/^\d+[.)]\s+/, '')
+            .replace(/\*\*/g, '')
+            .trim();
+          const a = lines
+            .slice(1)
+            .join(' ')
+            .replace(/^\*{0,2}A(?:nswer)?\s*\d*[:.]\*{0,2}\s*/i, '')
+            .replace(/\*\*/g, '')
+            .trim();
+          if (q && a) result.faqs.push({ q, a });
+        }
+      });
+    }
   }
 
   // Extract Schema: { ... } if not fenced
