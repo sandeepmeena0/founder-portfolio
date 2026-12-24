@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -340,6 +340,7 @@ const renderBodyBlocks = (
  * so every uploaded blog has the exact same consistent UI.
  */
 export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [] }) => {
+  const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [copiedCodeIdx, setCopiedCodeIdx] = useState(null);
   const [openFaq, setOpenFaq] = useState(0);
@@ -841,6 +842,18 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           <div className="space-y-8">
             <div
               onClick={(e) => {
+                const anchor = e.target.closest('a');
+                if (anchor) {
+                  const href = anchor.getAttribute('href') || '';
+                  if (href.startsWith('/')) {
+                    e.preventDefault();
+                    if (!previewMode) {
+                      navigate(href);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                    return;
+                  }
+                }
                 const img = e.target.closest('img');
                 if (img) openLightbox(img.getAttribute('src'), img.getAttribute('alt'));
               }}

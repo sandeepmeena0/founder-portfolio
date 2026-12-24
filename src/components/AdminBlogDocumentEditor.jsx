@@ -98,6 +98,7 @@ export const AdminBlogDocumentEditor = ({
   });
 
   const bodyRef = useRef(null);
+  const savedRangeRef = useRef(null);
   const fileImportRef = useRef(null);
   const coverUploadRef = useRef(null);
   const bodyImgUploadRef = useRef(null);
@@ -333,7 +334,38 @@ export const AdminBlogDocumentEditor = ({
     reader.readAsDataURL(file);
   };
 
+  const openInsertHelper = (mode) => {
+    try {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && bodyRef.current?.contains(sel.anchorNode)) {
+        savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+        const selectedText = sel.toString().trim();
+        if (mode === 'link' && selectedText) {
+          setInsertData((d) => ({ ...d, label: selectedText }));
+        }
+      }
+    } catch {
+      savedRangeRef.current = null;
+    }
+    setInsertModal(mode);
+  };
+
+  const restoreSavedRange = () => {
+    if (!bodyRef.current) return;
+    bodyRef.current.focus();
+    if (savedRangeRef.current) {
+      try {
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(savedRangeRef.current);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
   const handleInsertConfirm = () => {
+    restoreSavedRange();
     if (insertModal === 'image' && insertData.url.trim()) {
       const safeUrl = insertData.url.trim().replace(/"/g, '&quot;');
       const safeAlt = insertData.alt.trim().replace(/"/g, '&quot;');
@@ -759,8 +791,8 @@ export const AdminBlogDocumentEditor = ({
                     INSERT
                   </span>
                   <div className="flex items-center gap-0.5">
-                    <button type="button" onClick={() => setInsertModal('image')} title="Insert Image" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><ImageIcon className="w-3.5 h-3.5" /></button>
-                    <button type="button" onClick={() => setInsertModal('table')} title="Insert Table" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><TableIcon className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => openInsertHelper('image')} title="Insert Image" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><ImageIcon className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => openInsertHelper('table')} title="Insert Table" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><TableIcon className="w-3.5 h-3.5" /></button>
                     <button type="button" onClick={() => execCmd('formatBlock', 'pre')} title="Code Block" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Code className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
@@ -771,8 +803,8 @@ export const AdminBlogDocumentEditor = ({
                     OBJECTS
                   </span>
                   <div className="flex items-center gap-0.5">
-                    <button type="button" onClick={() => setInsertModal('link')} title="Insert Link" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Link2 className="w-3.5 h-3.5" /></button>
-                    <button type="button" onClick={() => setInsertModal(insertModal === 'emoji' ? null : 'emoji')} title="Insert Emoji" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Smile className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => openInsertHelper('link')} title="Insert Link (Internal or External)" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Link2 className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => openInsertHelper(insertModal === 'emoji' ? null : 'emoji')} title="Insert Emoji" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Smile className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
 
@@ -839,40 +871,60 @@ export const AdminBlogDocumentEditor = ({
                           type="text"
                           value={insertData.label}
                           onChange={(e) => setInsertData((d) => ({ ...d, label: e.target.value }))}
-                          placeholder="Link text"
+                          placeholder="Link text (or select text in article first)"
                           className="px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-white"
                         />
                         <input
                           type="text"
                           value={insertData.url}
                           onChange={(e) => setInsertData((d) => ({ ...d, url: e.target.value }))}
-                          placeholder="/blog/... or https://..."
+                          placeholder="/blog/... or /contact or https://..."
                           className="px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-white"
                         />
                       </div>
-                      {blogs.length > 0 && (
-                        <select
-                          defaultValue=""
-                          onChange={(e) => {
-                            const picked = blogs.find((b) => `/blog/${b.slug}` === e.target.value);
-                            if (picked) {
-                              setInsertData((d) => ({
-                                ...d,
-                                url: `/blog/${picked.slug}`,
-                                label: d.label || picked.title,
-                              }));
-                            }
-                          }}
-                          className="w-full px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-slate-200"
-                        >
-                          <option value="">Quick-pick an internal blog article...</option>
-                          {blogs.slice(0, 20).map((b) => (
-                            <option key={b.slug} value={`/blog/${b.slug}`}>
-                              /blog/{b.slug} — {b.title}
-                            </option>
-                          ))}
-                        </select>
-                      )}
+                      <select
+                        defaultValue=""
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (!val) return;
+                          const siteMap = {
+                            '/contact': 'Book a Strategy Call',
+                            '/ai-map': 'Free AI Growth Plan',
+                            '/expertise': 'Explore Our Expertise',
+                            '/portfolio': 'View Case Studies',
+                            '/ai-lab': 'Explore AI Lab Prototypes',
+                            '/blog': 'Read More Insights',
+                            '/tools/seo-checker': 'Free Website SEO Checker',
+                          };
+                          const pickedBlog = blogs.find((b) => `/blog/${b.slug}` === val);
+                          setInsertData((d) => ({
+                            ...d,
+                            url: val,
+                            label: d.label || pickedBlog?.title || siteMap[val] || val,
+                          }));
+                        }}
+                        className="w-full px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-slate-200"
+                      >
+                        <option value="">Quick-pick an internal page or blog article...</option>
+                        <optgroup label="Site Pages">
+                          <option value="/contact">/contact — Book a Strategy Call</option>
+                          <option value="/ai-map">/ai-map — Free Growth Plan</option>
+                          <option value="/expertise">/expertise — Core Expertise &amp; Services</option>
+                          <option value="/portfolio">/portfolio — Portfolio &amp; Case Studies</option>
+                          <option value="/ai-lab">/ai-lab — AI Lab &amp; Live Prototypes</option>
+                          <option value="/tools/seo-checker">/tools/seo-checker — Free SEO Checker</option>
+                          <option value="/blog">/blog — All Blogs</option>
+                        </optgroup>
+                        {blogs.length > 0 && (
+                          <optgroup label="Blog Articles">
+                            {blogs.slice(0, 25).map((b) => (
+                              <option key={b.slug} value={`/blog/${b.slug}`}>
+                                /blog/{b.slug} — {b.title}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </select>
                     </div>
                   )}
 
@@ -1555,7 +1607,7 @@ export const AdminBlogDocumentEditor = ({
         const isHtmlPaste = /<(h1|h2|h3|p|article|section|div|ul|ol|table)\b/i.test(pasteInput);
         return (
           <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-            <div className="glass-card rounded-3xl border border-white/15 w-full max-w-2xl max-h-[92vh] flex flex-col p-4 sm:p-6 space-y-4 shadow-2xl overflow-hidden">
+            <div className="glass-card rounded-3xl border border-white/15 w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-3.5 shadow-2xl">
               {/* Header */}
               <div className="flex items-start justify-between gap-3 shrink-0">
                 <div>
@@ -1615,11 +1667,11 @@ export const AdminBlogDocumentEditor = ({
 
               {/* Paste Input */}
               <textarea
-                rows={10}
+                rows={7}
                 value={pasteInput}
                 onChange={(e) => setPasteInput(e.target.value)}
-                placeholder={`Paste ChatGPT / Gemini output or HTML here...\n\nTitle: Your Blog Title\nCategory: AI & Automation\nSummary: ...\nKeywords: ...\n\nArticle Body:\nOpening paragraph...\n\n## Section 1\n...\n\nFAQs:\nQ: Question?\nA: Answer.`}
-                className="w-full flex-1 min-h-[180px] px-4 py-3 rounded-2xl bg-slate-950/70 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400 font-mono resize-none"
+                placeholder={`Paste ChatGPT / Gemini output or HTML here...\n\nTitle: Your Blog Title\nCategory: AI & Automation\nSummary: ...\nKeywords: ...\n\n# Article Body\nOpening paragraph...\n\n# FAQs\n**Q: Question?**\n**A:** Answer.`}
+                className="w-full h-40 sm:h-48 px-4 py-3 rounded-2xl bg-slate-950/70 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-400 font-mono resize-y"
               />
 
               {/* Live Detection Preview Pills */}

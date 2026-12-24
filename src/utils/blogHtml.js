@@ -728,7 +728,10 @@ export const parseDocumentBlogPaste = (rawText = '') => {
     const rawLine = lines[i];
     const cleanLine = rawLine.replace(/^\*\*([^:*]+):\*\*\s*/, '$1: ').trim();
 
-    if (!inBody && /^(?:Article Body|Body|Content)\s*:?\s*$/i.test(cleanLine)) {
+    if (
+      !inBody &&
+      /^(?:#{1,4}\s*|\*{1,2})?(?:Article Body|Body|Content)\s*:?\*{0,2}\s*$/i.test(cleanLine)
+    ) {
       inBody = true;
       continue;
     }
