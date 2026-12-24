@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Globe,
   History,
   Image as ImageIcon,
   Inbox,
