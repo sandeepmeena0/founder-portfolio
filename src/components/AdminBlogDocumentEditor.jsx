@@ -34,9 +34,9 @@ import {
   X,
 } from 'lucide-react';
 import { BlogDetailTemplate } from '../pages/BlogPages';
-import { parseRawBlogContent } from '../data/blogData';
 import {
-  blogStructureToHtml,
+  GPT_BLOG_FORMAT_PROMPT,
+  parseDocumentBlogPaste,
   parseImportedFileToArticle,
   sanitizeArticleHtml,
   stripHtmlText,
@@ -233,48 +233,59 @@ export const AdminBlogDocumentEditor = ({
       return;
     }
 
-    const parsed = parseRawBlogContent(raw);
-    const bodyHtml = blogStructureToHtml({
-      introduction: parsed.introduction,
-      sections: parsed.sections,
-      conclusion: parsed.conclusion,
-    });
+    const parsed = parseDocumentBlogPaste(raw);
+    if (!parsed) return;
     const resolvedTitle = parsed.title || '';
-    const resolvedSummary = parsed.excerpt || '';
+    const resolvedSummary = parsed.summary || stripHtmlText(parsed.bodyHtml).slice(0, 160);
 
     setForm((prev) => ({
       ...prev,
       title: resolvedTitle || prev.title,
-      slug: parsed.slug || (resolvedTitle ? slugify(resolvedTitle) : prev.slug),
+      slug: parsed.slug ? slugify(parsed.slug) : resolvedTitle ? slugify(resolvedTitle) : prev.slug,
       slugManuallyEdited: Boolean(parsed.slug),
       category: parsed.category || prev.category,
-      featured: parsed.featured !== null ? parsed.featured : prev.featured,
+      author: 'Avinash Gour',
+      authorRole: 'Founder & CEO, Infotive Solutions',
       coverImage: parsed.coverImage || prev.coverImage,
-      coverAlt: parsed.coverAlt || prev.coverAlt || (resolvedTitle ? `${resolvedTitle} — editorial cover` : ''),
+      coverAlt:
+        parsed.coverAlt ||
+        prev.coverAlt ||
+        (resolvedTitle ? `${resolvedTitle} — Avinash Gour | Infotive Solutions` : ''),
       excerpt: resolvedSummary || prev.excerpt,
-      seoTitle: prev.seoTitle || (resolvedTitle ? resolvedTitle.slice(0, 60) : ''),
-      seoDescription: prev.seoDescription || (resolvedSummary ? resolvedSummary.slice(0, 160) : ''),
+      seoTitle: parsed.seoTitle || prev.seoTitle || (resolvedTitle ? resolvedTitle.slice(0, 60) : ''),
+      seoDescription:
+        parsed.seoDescription ||
+        prev.seoDescription ||
+        (resolvedSummary ? resolvedSummary.slice(0, 160) : ''),
       metaKeywordsText:
-        prev.metaKeywordsText ||
-        (parsed.tags ? parsed.tags.split(',').map((k) => k.trim()).filter(Boolean).join('\n') : ''),
+        parsed.metaKeywords
+          ? parsed.metaKeywords.split(',').map((k) => k.trim()).filter(Boolean).join('\n')
+          : parsed.keywords
+          ? parsed.keywords.split(',').map((k) => k.trim()).filter(Boolean).join('\n')
+          : prev.metaKeywordsText,
+      canonicalUrl: parsed.canonicalUrl || prev.canonicalUrl,
       ctaHeading: parsed.ctaHeading || prev.ctaHeading,
       ctaText: parsed.ctaText || prev.ctaText,
-      updatedAtLabel: prev.updatedAtLabel || formatIsoToDisplay(new Date().toISOString().slice(0, 10)),
-      tags: parsed.tags || prev.tags,
-      autoKeywords: parsed.tags ? false : prev.autoKeywords,
+      ctaButtonLabel: parsed.ctaButtonLabel || prev.ctaButtonLabel,
+      ctaButtonUrl: parsed.ctaButtonUrl || prev.ctaButtonUrl,
+      customSchemaJson: parsed.customSchemaJson || prev.customSchemaJson,
+      updatedAtLabel:
+        prev.updatedAtLabel || formatIsoToDisplay(new Date().toISOString().slice(0, 10)),
+      tags: parsed.keywords || prev.tags,
+      autoKeywords: parsed.keywords ? false : prev.autoKeywords,
       readTimeOverride: parsed.readTime
         ? String(parsed.readTime).replace(/[^0-9]/g, '')
         : prev.readTimeOverride,
-      bodyHtml: bodyHtml || prev.bodyHtml,
+      bodyHtml: parsed.bodyHtml || prev.bodyHtml,
       faqs: parsed.faqs?.length ? parsed.faqs : prev.faqs,
     }));
     setShowSmartPaste(false);
     setPasteInput('');
     onNotify?.({
       type: 'success',
-      text: `Auto-filled: ${parsed.sections?.length || 0} section(s)${
+      text: `Auto-filled cleanly: ${parsed.title ? 'Title, ' : ''}Body${
         parsed.faqs?.length ? `, ${parsed.faqs.length} FAQ(s)` : ''
-      }.`,
+      }${parsed.seoTitle ? ', SEO Meta' : ''}!`,
     });
   };
 
@@ -1565,13 +1576,12 @@ export const AdminBlogDocumentEditor = ({
               <button
                 type="button"
                 onClick={() => {
-                  const prompt = `Write an SEO-optimized blog post in clean Markdown with:\nTitle: ...\nSummary: (120-155 chars)\nKeywords: (comma-separated)\n\nOpening paragraph (100 words)\n\n## Main Section 1\n### Subsection\n- Bullet points\n\n## Main Section 2\n(Include a markdown table if helpful)\n\n## Conclusion\nClosing takeaway\n\nFAQs:\nQ: ...\nA: ...`;
-                  navigator.clipboard?.writeText(prompt);
-                  onNotify?.({ type: 'success', text: 'ChatGPT / Gemini format prompt copied!' });
+                  navigator.clipboard?.writeText(GPT_BLOG_FORMAT_PROMPT);
+                  onNotify?.({ type: 'success', text: 'Exact ChatGPT / Gemini format prompt copied!' });
                 }}
                 className="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/15 hover:border-blue-400/40 text-xs text-slate-200 cursor-pointer"
               >
-                Copy AI Prompt
+                Copy Exact GPT Prompt
               </button>
 
               <div className="flex items-center gap-2">

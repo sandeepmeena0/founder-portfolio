@@ -333,48 +333,119 @@ export const extractAutoKeywords = (title = '', bodyHtml = '', existingBlogs = [
   return Array.from(new Set([...matched, ...titleWords])).slice(0, 6);
 };
 
+const inlineMdToHtml = (text = '') => {
+  let out = escapeHtml(text);
+  // Markdown links: [label](url)
+  out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
+    const safeUrl = url.replace(/"/g, '&quot;');
+    return `<a href="${safeUrl}">${label}</a>`;
+  });
+  // Bold **text**
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // Italic *text*
+  out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  return out;
+};
+
 export const markdownToHtml = (md = '') => {
   const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
   const out = [];
-  let inList = false;
+  let inUl = false;
+  let inOl = false;
+  let tableRows = [];
 
-  const closeList = () => {
-    if (inList) {
+  const closeLists = () => {
+    if (inUl) {
       out.push('</ul>');
-      inList = false;
+      inUl = false;
     }
+    if (inOl) {
+      out.push('</ol>');
+      inOl = false;
+    }
+  };
+
+  const flushTable = () => {
+    if (tableRows.length === 0) return;
+    const header = tableRows[0];
+    const body = tableRows.slice(1);
+    const thead = `<thead><tr>${header.map((c) => `<th>${inlineMdToHtml(c)}</th>`).join('')}</tr></thead>`;
+    const tbody = body.length
+      ? `<tbody>${body
+          .map((r) => `<tr>${r.map((c) => `<td>${inlineMdToHtml(c)}</td>`).join('')}</tr>`)
+          .join('')}</tbody>`
+      : '';
+    out.push(`<table>${thead}${tbody}</table>`);
+    tableRows = [];
   };
 
   lines.forEach((raw) => {
     const line = raw.trim();
     if (!line) {
-      closeList();
+      closeLists();
+      flushTable();
       return;
     }
-    if (line.startsWith('### ')) {
-      closeList();
-      out.push(`<h3>${escapeHtml(line.slice(4))}</h3>`);
-    } else if (line.startsWith('## ')) {
-      closeList();
-      out.push(`<h2>${escapeHtml(line.slice(3))}</h2>`);
-    } else if (line.startsWith('# ')) {
-      closeList();
-      out.push(`<h2>${escapeHtml(line.slice(2))}</h2>`);
-    } else if (/^[-*•]\s+/.test(line)) {
-      if (!inList) {
-        out.push('<ul>');
-        inList = true;
+
+    // Markdown table row
+    if (line.startsWith('|') && line.includes('|', 1)) {
+      closeLists();
+      const cells = line
+        .replace(/^\|/, '')
+        .replace(/\|$/, '')
+        .split('|')
+        .map((c) => c.trim());
+      // Skip separator row like |---|---|
+      if (cells.every((c) => /^:?-{2,}:?$/.test(c))) {
+        return;
       }
-      out.push(`<li>${escapeHtml(line.replace(/^[-*•]\s+/, ''))}</li>`);
+      tableRows.push(cells);
+      return;
+    }
+    flushTable();
+
+    if (line.startsWith('#### ')) {
+      closeLists();
+      out.push(`<h4>${inlineMdToHtml(line.slice(5))}</h4>`);
+    } else if (line.startsWith('### ')) {
+      closeLists();
+      out.push(`<h3>${inlineMdToHtml(line.slice(4))}</h3>`);
+    } else if (line.startsWith('## ')) {
+      closeLists();
+      out.push(`<h2>${inlineMdToHtml(line.slice(3))}</h2>`);
+    } else if (line.startsWith('# ')) {
+      closeLists();
+      out.push(`<h2>${inlineMdToHtml(line.slice(2))}</h2>`);
+    } else if (/^[-*•]\s+/.test(line)) {
+      if (inOl) {
+        out.push('</ol>');
+        inOl = false;
+      }
+      if (!inUl) {
+        out.push('<ul>');
+        inUl = true;
+      }
+      out.push(`<li>${inlineMdToHtml(line.replace(/^[-*•]\s+/, ''))}</li>`);
+    } else if (/^\d+\.\s+/.test(line)) {
+      if (inUl) {
+        out.push('</ul>');
+        inUl = false;
+      }
+      if (!inOl) {
+        out.push('<ol>');
+        inOl = true;
+      }
+      out.push(`<li>${inlineMdToHtml(line.replace(/^\d+\.\s+/, ''))}</li>`);
     } else if (line.startsWith('> ')) {
-      closeList();
-      out.push(`<blockquote>${escapeHtml(line.slice(2))}</blockquote>`);
+      closeLists();
+      out.push(`<blockquote>${inlineMdToHtml(line.slice(2))}</blockquote>`);
     } else {
-      closeList();
-      out.push(`<p>${escapeHtml(line)}</p>`);
+      closeLists();
+      out.push(`<p>${inlineMdToHtml(line)}</p>`);
     }
   });
-  closeList();
+  closeLists();
+  flushTable();
   return out.join('\n');
 };
 
@@ -419,4 +490,194 @@ export const parseImportedFileToArticle = async (file) => {
   const bodyMd = firstHeading ? text.replace(/^#\s+.+\n?/, '') : text;
   const title = firstHeading || file.name.replace(/\.(md|txt)$/i, '').replace(/[-_]+/g, ' ');
   return { title, excerpt: '', bodyHtml: markdownToHtml(bodyMd) };
+};
+
+
+export const GPT_BLOG_FORMAT_PROMPT = `Write a complete, SEO-optimized blog post for Avinash Gour (Founder & CEO, Infotive Solutions) using this EXACT format so it auto-fills cleanly:
+
+Title: [Compelling H1 Blog Title, 50-65 chars]
+Category: [AI & Automation | AI Systems | Web Engineering | Digital Marketing | Video Funnels | SEO & Growth]
+Summary: [1-2 line summary for /blog card, 130-155 chars]
+Cover Alt: [Descriptive alt text for the cover image]
+Keywords: [4-6 comma-separated keywords]
+Meta Title: [50-60 chars Google headline]
+Meta Description: [150-160 chars Google snippet]
+Meta Keywords: [keyword 1, keyword 2, keyword 3, keyword 4]
+Slug: [short-url-slug]
+CTA Heading: [e.g. Ready to automate your business workflows?]
+CTA Text: [1-2 sentences inviting the reader to book a call with Avinash Gour & Infotive Solutions]
+CTA Button Label: [e.g. Book a Strategy Call]
+CTA Button Link: /contact
+
+Article Body:
+[Opening paragraph 80-120 words introducing the problem and solution.]
+
+## [Main Section 1 Heading]
+[Detailed paragraph...]
+
+### [Sub-section Heading]
+- [Bullet point 1]
+- [Bullet point 2]
+- [Bullet point 3]
+
+## [Main Section 2 Heading]
+| Stage | Before | After AI Automation |
+|---|---|---|
+| Speed | 4 hours | Under 15 seconds |
+| Accuracy | Manual errors | 100% synced |
+
+## Conclusion
+[Strong closing band paragraph summarizing the takeaway.]
+
+FAQs:
+Q: [Question 1?]
+A: [Clear, direct answer 1.]
+Q: [Question 2?]
+A: [Clear, direct answer 2.]
+Q: [Question 3?]
+A: [Clear, direct answer 3.]`;
+
+export const parseDocumentBlogPaste = (rawText = '') => {
+  const raw = String(rawText || '').replace(/\r\n/g, '\n').trim();
+  if (!raw) return null;
+
+  const result = {
+    title: '',
+    category: '',
+    summary: '',
+    coverImage: '',
+    coverAlt: '',
+    keywords: '',
+    seoTitle: '',
+    seoDescription: '',
+    metaKeywords: '',
+    canonicalUrl: '',
+    slug: '',
+    readTime: '',
+    ctaHeading: '',
+    ctaText: '',
+    ctaButtonLabel: '',
+    ctaButtonUrl: '',
+    customSchemaJson: '',
+    faqs: [],
+    bodyHtml: '',
+  };
+
+  // Extract fenced JSON-LD block if present
+  let working = raw.replace(/```json\s*([\s\S]*?)```/gi, (_, jsonBlock) => {
+    const trimmed = jsonBlock.trim();
+    try {
+      JSON.parse(trimmed);
+      if (!result.customSchemaJson) result.customSchemaJson = trimmed;
+      return '';
+    } catch {
+      return _;
+    }
+  });
+
+  // Extract FAQs section (from "FAQs:" or "## Frequently Asked Questions" to end or next top-level block)
+  const faqMatch = working.match(
+    /(?:^|\n)(?:#{1,3}\s*)?(?:FAQs|Frequently Asked Questions)\s*:?\s*\n([\s\S]*?)(?=\n(?:Schema|JSON-LD)\s*:|$)/i
+  );
+  if (faqMatch) {
+    const faqBlock = faqMatch[1].trim();
+    working = working.replace(faqMatch[0], '\n');
+    const qaPairs = faqBlock.split(/(?=(?:^|\n)\s*(?:\*\*Q\d*[:.]?\*\*|Q\d*\s*[:.]))/i);
+    qaPairs.forEach((chunk) => {
+      const qm = chunk.match(/(?:\*\*Q\d*[:.]?\*\*|Q\d*\s*[:.])\s*(.+)/i);
+      const am = chunk.match(/(?:\*\*A\d*[:.]?\*\*|A\d*\s*[:.])\s*([\s\S]+)/i);
+      if (qm && am) {
+        const q = qm[1].replace(/\*\*/g, '').trim();
+        const a = am[1].replace(/\*\*/g, '').trim();
+        if (q && a) result.faqs.push({ q, a });
+      }
+    });
+  }
+
+  // Extract Schema: { ... } if not fenced
+  const schemaLabelMatch = working.match(/(?:^|\n)(?:Schema(?:\s*\(JSON-LD\))?|JSON-LD)\s*:\s*(\{[\s\S]*\}|\[[\s\S]*\])\s*$/i);
+  if (schemaLabelMatch) {
+    try {
+      JSON.parse(schemaLabelMatch[1].trim());
+      result.customSchemaJson = schemaLabelMatch[1].trim();
+      working = working.slice(0, schemaLabelMatch.index).trim();
+    } catch {
+      // ignore
+    }
+  }
+
+  // Parse top-level Label: Value lines before Article Body
+  const lines = working.split('\n');
+  const bodyLines = [];
+  let inBody = false;
+
+  const labelMap = {
+    title: 'title',
+    'blog title': 'title',
+    category: 'category',
+    summary: 'summary',
+    excerpt: 'summary',
+    'short summary': 'summary',
+    'cover image': 'coverImage',
+    'cover url': 'coverImage',
+    'cover alt': 'coverAlt',
+    'alt text': 'coverAlt',
+    'image alt': 'coverAlt',
+    keywords: 'keywords',
+    tags: 'keywords',
+    'meta title': 'seoTitle',
+    'seo title': 'seoTitle',
+    'meta description': 'seoDescription',
+    'seo description': 'seoDescription',
+    'meta keywords': 'metaKeywords',
+    'canonical url': 'canonicalUrl',
+    slug: 'slug',
+    'web address': 'slug',
+    'reading time': 'readTime',
+    'read time': 'readTime',
+    'cta heading': 'ctaHeading',
+    'cta text': 'ctaText',
+    'supporting line': 'ctaText',
+    'cta button label': 'ctaButtonLabel',
+    'button label': 'ctaButtonLabel',
+    'cta button link': 'ctaButtonUrl',
+    'button link': 'ctaButtonUrl',
+  };
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const rawLine = lines[i];
+    const cleanLine = rawLine.replace(/^\*\*([^:*]+):\*\*\s*/, '$1: ').trim();
+
+    if (!inBody && /^(?:Article Body|Body|Content)\s*:?\s*$/i.test(cleanLine)) {
+      inBody = true;
+      continue;
+    }
+
+    if (!inBody) {
+      const m = cleanLine.match(/^([A-Za-z][A-Za-z\s()/]{1,28})\s*:\s*(.*)$/);
+      if (m) {
+        const key = m[1].trim().toLowerCase();
+        const mapped = labelMap[key];
+        if (mapped) {
+          result[mapped] = m[2].replace(/^["']|["']$/g, '').trim();
+          continue;
+        }
+      }
+      // Single-line # Title before body
+      if (!result.title && /^#\s+(.+)$/.test(cleanLine)) {
+        result.title = cleanLine.replace(/^#\s+/, '').trim();
+        inBody = true;
+        continue;
+      }
+    }
+
+    if (cleanLine || inBody) {
+      inBody = true;
+      bodyLines.push(rawLine);
+    }
+  }
+
+  const bodyMd = bodyLines.join('\n').trim();
+  result.bodyHtml = bodyMd ? markdownToHtml(bodyMd) : '';
+  return result;
 };
