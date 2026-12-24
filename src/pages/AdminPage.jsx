@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -48,6 +48,13 @@ import { AdminLeadsTab } from '../components/AdminLeadsTab';
 import { AdminCmsTab } from '../components/AdminCmsTab';
 import { AdminSeoConsoleTab } from '../components/AdminSeoConsoleTab';
 import { AdminMediaTab, AdminActivityTab } from '../components/AdminEnterpriseTab';
+import { AdminBlogDocumentEditor } from '../components/AdminBlogDocumentEditor';
+import {
+  blogStructureToHtml,
+  extractAutoKeywords,
+  htmlToBlogStructure,
+  stripHtmlText,
+} from '../utils/blogHtml';
 import { fetchAdminLeads } from '../utils/tracker';
 import {
   BLOG_CATEGORIES,
@@ -98,19 +105,26 @@ const emptySection = () => ({
 const createEmptyForm = () => ({
   title: '',
   slug: '',
+  slugManuallyEdited: false,
   category: 'AI & Automation',
   excerpt: '',
   quickAnswer: '',
   introduction: '',
+  bodyHtml: '',
   coverImage: COVER_PRESETS[0].url,
   coverAlt: '',
   author: 'Avinash Gour',
   authorRole: 'Founder & CEO, Infotive Solutions',
   authorBio: '',
   readTime: '',
+  readTimeOverride: '',
   tags: '',
+  autoKeywords: true,
+  metaKeywordsText: '',
+  canonicalUrl: '',
+  updatedAtLabel: '',
   featured: false,
-  status: 'published',
+  status: 'draft',
   scheduledFor: '',
   publishedAt: formatBlogDate(),
   keyTakeaways: [''],
@@ -128,17 +142,24 @@ const createEmptyForm = () => ({
 const blogToForm = (blog) => ({
   title: blog.title || '',
   slug: blog.slug || '',
+  slugManuallyEdited: Boolean(blog.slug),
   category: blog.category || 'AI & Automation',
   excerpt: blog.excerpt || '',
   quickAnswer: blog.quickAnswer || '',
   introduction: blog.introduction || '',
+  bodyHtml: blogStructureToHtml(blog),
   coverImage: blog.coverImage || '',
   coverAlt: blog.coverAlt || '',
   author: blog.author || 'Avinash Gour',
   authorRole: blog.authorRole || 'Founder & CEO, Infotive Solutions',
   authorBio: blog.authorBio || '',
   readTime: blog.readTime || '',
+  readTimeOverride: blog.readTime ? String(blog.readTime).replace(/[^0-9]/g, '') : '',
   tags: Array.isArray(blog.tags) ? blog.tags.join(', ') : blog.tags || '',
+  autoKeywords: blog.autoKeywords !== undefined ? Boolean(blog.autoKeywords) : false,
+  metaKeywordsText: Array.isArray(blog.metaKeywords) ? blog.metaKeywords.join('\n') : '',
+  canonicalUrl: blog.canonicalUrl || '',
+  updatedAtLabel: blog.updatedAtLabel || '',
   featured: Boolean(blog.featured),
   status:
     blog.status === 'draft'
@@ -217,8 +238,13 @@ const cleanMultiline = (val = '') =>
     .filter(Boolean)
     .join('\n\n');
 
-const formToPayload = (form, statusOverride) => {
-  const sections = form.sections
+const formToPayload = (form, statusOverride, existingBlogs = []) => {
+  const hasBodyHtml = Boolean(form.bodyHtml && stripHtmlText(form.bodyHtml));
+  const parsedDoc = hasBodyHtml ? htmlToBlogStructure(form.bodyHtml) : null;
+
+  const sections = parsedDoc
+    ? parsedDoc.sections
+    : form.sections
     .map((s) => {
       const subSections = (s.subSections || [])
         .map((sub) => ({
@@ -249,7 +275,7 @@ const formToPayload = (form, statusOverride) => {
         quote: stripTagsPreserveLinks(s.quote || ''),
         bulletPoints: String(s.bulletText || '')
           .split('\n')
-          .map((line) => stripTagsPreserveLinks(line.replace(/^[-•*]\s*/, '')))
+          .map((line) => stripTagsPreserveLinks(line.replace(/^[-â€¢*]\s*/, '')))
           .filter(Boolean),
         image: (s.image || '').trim(),
         imageAlt: stripTagsPreserveLinks(s.imageAlt || ''),
@@ -312,29 +338,47 @@ const formToPayload = (form, statusOverride) => {
     .filter((l) => l.label && l.url);
 
   const keyTakeaways = form.keyTakeaways.map((k) => stripTagsPreserveLinks(k)).filter(Boolean);
-  const tags = String(form.tags || '')
-    .split(',')
-    .map((t) => stripTagsPreserveLinks(t))
+  const tags = form.autoKeywords
+    ? extractAutoKeywords(form.title, form.bodyHtml, existingBlogs)
+    : String(form.tags || '')
+        .split(',')
+        .map((t) => stripTagsPreserveLinks(t))
+        .filter(Boolean);
+
+  const metaKeywords = String(form.metaKeywordsText || '')
+    .split('\n')
+    .map((k) => stripTagsPreserveLinks(k))
     .filter(Boolean);
+
+  const rawBodyText = stripHtmlText(form.bodyHtml || '');
+  const resolvedExcerpt =
+    stripTagsPreserveLinks(form.excerpt) ||
+    (parsedDoc?.introduction ? parsedDoc.introduction.slice(0, 160).trim() : '') ||
+    rawBodyText.slice(0, 160).trim();
 
   const draft = {
     title: stripTagsPreserveLinks(form.title),
     slug: slugify(form.slug || stripTagsPreserveLinks(form.title)),
     category: form.category,
-    excerpt: stripTagsPreserveLinks(form.excerpt),
+    excerpt: resolvedExcerpt,
     quickAnswer: cleanMultiline(form.quickAnswer || ''),
-    introduction: cleanMultiline(form.introduction || ''),
+    introduction: parsedDoc ? parsedDoc.introduction : cleanMultiline(form.introduction || ''),
+    bodyHtml: (form.bodyHtml || '').trim(),
     coverImage: form.coverImage.trim(),
     coverAlt: stripTagsPreserveLinks(form.coverAlt || ''),
     author: stripTagsPreserveLinks(form.author) || 'Avinash Gour',
     authorRole: stripTagsPreserveLinks(form.authorRole) || 'Founder & CEO, Infotive Solutions',
     authorBio: stripTagsPreserveLinks(form.authorBio || ''),
     tags,
+    autoKeywords: Boolean(form.autoKeywords),
+    metaKeywords,
+    canonicalUrl: String(form.canonicalUrl || '').trim(),
+    updatedAtLabel: String(form.updatedAtLabel || '').trim(),
     keyTakeaways,
     sections,
     faqs,
     internalLinks,
-    conclusion: cleanMultiline(form.conclusion || ''),
+    conclusion: parsedDoc ? parsedDoc.conclusion : cleanMultiline(form.conclusion || ''),
     sources: String(form.sources || '')
       .split('\n')
       .map((src) => stripTagsPreserveLinks(src))
@@ -352,7 +396,13 @@ const formToPayload = (form, statusOverride) => {
     publishedAt: form.publishedAt.trim() || formatBlogDate(),
   };
 
-  draft.readTime = form.readTime.trim() || estimateReadTime(draft);
+  const overrideMin = Number(form.readTimeOverride);
+  draft.readTime =
+    Number.isFinite(overrideMin) && overrideMin > 0
+      ? `${Math.round(overrideMin)} min read`
+      : parsedDoc
+      ? `${parsedDoc.readMinutes} min read`
+      : form.readTime.trim() || estimateReadTime(draft);
   return draft;
 };
 
@@ -461,26 +511,31 @@ export const AdminPage = () => {
     }
 
     setSlugTouched(Boolean(parsed.slug));
-    setForm((prev) => ({
-      ...prev,
-      title: parsed.title || prev.title,
-      category: parsed.category || prev.category,
-      featured: parsed.featured !== null ? parsed.featured : prev.featured,
-      coverImage: parsed.coverImage || prev.coverImage,
-      coverAlt: parsed.coverAlt || prev.coverAlt,
-      slug: parsed.slug || (parsed.title ? slugify(parsed.title) : prev.slug),
-      readTime: parsed.readTime || prev.readTime,
-      excerpt: parsed.excerpt || prev.excerpt,
-      introduction: parsed.introduction || prev.introduction,
-      keyTakeaways: parsed.keyTakeaways || prev.keyTakeaways,
-      sections: nextSections,
-      faqs: parsed.faqs?.length ? parsed.faqs : prev.faqs,
-      conclusion: parsed.conclusion || prev.conclusion,
-      tags: parsed.tags || prev.tags,
-      ctaHeading: parsed.ctaHeading || prev.ctaHeading,
-      ctaText: parsed.ctaText || prev.ctaText,
-      internalLinks: parsed.internalLinks?.length ? parsed.internalLinks : prev.internalLinks,
-    }));
+    setForm((prev) => {
+      const next = {
+        ...prev,
+        title: parsed.title || prev.title,
+        category: parsed.category || prev.category,
+        featured: parsed.featured !== null ? parsed.featured : prev.featured,
+        coverImage: parsed.coverImage || prev.coverImage,
+        coverAlt: parsed.coverAlt || prev.coverAlt,
+        slug: parsed.slug || (parsed.title ? slugify(parsed.title) : prev.slug),
+        slugManuallyEdited: Boolean(parsed.slug),
+        readTime: parsed.readTime || prev.readTime,
+        excerpt: parsed.excerpt || prev.excerpt,
+        introduction: parsed.introduction || prev.introduction,
+        keyTakeaways: parsed.keyTakeaways || prev.keyTakeaways,
+        sections: nextSections,
+        faqs: parsed.faqs?.length ? parsed.faqs : prev.faqs,
+        conclusion: parsed.conclusion || prev.conclusion,
+        tags: parsed.tags || prev.tags,
+        ctaHeading: parsed.ctaHeading || prev.ctaHeading,
+        ctaText: parsed.ctaText || prev.ctaText,
+        internalLinks: parsed.internalLinks?.length ? parsed.internalLinks : prev.internalLinks,
+      };
+      next.bodyHtml = blogStructureToHtml(next);
+      return next;
+    });
     setOpenExtras(nextExtras);
     setCategoryTouched(Boolean(parsed.categoryExplicit));
     setCustomCategoryMode(false);
@@ -521,7 +576,7 @@ export const AdminPage = () => {
       excerpt:
         'A complete step-by-step playbook showing how businesses automate lead replies, CRM entry, and daily follow-ups without hiring extra staff.',
       introduction:
-        'Every growing business faces the same bottleneck: inquiries arrive across website forms, WhatsApp, and email, while your team spends hours manually copying details into spreadsheets and CRMs. When prospects wait hours for a reply, warm leads go cold.\n\nIn this guide, you will learn the exact automation architecture we deploy at Infotive Solutions—including real workflows, a side-by-side manual vs. automated comparison table, common mistakes to avoid, and a practical 14-day launch checklist.',
+        'Every growing business faces the same bottleneck: inquiries arrive across website forms, WhatsApp, and email, while your team spends hours manually copying details into spreadsheets and CRMs. When prospects wait hours for a reply, warm leads go cold.\n\nIn this guide, you will learn the exact automation architecture we deploy at Infotive Solutionsâ€”including real workflows, a side-by-side manual vs. automated comparison table, common mistakes to avoid, and a practical 14-day launch checklist.',
       coverImage: COVER_PRESETS[1].url,
       author: 'Avinash Gour',
       authorRole: 'Founder & CEO, Infotive Solutions',
@@ -538,7 +593,7 @@ export const AdminPage = () => {
       sections: [
         {
           heading: 'Start with the Tasks You Repeat Every Day',
-          body: 'Look at what eats up your team’s morning: answering the same WhatsApp questions, copying form leads into a sheet, or sending manual reminders.',
+          body: 'Look at what eats up your teamâ€™s morning: answering the same WhatsApp questions, copying form leads into a sheet, or sending manual reminders.',
           subSections: [
             {
               heading: 'Common Mistakes Businesses Make First',
@@ -551,7 +606,7 @@ export const AdminPage = () => {
           ],
           tableTitle: 'Manual Process vs. AI Automation Comparison',
           tableText:
-            'Stage | Manual Workflow | Automated AI System\nLead Response Time | 2–6 hours | Under 60 seconds\nCRM Data Entry | 15 hrs / week | 0 hrs (100% auto)\nFollow-Up Consistency | Often missed | 24/7 scheduled',
+            'Stage | Manual Workflow | Automated AI System\nLead Response Time | 2â€“6 hours | Under 60 seconds\nCRM Data Entry | 15 hrs / week | 0 hrs (100% auto)\nFollow-Up Consistency | Often missed | 24/7 scheduled',
           bulletText:
             'Connect website form to Google Sheet / CRM\nSend instant confirmation message\nAlert your sales team on WhatsApp or Slack',
           quote: 'Automate the boring work so your team can focus on real customers.',
@@ -585,7 +640,7 @@ export const AdminPage = () => {
       faqs: [
         {
           q: 'How fast can we launch our first AI workflow?',
-          a: 'A focused automation sprint takes 2–3 weeks from workflow audit to live production.',
+          a: 'A focused automation sprint takes 2â€“3 weeks from workflow audit to live production.',
         },
         {
           q: 'Do we need to replace our existing CRM or website?',
@@ -797,18 +852,20 @@ export const AdminPage = () => {
       showNotice('error', 'Please enter a blog title.');
       return;
     }
-    if (!form.excerpt.trim()) {
-      showNotice('error', 'Please enter a short excerpt/summary.');
-      return;
-    }
 
-    if (statusOverride === 'scheduled' && !form.scheduledFor) {
+    const effectiveStatus = statusOverride || form.status || 'draft';
+    if (effectiveStatus === 'scheduled' && !form.scheduledFor) {
       showNotice('error', 'Please pick a future date & time to schedule this blog.');
       return;
     }
 
     setSaving(true);
-    const payload = formToPayload(form, statusOverride);
+    const payload = formToPayload(form, effectiveStatus, blogs);
+    if (!payload.excerpt.trim()) {
+      setSaving(false);
+      showNotice('error', 'Please add a Summary or write an Article body first.');
+      return;
+    }
     if (!isSuperAdmin) {
       payload.author = 'Avinash Gour';
       payload.authorRole = 'Founder & CEO, Infotive Solutions';
@@ -1034,7 +1091,7 @@ export const AdminPage = () => {
 
           <div className="text-center pt-2">
             <Link to="/blog" className="text-xs font-mono text-slate-400 hover:text-cyan-400">
-              ← Back to Blog Page
+              â† Back to Blog Page
             </Link>
           </div>
         </div>
@@ -1225,7 +1282,7 @@ export const AdminPage = () => {
               {admin.name || 'Avinash Gour'}
             </div>
             <div className="text-[10px] font-mono text-slate-400 truncate">
-              {isSuperAdmin ? 'Super Admin' : 'Editor'} • {admin.email}
+              {isSuperAdmin ? 'Super Admin' : 'Editor'} â€¢ {admin.email}
             </div>
           </div>
         </div>
@@ -1421,1751 +1478,22 @@ export const AdminPage = () => {
           <AdminActivityTab blogs={blogs} showNotice={showNotice} />
         )}
 
-        {/* BLOG STUDIO EDITOR (Opened from Blogs → + Add Blog / Edit) */}
+        {/* BLOG STUDIO EDITOR (Opened from Blogs â†’ + Add Blog / Edit) */}
         {activeTab === 'editor' && (
-          <div className="space-y-4">
-            {/* Unified Slim Top Studio Bar */}
-            <div className="glass-card rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 border border-white/10 flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('history')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  All Blogs
-                </button>
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono ${
-                    editingId
-                      ? 'bg-cyan-500/15 border border-cyan-400/35 text-cyan-300'
-                      : 'bg-amber-500/15 border border-amber-400/30 text-amber-300'
-                  }`}
-                >
-                  <span className={`w-1.5 h-1.5 rounded-full ${editingId ? 'bg-cyan-400' : 'bg-amber-400'}`} />
-                  {editingId ? 'Editing Live Post' : 'New Draft'}
-                </span>
-                {editingId && (
-                  <button
-                    type="button"
-                    onClick={resetEditor}
-                    className="text-[11px] font-mono text-slate-400 hover:text-cyan-300 underline cursor-pointer"
-                  >
-                    + Switch to New
-                  </button>
-                )}
-                <span className="hidden md:inline-flex items-center text-[11px] font-mono text-slate-400 pl-1">
-                  {form.readTime || previewBlog.readTime} • {form.sections.length} {form.sections.length === 1 ? 'section' : 'sections'}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAiPaste((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                    showAiPaste
-                      ? 'bg-cyan-500 text-white border-cyan-400'
-                      : 'bg-cyan-500/15 border-cyan-400/40 hover:bg-cyan-500/25 text-cyan-300'
-                  }`}
-                >
-                  <Wand2 className="w-3.5 h-3.5" />
-                  Smart Paste (AI)
-                </button>
-                {!editingId && (
-                  <button
-                    type="button"
-                    onClick={loadSampleExample}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                    Fill Example
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('preview')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
-                >
-                  <Eye className="w-3.5 h-3.5 text-cyan-400" />
-                  <span className="hidden sm:inline">Preview</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => handleSave('published')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60 cursor-pointer shadow-md shadow-cyan-500/20"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {saving ? 'Saving...' : editingId ? 'Update' : 'Publish'}
-                </button>
-              </div>
-            </div>
-
-            {showAiPaste && (
-              <div className="glass-card rounded-2xl bg-[#05070B]/90 border border-cyan-400/35 p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono text-cyan-300">
-                    Paste raw content from ChatGPT / Gemini / Claude / HTML (auto-fills all 4 tabs cleanly)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowAiPaste(false)}
-                    className="text-slate-400 hover:text-white cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-                <textarea
-                  rows={7}
-                  value={rawAiText}
-                  onChange={(e) => setRawAiText(e.target.value)}
-                  placeholder="Paste your Markdown (# Title, ## Heading, **bold**, | tables |) or HTML (<h1>, <p>, <ul>, <li>, <a href='...'>) blog here..."
-                  className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-3 text-xs font-mono text-slate-200 placeholder:text-slate-500 outline-none"
-                />
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setRawAiText('')}
-                    className="px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-slate-300 hover:text-white cursor-pointer"
-                  >
-                    Clear
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSmartPaste}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-semibold text-white cursor-pointer"
-                  >
-                    <Wand2 className="w-3.5 h-3.5" />
-                    Clean Tags &amp; Auto-Fill Blog
-                  </button>
-                </div>
-              </div>
-            )}
-
-          <div className="grid lg:grid-cols-12 gap-5 items-start min-w-0">
-            {/* Left: 4-Step Distraction-Free Blog Studio */}
-            <div className="lg:col-span-8 space-y-4 min-w-0">
-              {/* 4-Tab Studio Switcher */}
-              <div className="glass-card rounded-2xl p-1.5 border border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                {[
-                  {
-                    id: 'basics',
-                    num: '1',
-                    label: 'Basics & Cover',
-                    badge: form.title.trim() && form.excerpt.trim() ? 'Ready' : 'Required',
-                    ready: Boolean(form.title.trim() && form.excerpt.trim()),
-                  },
-                  {
-                    id: 'sections',
-                    num: '2',
-                    label: 'Sections',
-                    badge: `${form.sections.filter((s) => s.heading?.trim() || s.body?.trim()).length}/${form.sections.length}`,
-                    ready: form.sections.some((s) => s.heading?.trim() || s.body?.trim()),
-                  },
-                  {
-                    id: 'faq',
-                    num: '3',
-                    label: 'FAQs & Summary',
-                    badge: `${form.faqs.filter((f) => f.q?.trim() || f.a?.trim()).length} FAQs`,
-                    ready: Boolean(form.conclusion?.trim() || form.faqs.some((f) => f.q?.trim())),
-                  },
-                  {
-                    id: 'seo',
-                    num: '4',
-                    label: 'Links & SEO',
-                    badge: `${(form.internalLinks || []).length} links`,
-                    ready: Boolean((form.internalLinks || []).length > 0 || form.tags?.trim()),
-                  },
-                ].map((step) => {
-                  const active = editorStep === step.id;
-                  return (
-                    <button
-                      key={step.id}
-                      type="button"
-                      onClick={() => setEditorStep(step.id)}
-                      className={`px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer border ${
-                        active
-                          ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/15 border-cyan-400/50 text-white shadow-sm'
-                          : 'bg-transparent border-transparent hover:bg-white/[0.04] text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className={`text-[10px] font-mono ${active ? 'text-cyan-300' : 'text-slate-500'}`}>
-                          STEP {step.num}
-                        </span>
-                        <span
-                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
-                            step.ready
-                              ? 'bg-emerald-500/15 text-emerald-300'
-                              : active
-                              ? 'bg-cyan-500/15 text-cyan-300'
-                              : 'bg-white/[0.05] text-slate-400'
-                          }`}
-                        >
-                          {step.badge}
-                        </span>
-                      </div>
-                      <div className="text-xs font-semibold mt-0.5 truncate">{step.label}</div>
-                    </button>
-                  );
-                })}
-              </div>
-
-            {editorStep === 'basics' && (
-              <div className="space-y-4">
-            {/* ARTICLE HEADER (Matches /blog/:slug exact layout) */}
-            <div className="glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5 text-xs font-mono">
-                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                  <select
-                    value={customCategoryMode ? '__custom__' : form.category}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setCategoryTouched(true);
-                      if (val === '__custom__') {
-                        setCustomCategoryMode(true);
-                        setNewCategoryInput('');
-                      } else {
-                        setCustomCategoryMode(false);
-                        setForm((prev) => ({ ...prev, category: val }));
-                      }
-                    }}
-                    title="Select Category"
-                    className="w-full sm:w-auto px-3 py-2 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 outline-none cursor-pointer"
-                  >
-                    {allCategories.map((c) => (
-                      <option key={c} value={c} className="bg-[#05070B] text-white">
-                        {c}
-                      </option>
-                    ))}
-                    <option value="__custom__" className="bg-[#05070B] text-cyan-300">
-                      + Add New Category...
-                    </option>
-                  </select>
-                  {customCategoryMode && (
-                    <div className="flex items-center gap-1.5 w-full sm:w-auto">
-                      <input
-                        autoFocus
-                        type="text"
-                        value={newCategoryInput}
-                        onChange={(e) => setNewCategoryInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleAddCustomCategory();
-                          }
-                        }}
-                        placeholder="New category name..."
-                        className="flex-1 min-w-0 sm:w-44 px-3 py-1.5 rounded-full bg-[#05070B] border border-cyan-500/50 text-cyan-200 placeholder:text-slate-500 outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAddCustomCategory}
-                        className="px-3 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-[11px] font-semibold cursor-pointer shrink-0"
-                      >
-                        Add
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCustomCategoryMode(false);
-                          setNewCategoryInput('');
-                        }}
-                        className="px-2.5 py-1.5 rounded-full bg-white/[0.06] text-slate-300 hover:text-white text-[11px] cursor-pointer shrink-0"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  value={form.publishedAt}
-                  onChange={(e) => setForm((prev) => ({ ...prev, publishedAt: e.target.value }))}
-                  placeholder="Dec 19, 2026"
-                  title="Publish Date"
-                  className="w-full sm:w-32 px-3 py-2 rounded-full bg-[#05070B] border border-white/10 focus:border-cyan-400 text-slate-300 outline-none text-center"
-                />
-                <input
-                  type="text"
-                  value={form.readTime}
-                  onChange={(e) => setForm((prev) => ({ ...prev, readTime: e.target.value }))}
-                  placeholder={previewBlog.readTime || '2 min read'}
-                  title="Read Time (editable)"
-                  className="w-full sm:w-28 px-3 py-2 rounded-full bg-[#05070B] border border-white/10 focus:border-cyan-400 text-slate-300 placeholder:text-slate-400 outline-none text-center"
-                />
-                <div className="flex items-center bg-[#05070B] border border-white/10 focus-within:border-cyan-400 rounded-full px-3 py-2 sm:col-span-2 lg:ml-auto w-full lg:w-auto min-w-0">
-                  <span className="text-slate-500 mr-0.5 shrink-0">/blog/</span>
-                  <input
-                    type="text"
-                    value={form.slug}
-                    onChange={(e) => {
-                      setSlugTouched(true);
-                      setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }));
-                    }}
-                    placeholder={previewBlog.slug}
-                    title="URL Slug (editable)"
-                    className="bg-transparent text-cyan-300 outline-none w-full lg:w-44 min-w-0 truncate"
-                  />
-                </div>
-              </div>
-
-              {/* Big H1 Title */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                  Blog Title *
-                </label>
-                <input
-                  type="text"
-                  value={form.title}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setForm((prev) => ({
-                      ...prev,
-                      title: val,
-                      slug: slugTouched ? prev.slug : slugify(val),
-                      category:
-                        !categoryTouched && val.trim().length > 6
-                          ? detectBlogCategory(`${val} ${prev.excerpt || ''} ${prev.tags || ''}`)
-                          : prev.category,
-                    }));
-                  }}
-                  placeholder="Enter your blog headline..."
-                  className="w-full bg-[#05070B]/70 border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 font-display text-base sm:text-lg font-semibold text-white placeholder:text-slate-500 outline-none"
-                />
-              </div>
-
-              {/* Subtitle / Excerpt */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                  Short Summary / Card Excerpt *
-                </label>
-                <textarea
-                  rows={2}
-                  value={form.excerpt}
-                  onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
-                  placeholder="2–3 lines shown on the blog card and right below the H1 title..."
-                  className="w-full bg-[#05070B]/70 border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 outline-none"
-                />
-              </div>
-
-              {/* Target SEO Keywords / Topic Pills */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-mono">
-                  <label className="uppercase tracking-wider text-cyan-400">
-                    SEO Keywords &amp; Topic Pills (Shown at top of article)
-                  </label>
-                  <span className="text-slate-400">
-                    {String(form.tags || '').split(',').map((t) => t.trim()).filter(Boolean).length} keywords
-                  </span>
-                </div>
-                <input
-                  type="text"
-                  value={form.tags}
-                  onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
-                  placeholder="e.g., AI Agents, n8n Automation, Business Workflows, CRM Sync, Digital Growth"
-                  className="w-full bg-[#05070B]/70 border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                />
-              </div>
-
-              {/* Quick Answer (Google Featured Snippet Box) */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
-                  Quick Answer / TL;DR (Google Featured Snippet — 40–60 words, Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={form.quickAnswer || ''}
-                  onChange={(e) => setForm((prev) => ({ ...prev, quickAnswer: e.target.value }))}
-                  placeholder="Direct 2–3 sentence answer right below the cover photo for Google Featured Snippets & AI Overviews..."
-                  className="w-full bg-[#05070B]/70 border border-emerald-500/20 focus:border-emerald-400 rounded-xl px-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 outline-none"
-                />
-              </div>
-
-              {/* 2. Introduction (100-150 words) */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-cyan-400">
-                  Introduction (100–150 words — Problem &amp; What Readers Will Learn)
-                </label>
-                <textarea
-                  rows={4}
-                  value={form.introduction || ''}
-                  onChange={(e) => setForm((prev) => ({ ...prev, introduction: e.target.value }))}
-                  placeholder="Introduce the reader's problem, why it matters, and what this guide covers..."
-                  className="w-full bg-[#05070B]/70 border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 outline-none"
-                />
-              </div>
-
-              {/* Author Strip + Bio */}
-              <div className="space-y-3 pt-3 border-t border-white/10">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-display font-bold text-sm">
-                      {(form.author || 'AG')
-                        .split(' ')
-                        .map((p) => p[0])
-                        .join('')
-                        .slice(0, 2)
-                        .toUpperCase()}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        type="text"
-                        value={form.author}
-                        onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
-                        placeholder="Author Name"
-                        className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none w-full sm:w-36"
-                      />
-                      <input
-                        type="text"
-                        value={form.authorRole}
-                        onChange={(e) => setForm((prev) => ({ ...prev, authorRole: e.target.value }))}
-                        placeholder="Role"
-                        className="bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs text-slate-300 outline-none w-full sm:w-56"
-                      />
-                    </div>
-                  </div>
-                  <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.featured}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, featured: e.target.checked }))
-                      }
-                      className="w-4 h-4 accent-cyan-400"
-                    />
-                    Featured on Blog Page
-                  </label>
-                </div>
-                <input
-                  type="text"
-                  value={form.authorBio || ''}
-                  onChange={(e) => setForm((prev) => ({ ...prev, authorBio: e.target.value }))}
-                  placeholder="Optional custom Author Bio shown at bottom of article..."
-                  className="w-full bg-[#05070B]/60 border border-white/10 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
-                />
-              </div>
-            </div>
-
-            {/* COVER IMAGE + PRESETS / UPLOAD / ANY URL */}
-            <div className="glass-card rounded-3xl p-4 sm:p-6 border border-white/10 space-y-4">
-              <div className="h-40 sm:h-56 w-full rounded-2xl overflow-hidden border border-white/10 shadow-xl">
-                <BlogCover
-                  src={form.coverImage}
-                  alt={form.title || 'Blog Cover Preview'}
-                  category={form.category}
-                  priority
-                  fitMode="smart"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                {COVER_PRESETS.map((p) => {
-                  const selected = form.coverImage === p.url;
-                  return (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => setForm((prev) => ({ ...prev, coverImage: p.url }))}
-                      className={`rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
-                        selected
-                          ? 'border-cyan-400 ring-2 ring-cyan-400/40'
-                          : 'border-white/10 hover:border-white/30'
-                      }`}
-                    >
-                      <div className="aspect-[16/10] w-full overflow-hidden bg-[#070B14]">
-                        <img
-                          src={optimizeImageUrl(p.url, 400)}
-                          alt={p.label}
-                          loading="eager"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="px-2 py-1 text-[10px] font-mono text-slate-300 truncate bg-[#070B14]">
-                        {p.label}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-3">
-                <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-300 cursor-pointer shrink-0">
-                  <Upload className="w-4 h-4" />
-                  {uploadingCover ? 'Optimizing...' : 'Upload Photo'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleCoverFile}
-                    className="hidden"
-                  />
-                </label>
-                <input
-                  type="url"
-                  value={form.coverImage}
-                  onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
-                  placeholder="Or paste ANY website image URL (Pexels, Google, Pixabay, Cloudinary, etc.)..."
-                  className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                />
-              </div>
-              <input
-                type="text"
-                value={form.coverAlt || ''}
-                onChange={(e) => setForm((prev) => ({ ...prev, coverAlt: e.target.value }))}
-                placeholder="Cover Image ALT text (SEO description, optional)..."
-                className="w-full bg-[#05070B]/70 border border-white/10 focus:border-cyan-400 rounded-xl px-4 py-2 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
-              />
-            </div>
-
-            <div className="flex items-center justify-end pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setEditorStep('sections');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
-              >
-                Next: Content &amp; Sections
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-              </div>
-            )}
-
-            {editorStep === 'sections' && (
-              <div className="space-y-5">
-            {/* KEY TAKEAWAYS BOX (Exact cyan template box) */}
-            <div className="glass-card rounded-2xl p-4 sm:p-7 border border-cyan-500/25 bg-cyan-500/[0.03] space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-                  <Sparkles className="w-4 h-4" />
-                  Key Takeaways
-                </div>
-                <button
-                  type="button"
-                  onClick={addTakeaway}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-cyan-400 hover:text-white cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Add takeaway
-                </button>
-              </div>
-              <div className="space-y-2.5">
-                {form.keyTakeaways.map((point, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0" />
-                    <input
-                      type="text"
-                      value={point}
-                      onChange={(e) => updateTakeaway(idx, e.target.value)}
-                      placeholder={`Key takeaway #${idx + 1} (optional)`}
-                      className="flex-1 min-w-0 bg-[#05070B]/80 border border-white/10 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-slate-500 outline-none"
-                    />
-                    {form.keyTakeaways.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removeTakeaway(idx)}
-                        className="p-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* NUMBERED ARTICLE SECTIONS (01, 02...) */}
-            <div className="space-y-5">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-                  Article Sections
-                </div>
-                <button
-                  type="button"
-                  onClick={addSection}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Add Section
-                </button>
-              </div>
-
-                {form.sections.map((section, idx) => {
-                  return (
-                    <div
-                      key={idx}
-                      className="rounded-2xl bg-white/[0.02] border border-white/10 p-4 sm:p-5 space-y-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-mono text-cyan-400">
-                          SECTION {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => moveSection(idx, -1)}
-                            disabled={idx === 0}
-                            className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
-                            title="Move up"
-                          >
-                            <ArrowUp className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => moveSection(idx, 1)}
-                            disabled={idx === form.sections.length - 1}
-                            className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
-                            title="Move down"
-                          >
-                            <ArrowDown className="w-3.5 h-3.5" />
-                          </button>
-                          {form.sections.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeSection(idx)}
-                              className="p-1.5 rounded-lg bg-white/[0.04] text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
-                              title="Delete section"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                          Section Heading
-                        </label>
-                        <input
-                          type="text"
-                          value={section.heading}
-                          onChange={(e) => updateSection(idx, 'heading', e.target.value)}
-                          placeholder="e.g., Why Automation Matters"
-                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm font-semibold text-white placeholder:text-slate-500 outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                          Article Content
-                        </label>
-                        <textarea
-                          rows={4}
-                          value={section.body}
-                          onChange={(e) => updateSection(idx, 'body', e.target.value)}
-                          placeholder="Write your paragraphs here (press Enter twice to start a new paragraph)..."
-                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                        />
-                        {/* 1-Click Inline Internal Link Inserter */}
-                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          <span className="text-[10px] font-mono text-cyan-400 inline-flex items-center gap-1 mr-1">
-                            <Link2 className="w-3 h-3" />
-                            Insert Internal Link:
-                          </span>
-                          {[
-                            ...INTERNAL_SITE_PAGES.slice(0, 6).map((p) => ({ label: p.label, url: p.url })),
-                            ...blogs
-                              .filter((b) => b.status === 'published' && b._id !== editingId && b.slug)
-                              .slice(0, 3)
-                              .map((b) => ({ label: b.title, url: `/blog/${b.slug}` })),
-                          ].map((lnk) => (
-                            <button
-                              key={`${idx}-${lnk.url}`}
-                              type="button"
-                              onClick={() => {
-                                const md = `[${lnk.label}](${lnk.url})`;
-                                const cur = (section.body || '').trim();
-                                updateSection(idx, 'body', cur ? `${cur} ${md}` : md);
-                                setForm((prev) => {
-                                  const exists = (prev.internalLinks || []).some((x) => x.url === lnk.url);
-                                  if (exists) return prev;
-                                  return {
-                                    ...prev,
-                                    internalLinks: [...(prev.internalLinks || []), { label: lnk.label, url: lnk.url }],
-                                  };
-                                });
-                                showNotice('success', `Inserted link to "${lnk.label}"`);
-                              }}
-                              className="px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-[10px] text-slate-300 hover:text-cyan-300 cursor-pointer truncate max-w-[170px]"
-                              title={`Insert [${lnk.label}](${lnk.url})`}
-                            >
-                              + {lnk.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Rich Block Toggles */}
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        {[
-                          { key: 'sub', label: '+ H3 Subheading', active: Boolean(openExtras[`${idx}-sub`] || (section.subSections && section.subSections.length > 0)) },
-                          { key: 'table', label: '+ Comparison / Table', active: Boolean(openExtras[`${idx}-table`] || section.tableText) },
-                          { key: 'bullets', label: '+ Checklist / Bullets', active: Boolean(openExtras[`${idx}-bullets`] || section.bulletText) },
-                          { key: 'image', label: `+ Photos (${(section.image ? 1 : 0) + (section.extraImages?.length || 0)})`, active: Boolean(openExtras[`${idx}-image`] || section.image || (section.extraImages && section.extraImages.length > 0)) },
-                          { key: 'related', label: '+ Related Blog Box', active: Boolean(openExtras[`${idx}-related`] || section.relatedLink?.url) },
-                          { key: 'callout', label: '+ Pro Tip Box', active: Boolean(openExtras[`${idx}-callout`] || section.callout) },
-                          { key: 'metrics', label: '+ Metrics Cards', active: Boolean(openExtras[`${idx}-metrics`] || section.metricsText) },
-                          { key: 'quote', label: '+ Highlight Quote', active: Boolean(openExtras[`${idx}-quote`] || section.quote) },
-                          { key: 'code', label: '+ Code / Config', active: Boolean(openExtras[`${idx}-code`] || section.code) },
-                        ].map((blk) => (
-                          <button
-                            key={blk.key}
-                            type="button"
-                            onClick={() =>
-                              setOpenExtras((prev) => ({
-                                ...prev,
-                                [`${idx}-${blk.key}`]: !blk.active,
-                              }))
-                            }
-                            className={`px-3 py-1 rounded-full text-[11px] font-mono border transition-colors cursor-pointer ${
-                              blk.active
-                                ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-300'
-                                : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:border-white/25'
-                            }`}
-                          >
-                            {blk.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      {(openExtras[`${idx}-sub`] || (section.subSections && section.subSections.length > 0)) && (
-                        <div className="space-y-3 rounded-xl bg-[#05070B]/60 border border-cyan-500/20 p-3.5">
-                          <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-mono text-cyan-300">H3 Subheadings (Steps, Tips, Mistakes)</label>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateSection(idx, 'subSections', [
-                                  ...(section.subSections || []),
-                                  { heading: '', body: '' },
-                                ])
-                              }
-                              className="inline-flex items-center gap-1 text-[11px] font-mono text-cyan-400 hover:text-white cursor-pointer"
-                            >
-                              <Plus className="w-3 h-3" /> Add H3
-                            </button>
-                          </div>
-                          {(section.subSections || []).map((sub, subIdx) => (
-                            <div key={subIdx} className="space-y-2 border-l-2 border-cyan-500/40 pl-3">
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="text"
-                                  value={sub.heading}
-                                  onChange={(e) => {
-                                    const next = [...(section.subSections || [])];
-                                    next[subIdx] = { ...next[subIdx], heading: e.target.value };
-                                    updateSection(idx, 'subSections', next);
-                                  }}
-                                  placeholder={`H3 Subheading #${subIdx + 1}...`}
-                                  className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs font-semibold text-white outline-none"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateSection(
-                                      idx,
-                                      'subSections',
-                                      (section.subSections || []).filter((_, i) => i !== subIdx)
-                                    )
-                                  }
-                                  className="text-slate-400 hover:text-rose-300 cursor-pointer"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                              <textarea
-                                rows={2}
-                                value={sub.body}
-                                onChange={(e) => {
-                                  const next = [...(section.subSections || [])];
-                                  next[subIdx] = { ...next[subIdx], body: e.target.value };
-                                  updateSection(idx, 'subSections', next);
-                                }}
-                                placeholder="Details for this H3 subheading..."
-                                className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-200 outline-none"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {(openExtras[`${idx}-table`] || section.tableText) && (
-                        <div className="space-y-2 rounded-xl bg-[#05070B]/60 border border-white/10 p-3.5">
-                          <label className="text-[11px] font-mono text-cyan-300">
-                            Comparison / Budget / Timeline Table (Separate columns with | )
-                          </label>
-                          <input
-                            type="text"
-                            value={section.tableTitle || ''}
-                            onChange={(e) => updateSection(idx, 'tableTitle', e.target.value)}
-                            placeholder="Table Title (e.g., Manual vs Automated Comparison)"
-                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none"
-                          />
-                          <textarea
-                            rows={4}
-                            value={section.tableText || ''}
-                            onChange={(e) => updateSection(idx, 'tableText', e.target.value)}
-                            placeholder={'Column 1 | Column 2 | Column 3\nRow 1 A | Row 1 B | Row 1 C\nRow 2 A | Row 2 B | Row 2 C'}
-                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs font-mono text-cyan-200 placeholder:text-slate-500 outline-none"
-                          />
-                        </div>
-                      )}
-
-                      {(openExtras[`${idx}-bullets`] || section.bulletText) && (
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-mono text-slate-400">Bullet Points (one per line)</label>
-                          <textarea
-                            rows={2}
-                            value={section.bulletText}
-                            onChange={(e) => updateSection(idx, 'bulletText', e.target.value)}
-                            placeholder="Enter one bullet point per line..."
-                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
-                          />
-                        </div>
-                      )}
-
-                      {(openExtras[`${idx}-quote`] || section.quote) && (
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-mono text-slate-400">Highlight Quote</label>
-                          <input
-                            type="text"
-                            value={section.quote}
-                            onChange={(e) => updateSection(idx, 'quote', e.target.value)}
-                            placeholder="Memorable founder quote or insight..."
-                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs italic text-white placeholder:text-slate-500 outline-none"
-                          />
-                        </div>
-                      )}
-
-                      {(openExtras[`${idx}-image`] || section.image || (section.extraImages && section.extraImages.length > 0)) && (
-                        <div className="space-y-3 rounded-xl bg-[#05070B]/60 border border-cyan-500/20 p-3.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <label className="text-[11px] font-mono text-cyan-300">
-                              Section Photos &amp; Gallery (Add 1 or multiple extra photos)
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateSection(idx, 'extraImages', [
-                                  ...(section.extraImages || []),
-                                  { url: '', alt: '', caption: '' },
-                                ])
-                              }
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/35 hover:bg-cyan-500/25 text-[11px] font-mono text-cyan-300 cursor-pointer"
-                            >
-                              <Plus className="w-3 h-3" /> Add Extra Photo
-                            </button>
-                          </div>
-
-                          {/* Primary Section Photo */}
-                          <div className="space-y-2">
-                            <div className="flex flex-col sm:flex-row gap-2">
-                              <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300 cursor-pointer shrink-0">
-                                <Upload className="w-3.5 h-3.5" />
-                                Upload Photo #1
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  className="hidden"
-                                  onChange={async (e) => {
-                                    const f = e.target.files?.[0];
-                                    if (!f) return;
-                                    try {
-                                      const dataUrl = await compressImageFile(f, 1280, 0.85);
-                                      updateSection(idx, 'image', dataUrl);
-                                    } catch {
-                                      showNotice('error', 'Could not optimize section image.');
-                                    }
-                                    e.target.value = '';
-                                  }}
-                                />
-                              </label>
-                              <input
-                                type="url"
-                                value={section.image || ''}
-                                onChange={(e) => updateSection(idx, 'image', e.target.value)}
-                                placeholder="Paste image URL or upload..."
-                                className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
-                              />
-                            </div>
-                            <div className="grid sm:grid-cols-2 gap-2">
-                              <input
-                                type="text"
-                                value={section.imageAlt || ''}
-                                onChange={(e) => updateSection(idx, 'imageAlt', e.target.value)}
-                                placeholder="Descriptive ALT text (for SEO & accessibility)..."
-                                className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
-                              />
-                              <input
-                                type="text"
-                                value={section.imageCaption || ''}
-                                onChange={(e) => updateSection(idx, 'imageCaption', e.target.value)}
-                                placeholder="Optional visible caption..."
-                                className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
-                              />
-                            </div>
-                          </div>
-
-                          {/* Unlimited Extra Photos in this Section */}
-                          {(section.extraImages || []).map((exImg, exIdx) => (
-                            <div
-                              key={exIdx}
-                              className="space-y-2 pt-2.5 border-t border-white/10"
-                            >
-                              <div className="flex items-center justify-between text-[11px] font-mono text-slate-300">
-                                <span>Extra Photo #{exIdx + 2}</span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateSection(
-                                      idx,
-                                      'extraImages',
-                                      (section.extraImages || []).filter((_, i) => i !== exIdx)
-                                    )
-                                  }
-                                  className="text-slate-400 hover:text-rose-300 cursor-pointer"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                              <div className="flex flex-col sm:flex-row gap-2">
-                                <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300 cursor-pointer shrink-0">
-                                  <Upload className="w-3.5 h-3.5" />
-                                  Upload
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={async (e) => {
-                                      const f = e.target.files?.[0];
-                                      if (!f) return;
-                                      try {
-                                        const dataUrl = await compressImageFile(f, 1280, 0.85);
-                                        const next = [...(section.extraImages || [])];
-                                        next[exIdx] = { ...next[exIdx], url: dataUrl };
-                                        updateSection(idx, 'extraImages', next);
-                                      } catch {
-                                        showNotice('error', 'Could not optimize extra photo.');
-                                      }
-                                      e.target.value = '';
-                                    }}
-                                  />
-                                </label>
-                                <input
-                                  type="url"
-                                  value={exImg.url || ''}
-                                  onChange={(e) => {
-                                    const next = [...(section.extraImages || [])];
-                                    next[exIdx] = { ...next[exIdx], url: e.target.value };
-                                    updateSection(idx, 'extraImages', next);
-                                  }}
-                                  placeholder="Paste extra image URL..."
-                                  className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
-                                />
-                              </div>
-                              <div className="grid sm:grid-cols-2 gap-2">
-                                <input
-                                  type="text"
-                                  value={exImg.alt || ''}
-                                  onChange={(e) => {
-                                    const next = [...(section.extraImages || [])];
-                                    next[exIdx] = { ...next[exIdx], alt: e.target.value };
-                                    updateSection(idx, 'extraImages', next);
-                                  }}
-                                  placeholder="SEO ALT text..."
-                                  className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
-                                />
-                                <input
-                                  type="text"
-                                  value={exImg.caption || ''}
-                                  onChange={(e) => {
-                                    const next = [...(section.extraImages || [])];
-                                    next[exIdx] = { ...next[exIdx], caption: e.target.value };
-                                    updateSection(idx, 'extraImages', next);
-                                  }}
-                                  placeholder="Photo caption (optional)..."
-                                  className="w-full bg-[#05070B] border border-white/10 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 outline-none"
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Mid-Article Inline "Related Blog / Page" Banner Builder */}
-                      {(openExtras[`${idx}-related`] || section.relatedLink?.url) && (
-                        <div className="space-y-2.5 rounded-xl bg-[#05070B]/60 border border-cyan-500/20 p-3.5">
-                          <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-mono text-cyan-300">
-                              Mid-Article &ldquo;Related Read&rdquo; Internal Link Banner
-                            </label>
-                            {section.relatedLink?.url && (
-                              <button
-                                type="button"
-                                onClick={() => updateSection(idx, 'relatedLink', { label: '', url: '' })}
-                                className="text-[10px] font-mono text-rose-300 hover:underline cursor-pointer"
-                              >
-                                Clear
-                              </button>
-                            )}
-                          </div>
-                          <div className="grid sm:grid-cols-2 gap-2">
-                            <input
-                              type="text"
-                              value={section.relatedLink?.label || ''}
-                              onChange={(e) =>
-                                updateSection(idx, 'relatedLink', {
-                                  ...(section.relatedLink || {}),
-                                  label: e.target.value,
-                                })
-                              }
-                              placeholder="Related blog / page title..."
-                              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none"
-                            />
-                            <input
-                              type="text"
-                              value={section.relatedLink?.url || ''}
-                              onChange={(e) =>
-                                updateSection(idx, 'relatedLink', {
-                                  ...(section.relatedLink || {}),
-                                  url: e.target.value,
-                                })
-                              }
-                              placeholder="/blog/slug or /expertise"
-                              className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs font-mono text-cyan-300 outline-none"
-                            />
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {[
-                              ...INTERNAL_SITE_PAGES.slice(0, 5).map((p) => ({ label: p.label, url: p.url })),
-                              ...blogs
-                                .filter((b) => b.status === 'published' && b._id !== editingId && b.slug)
-                                .slice(0, 4)
-                                .map((b) => ({ label: b.title, url: `/blog/${b.slug}` })),
-                            ].map((opt) => (
-                              <button
-                                key={`${idx}-rel-${opt.url}`}
-                                type="button"
-                                onClick={() =>
-                                  updateSection(idx, 'relatedLink', { label: opt.label, url: opt.url })
-                                }
-                                className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-400/50 text-[10px] text-slate-300 hover:text-cyan-300 cursor-pointer truncate max-w-[190px]"
-                              >
-                                {opt.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {(openExtras[`${idx}-callout`] || section.callout) && (
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-mono text-amber-300">Pro Tip / Callout Box</label>
-                          <textarea
-                            rows={2}
-                            value={section.callout || ''}
-                            onChange={(e) => updateSection(idx, 'callout', e.target.value)}
-                            placeholder="Key warning, tip, or checklist highlight..."
-                            className="w-full bg-[#05070B] border border-amber-400/25 focus:border-amber-400 rounded-xl px-4 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none"
-                          />
-                        </div>
-                      )}
-
-                      {(openExtras[`${idx}-metrics`] || section.metricsText) && (
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-mono text-cyan-300">
-                            Metrics Cards (Value | Label — one per line)
-                          </label>
-                          <textarea
-                            rows={2}
-                            value={section.metricsText || ''}
-                            onChange={(e) => updateSection(idx, 'metricsText', e.target.value)}
-                            placeholder={'120+ hrs | Saved Monthly\n4.1x | Campaign ROAS\n< 60s | Lead Response'}
-                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs font-mono text-white placeholder:text-slate-500 outline-none"
-                          />
-                        </div>
-                      )}
-
-                      {(openExtras[`${idx}-code`] || section.code) && (
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-mono text-slate-300">Code / JSON / Prompt Snippet</label>
-                          <textarea
-                            rows={3}
-                            value={section.code || ''}
-                            onChange={(e) => updateSection(idx, 'code', e.target.value)}
-                            placeholder="Paste code, n8n JSON, or AI prompt template..."
-                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs font-mono text-cyan-200 placeholder:text-slate-500 outline-none"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditorStep('basics');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/25 text-xs font-medium text-slate-300 cursor-pointer"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  Back: Basics &amp; Cover
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditorStep('faq');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
-                >
-                  Next: FAQs &amp; Summary
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              </div>
-            )}
-
-            {editorStep === 'faq' && (
-              <div className="space-y-5">
-              {/* FAQ ACCORDION BUILDER */}
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-                      Frequently Asked Questions (Optional)
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Add Q&amp;A items for long-form guides &amp; SEO.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setForm((prev) => ({ ...prev, faqs: [...(prev.faqs || []), { q: '', a: '' }] }))
-                    }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-cyan-300 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Add FAQ
-                  </button>
-                </div>
-
-                {(form.faqs || []).length > 0 && (
-                  <div className="space-y-3">
-                    {(form.faqs || []).map((faq, fIdx) => (
-                      <div key={fIdx} className="rounded-2xl bg-[#05070B]/60 border border-white/10 p-4 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-mono text-cyan-400">FAQ #{fIdx + 1}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setForm((prev) => ({
-                                ...prev,
-                                faqs: prev.faqs.filter((_, i) => i !== fIdx),
-                              }))
-                            }
-                            className="text-slate-400 hover:text-rose-300 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                        <input
-                          type="text"
-                          value={faq.q}
-                          onChange={(e) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              faqs: prev.faqs.map((item, i) =>
-                                i === fIdx ? { ...item, q: e.target.value } : item
-                              ),
-                            }))
-                          }
-                          placeholder="Question..."
-                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs font-semibold text-white placeholder:text-slate-500 outline-none"
-                        />
-                        <textarea
-                          rows={2}
-                          value={faq.a}
-                          onChange={(e) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              faqs: prev.faqs.map((item, i) =>
-                                i === fIdx ? { ...item, a: e.target.value } : item
-                              ),
-                            }))
-                          }
-                          placeholder="Answer..."
-                          className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder:text-slate-500 outline-none"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* CONCLUSION SUMMARY */}
-              <div className="glass-card rounded-3xl p-6 sm:p-7 border border-white/10 space-y-4">
-                <div className="space-y-2.5">
-                  <div className="text-xs font-mono uppercase tracking-widest text-cyan-400">
-                    Conclusion Summary
-                  </div>
-                  <textarea
-                    rows={3}
-                    value={form.conclusion || ''}
-                    onChange={(e) => setForm((prev) => ({ ...prev, conclusion: e.target.value }))}
-                    placeholder="Summarize key takeaways and guide the reader to the next step (Strategy Call / Consultation)..."
-                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none"
-                  />
-                </div>
-
-                <div className="space-y-2 pt-2 border-t border-white/10">
-                  <div className="text-xs font-mono uppercase tracking-widest text-slate-300">
-                    Sources &amp; Citations (E-E-A-T Authority — one per line, optional)
-                  </div>
-                  <textarea
-                    rows={2}
-                    value={form.sources || ''}
-                    onChange={(e) => setForm((prev) => ({ ...prev, sources: e.target.value }))}
-                    placeholder={'e.g., [Google Search Central SEO Guide](https://developers.google.com/search/docs)\nn8n Official Documentation (https://docs.n8n.io)'}
-                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs text-slate-200 placeholder:text-slate-500 outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditorStep('sections');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/25 text-xs font-medium text-slate-300 cursor-pointer"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  Back: Sections
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditorStep('seo');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
-                >
-                  Next: Links &amp; SEO
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              </div>
-            )}
-
-            {editorStep === 'seo' && (
-              <div className="space-y-5">
-              {/* INTERNAL LINKS & RELATED READING */}
-              <div className="glass-card rounded-3xl p-4 sm:p-7 border border-cyan-500/20 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
-                      <Link2 className="w-4 h-4" />
-                      Internal Linking &amp; Related Pages
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Click any site page or blog below to attach it, or copy its `[Label](/url)` link to paste inside any paragraph.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setForm((prev) => ({
-                        ...prev,
-                        internalLinks: [...(prev.internalLinks || []), { label: '', url: '' }],
-                      }))
-                    }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/15 hover:border-cyan-400/50 text-xs font-medium text-cyan-300 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Add Custom Link
-                  </button>
-                </div>
-
-                {/* Quick Site Page Chips */}
-                <div className="space-y-1.5">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                    Quick Add Site Pages
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {INTERNAL_SITE_PAGES.map((p) => {
-                      const added = (form.internalLinks || []).some((l) => l.url === p.url);
-                      return (
-                        <button
-                          key={p.url}
-                          type="button"
-                          onClick={() => {
-                            if (added) return;
-                            setForm((prev) => ({
-                              ...prev,
-                              internalLinks: [...(prev.internalLinks || []), { label: p.label, url: p.url }],
-                            }));
-                            showNotice('success', `Added internal link: ${p.label}`);
-                          }}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-mono border transition-colors cursor-pointer ${
-                            added
-                              ? 'bg-cyan-500/20 border-cyan-400/40 text-cyan-300'
-                              : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-cyan-400/40 hover:text-white'
-                          }`}
-                        >
-                          {added ? '✓ ' : '+ '}
-                          {p.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Quick Other Published Blogs Chips */}
-                {blogs.filter((b) => b._id !== editingId && b.slug !== form.slug).length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                      Link to Your Other Blogs
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {blogs
-                        .filter((b) => b._id !== editingId && b.slug !== form.slug)
-                        .slice(0, 6)
-                        .map((b) => {
-                          const url = `/blog/${b.slug}`;
-                          const added = (form.internalLinks || []).some((l) => l.url === url);
-                          return (
-                            <button
-                              key={b._id}
-                              type="button"
-                              onClick={() => {
-                                if (added) return;
-                                setForm((prev) => ({
-                                  ...prev,
-                                  internalLinks: [...(prev.internalLinks || []), { label: b.title, url }],
-                                }));
-                                showNotice('success', `Linked blog: ${b.title}`);
-                              }}
-                              className={`px-2.5 py-1 rounded-full text-[11px] border max-w-full sm:max-w-[260px] truncate transition-colors cursor-pointer ${
-                                added
-                                  ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
-                                  : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-cyan-400/40 hover:text-white'
-                              }`}
-                            >
-                              {added ? '✓ ' : '+ '}
-                              {b.title}
-                            </button>
-                          );
-                        })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Selected Internal Links List */}
-                {(form.internalLinks || []).length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-white/10">
-                    {(form.internalLinks || []).map((lnk, lIdx) => (
-                      <div key={lIdx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                        <input
-                          type="text"
-                          value={lnk.label}
-                          onChange={(e) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              internalLinks: prev.internalLinks.map((item, i) =>
-                                i === lIdx ? { ...item, label: e.target.value } : item
-                              ),
-                            }))
-                          }
-                          placeholder="Link text (e.g., AI Services)"
-                          className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none"
-                        />
-                        <input
-                          type="text"
-                          value={lnk.url}
-                          onChange={(e) =>
-                            setForm((prev) => ({
-                              ...prev,
-                              internalLinks: prev.internalLinks.map((item, i) =>
-                                i === lIdx ? { ...item, url: e.target.value } : item
-                              ),
-                            }))
-                          }
-                          placeholder="/expertise or /blog/slug"
-                          className="flex-1 min-w-0 bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs font-mono text-cyan-300 outline-none"
-                        />
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(`[${lnk.label}](${lnk.url})`);
-                                showNotice('success', `Copied inline link: [${lnk.label}](${lnk.url})`);
-                              } catch {
-                                // ignore
-                              }
-                            }}
-                            className="px-2.5 py-2 rounded-lg bg-white/[0.05] border border-white/10 hover:border-cyan-400/40 text-[11px] font-mono text-cyan-300 cursor-pointer shrink-0"
-                            title="Copy markdown link to paste in any paragraph"
-                          >
-                            Copy
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setForm((prev) => ({
-                                ...prev,
-                                internalLinks: prev.internalLinks.filter((_, i) => i !== lIdx),
-                              }))
-                            }
-                            className="p-2 rounded-lg bg-white/[0.04] hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Tags, Custom URL, SEO Meta & Live Google SERP Analyzer */}
-              <div className="glass-card rounded-3xl p-5 sm:p-7 border border-cyan-500/20 space-y-5">
-                {(() => {
-                  const effTitle = (form.seoTitle || form.title || '').trim();
-                  const effDesc = (form.seoDescription || form.excerpt || '').trim();
-                  const tagCount = String(form.tags || '')
-                    .split(',')
-                    .map((t) => t.trim())
-                    .filter(Boolean).length;
-                  const sectionCount = form.sections.filter((s) => (s.heading || '').trim()).length;
-                  const faqCount = form.faqs.filter((f) => (f.q || '').trim() && (f.a || '').trim()).length;
-                  const linkCount = (form.internalLinks || []).filter((l) => (l.label || '').trim() && (l.url || '').trim()).length;
-                  const checks = [
-                    { label: 'SEO Title (30–65 chars)', ok: effTitle.length >= 30 && effTitle.length <= 70 },
-                    { label: 'Meta Desc (110–165 chars)', ok: effDesc.length >= 100 && effDesc.length <= 170 },
-                    { label: 'Clean URL Slug', ok: Boolean((form.slug || '').trim() && !form.slug.startsWith('blog-')) },
-                    { label: 'Cover Image + ALT Text', ok: Boolean(form.coverImage?.trim() && form.coverAlt?.trim()) },
-                    { label: '3+ Keywords / Tags', ok: tagCount >= 3 },
-                    { label: '3+ H2 Article Sections', ok: sectionCount >= 3 },
-                    { label: 'FAQ Schema Items', ok: faqCount >= 2 },
-                    { label: '2+ Internal Links', ok: linkCount >= 2 },
-                  ];
-                  const passed = checks.filter((c) => c.ok).length;
-                  const seoScore = Math.round((passed / checks.length) * 100);
-
-                  return (
-                    <>
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          <SlidersHorizontal className="w-4 h-4 text-cyan-400" />
-                          <div>
-                            <div className="text-sm font-display font-bold text-white">
-                              Search Engine Optimization (SEO), URL &amp; CTA
-                            </div>
-                            <div className="text-[11px] text-slate-400">
-                              Auto-generates BlogPosting + FAQPage JSON-LD schema &amp; adds to /sitemap.xml
-                            </div>
-                          </div>
-                        </div>
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-mono font-semibold border ${
-                            seoScore >= 80
-                              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                              : seoScore >= 50
-                              ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                              : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
-                          }`}
-                        >
-                          SEO Score: {seoScore}% ({passed}/{checks.length})
-                        </span>
-                      </div>
-
-                      {/* SEO Meta Title & Description */}
-                      <div className="grid sm:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <label className="text-slate-300">SEO Meta Title (Optional Override)</label>
-                            <span className={`font-mono text-[10px] ${effTitle.length > 65 ? 'text-amber-300' : 'text-cyan-400'}`}>
-                              {effTitle.length}/60 chars
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            value={form.seoTitle || ''}
-                            onChange={(e) => setForm((prev) => ({ ...prev, seoTitle: e.target.value }))}
-                            placeholder={form.title || 'Defaults to your Blog Title...'}
-                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <label className="text-slate-300">SEO Meta Description (Optional Override)</label>
-                            <span className={`font-mono text-[10px] ${effDesc.length > 165 ? 'text-amber-300' : 'text-cyan-400'}`}>
-                              {effDesc.length}/160 chars
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            value={form.seoDescription || ''}
-                            onChange={(e) => setForm((prev) => ({ ...prev, seoDescription: e.target.value }))}
-                            placeholder={form.excerpt ? `${form.excerpt.slice(0, 60)}...` : 'Defaults to your Short Summary...'}
-                            className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Google SERP Preview + 8-Point SEO Audit */}
-                      <div className="grid md:grid-cols-12 gap-4 items-start">
-                        <div className="md:col-span-6 rounded-2xl bg-[#05070B]/80 border border-white/10 p-4 space-y-1.5">
-                          <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-400">
-                            Google Search Result Preview
-                          </div>
-                          <div className="text-[11px] font-mono text-emerald-400 truncate">
-                            https://infotivesolutions.com/blog/{previewBlog.slug}
-                          </div>
-                          <div className="text-sm font-semibold text-blue-400 leading-snug line-clamp-1">
-                            {effTitle || 'Your SEO Blog Headline'}
-                          </div>
-                          <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                            {effDesc || 'Write a concise summary or custom meta description to boost click-through rate on Google.'}
-                          </p>
-                        </div>
-
-                        <div className="md:col-span-6 grid grid-cols-2 gap-1.5 text-[11px]">
-                          {checks.map((c) => (
-                            <div
-                              key={c.label}
-                              className={`px-2.5 py-1.5 rounded-xl border truncate ${
-                                c.ok
-                                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-                                  : 'bg-white/[0.03] border-white/10 text-slate-400'
-                              }`}
-                            >
-                              {c.ok ? '✓ ' : '○ '}
-                              {c.label}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </>
-                  );
-                })()}
-
-                <div className="grid sm:grid-cols-3 gap-4 pt-1 border-t border-white/10">
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300">URL Slug</label>
-                    <input
-                      type="text"
-                      value={form.slug}
-                      onChange={(e) => {
-                        setSlugTouched(true);
-                        setForm((prev) => ({ ...prev, slug: slugify(e.target.value) }));
-                      }}
-                      placeholder="auto-generated-from-title"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs font-mono text-cyan-300 placeholder:text-slate-500 outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300">Tags / Keywords (comma-separated)</label>
-                    <input
-                      type="text"
-                      value={form.tags}
-                      onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
-                      placeholder="AI Agents, n8n, Growth"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300">Read Time</label>
-                    <input
-                      type="text"
-                      value={form.readTime}
-                      onChange={(e) => setForm((prev) => ({ ...prev, readTime: e.target.value }))}
-                      placeholder="Auto calculated"
-                      className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    value={form.ctaHeading}
-                    onChange={(e) => setForm((prev) => ({ ...prev, ctaHeading: e.target.value }))}
-                    placeholder="Custom CTA Heading (optional)"
-                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={form.ctaText}
-                    onChange={(e) => setForm((prev) => ({ ...prev, ctaText: e.target.value }))}
-                    placeholder="Custom CTA Subtext (optional)"
-                    className="w-full bg-[#05070B] border border-white/15 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditorStep('faq');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/25 text-xs font-medium text-slate-300 cursor-pointer"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  Back: FAQs &amp; Summary
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('preview')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-semibold text-cyan-200 cursor-pointer"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  Full Page Preview
-                </button>
-              </div>
-              </div>
-            )}
-            </div>
-
-            {/* Right: Compact Sticky Card Preview + Readiness + Publish */}
-            <aside className="lg:col-span-4 lg:sticky lg:top-20 min-w-0">
-              <div className="glass-card rounded-3xl p-4 sm:p-5 border border-cyan-500/25 space-y-3.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-400">
-                    Card Preview
-                  </span>
-                  <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Live Sync
-                  </span>
-                </div>
-
-                <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#070B14]">
-                  <div className="aspect-[16/9] w-full overflow-hidden">
-                    <BlogCover
-                      src={form.coverImage}
-                      alt={form.title}
-                      category={form.category}
-                      priority
-                    />
-                  </div>
-                  <div className="p-3.5 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-mono">
-                      <span className="text-cyan-400 truncate max-w-[65%]">{form.category}</span>
-                      <span className="text-slate-400 shrink-0">
-                        {form.readTime || previewBlog.readTime}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-sm font-bold text-white leading-snug line-clamp-2">
-                      {form.title || 'Your blog headline will appear here'}
-                    </h3>
-                    <p className="text-[11px] text-slate-400 line-clamp-2">
-                      {form.excerpt || 'Your short summary fills right here on the blog card.'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Publish Readiness Checklist */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] font-mono">
-                  {[
-                    { label: 'Title', ok: Boolean(form.title.trim()) },
-                    { label: 'Summary', ok: Boolean(form.excerpt.trim()) },
-                    { label: 'Cover', ok: Boolean(form.coverImage.trim()) },
-                    { label: 'Body', ok: form.sections.some((s) => s.heading?.trim() || s.body?.trim()) },
-                  ].map((item) => (
-                    <div
-                      key={item.label}
-                      className={`px-2 py-1 rounded-lg border text-center truncate ${
-                        item.ok
-                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                          : 'bg-white/[0.03] border-white/10 text-slate-400'
-                      }`}
-                    >
-                      {item.ok ? '✓ ' : '• '}
-                      {item.label}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="space-y-2 pt-0.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => handleSave('published')}
-                      className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs sm:text-sm font-semibold hover:opacity-95 disabled:opacity-60 cursor-pointer"
-                    >
-                      {saving
-                        ? 'Saving...'
-                        : editingId
-                        ? 'Update Live'
-                        : 'Publish Live'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => handleSave('draft')}
-                      className="w-full py-2.5 px-3 rounded-xl bg-white/[0.05] border border-white/15 hover:border-amber-400/50 text-xs sm:text-sm font-medium text-slate-200 cursor-pointer"
-                    >
-                      Save Draft
-                    </button>
-                  </div>
-
-                  {/* Compact Schedule Publish */}
-                  <div className="rounded-xl bg-[#05070B]/70 border border-purple-500/25 p-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-mono text-purple-300">
-                      <span className="inline-flex items-center gap-1">
-                        <CalendarClock className="w-3 h-3" />
-                        Schedule Auto-Live
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="datetime-local"
-                        value={form.scheduledFor || ''}
-                        onChange={(e) =>
-                          setForm((prev) => ({ ...prev, scheduledFor: e.target.value }))
-                        }
-                        className="flex-1 min-w-0 bg-[#070B14] border border-white/15 focus:border-purple-400 rounded-lg px-2 py-1.5 text-[11px] text-white outline-none"
-                      />
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => handleSave('scheduled')}
-                        className="px-2.5 py-1.5 rounded-lg bg-purple-500/20 border border-purple-400/40 hover:bg-purple-500/30 text-[11px] font-semibold text-purple-200 cursor-pointer shrink-0"
-                      >
-                        Set
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('preview')}
-                      className="text-[11px] font-mono text-cyan-300 hover:underline cursor-pointer"
-                    >
-                      Full Page Preview →
-                    </button>
-                    <span className="text-[10px] font-mono text-slate-400 truncate max-w-[155px]" title={`/blog/${previewBlog.slug}`}>
-                      /blog/{previewBlog.slug}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </aside>
-          </div>
-          </div>
+          <AdminBlogDocumentEditor
+            editingId={editingId}
+            form={form}
+            setForm={setForm}
+            previewBlog={previewBlog}
+            saving={saving}
+            blogs={blogs}
+            coverPresets={COVER_PRESETS}
+            onSubmit={handleSave}
+            onCancel={() => setActiveTab('history')}
+            onOpenSmartPaste={() => setShowAiPaste(true)}
+            onNotify={({ type, text }) => showNotice(type, text)}
+            slugify={slugify}
+          />
         )}
 
         {/* TAB 2: BLOG HISTORY (VISUAL CARDS + LIST MANAGER) */}
@@ -3322,7 +1650,7 @@ export const AdminPage = () => {
                           </h3>
 
                           <div className="text-[11px] font-mono text-slate-400 truncate">
-                            {blog.uploadedBy || 'Avinash Gour'} ({blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? 'Editor' : 'Admin'}) • {blog.publishedAt}
+                            {blog.uploadedBy || 'Avinash Gour'} ({blog.uploadedByRole && blog.uploadedByRole !== 'admin' ? 'Editor' : 'Admin'}) â€¢ {blog.publishedAt}
                           </div>
                         </div>
 
@@ -3523,14 +1851,14 @@ export const AdminPage = () => {
           <div className="space-y-4">
             <div className="rounded-2xl bg-cyan-500/10 border border-cyan-500/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-cyan-200">
               <span>
-                Exact preview of the fixed Blog Template — every uploaded article uses this same UI automatically.
+                Exact preview of the fixed Blog Template â€” every uploaded article uses this same UI automatically.
               </span>
               <button
                 type="button"
                 onClick={() => setActiveTab('editor')}
                 className="underline hover:text-white cursor-pointer"
               >
-                ← Back to Editor
+                â† Back to Editor
               </button>
             </div>
             <div className="glass-card rounded-3xl p-3.5 sm:p-10 border border-white/10 overflow-x-clip">

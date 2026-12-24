@@ -1,0 +1,1109 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  ArrowDown,
+  ArrowUp,
+  Bold,
+  ChevronDown,
+  ChevronRight,
+  Code,
+  FileUp,
+  GripVertical,
+  Image as ImageIcon,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Plus,
+  Redo2,
+  RemoveFormatting,
+  Sparkles,
+  Strikethrough,
+  Table as TableIcon,
+  Trash2,
+  Underline,
+  Undo2,
+  Upload,
+} from 'lucide-react';
+import { BlogDetailTemplate } from '../pages/BlogPages';
+import { parseImportedFileToArticle, stripHtmlText } from '../utils/blogHtml';
+
+const CATEGORIES = [
+  'AI & Automation',
+  'AI Systems',
+  'Web Engineering',
+  'Digital Marketing',
+  'Video Funnels',
+  'SEO & Growth',
+];
+
+const formatIsoToDisplay = (isoDate = '') => {
+  if (!isoDate) return '';
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+const displayToIsoDate = (label = '') => {
+  if (!label) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(label)) return label;
+  const d = new Date(label);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
+};
+
+export const AdminBlogDocumentEditor = ({
+  editingId,
+  form,
+  setForm,
+  previewBlog,
+  saving,
+  blogs = [],
+  coverPresets = [],
+  onSubmit,
+  onCancel,
+  onOpenSmartPaste,
+  onNotify,
+  slugify,
+}) => {
+  const [editorMode, setEditorMode] = useState('write'); // 'write' | 'preview'
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [showPresets, setShowPresets] = useState(false);
+  const [insertModal, setInsertModal] = useState(null); // null | 'image' | 'link' | 'table'
+  const [insertData, setInsertData] = useState({
+    url: '',
+    alt: '',
+    label: '',
+    rows: 3,
+    cols: 3,
+  });
+
+  const bodyRef = useRef(null);
+  const fileImportRef = useRef(null);
+  const coverUploadRef = useRef(null);
+  const bodyImgUploadRef = useRef(null);
+  const lastSyncedHtmlRef = useRef('');
+
+  // Keep contentEditable synced when form.bodyHtml changes externally (load/import/smart-paste/reset)
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el || editorMode !== 'write') return;
+    const incoming = form.bodyHtml || '';
+    if (incoming !== lastSyncedHtmlRef.current && el.innerHTML !== incoming) {
+      el.innerHTML = incoming;
+      lastSyncedHtmlRef.current = incoming;
+    }
+  }, [form.bodyHtml, editorMode]);
+
+  const syncFromEditorDom = () => {
+    if (!bodyRef.current) return;
+    const html = bodyRef.current.innerHTML;
+    lastSyncedHtmlRef.current = html;
+    setForm((prev) => ({ ...prev, bodyHtml: html }));
+  };
+
+  const execCmd = (cmd, value = null) => {
+    if (!bodyRef.current) return;
+    bodyRef.current.focus();
+    document.execCommand(cmd, false, value);
+    syncFromEditorDom();
+  };
+
+  const handleStyleSelect = (tag) => {
+    if (!tag) return;
+    execCmd('formatBlock', tag);
+  };
+
+  const handleImportFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const parsed = await parseImportedFileToArticle(file);
+      if (!parsed) return;
+      setForm((prev) => ({
+        ...prev,
+        title: parsed.title || prev.title,
+        slug: prev.slug || slugify(parsed.title || prev.title),
+        excerpt: parsed.excerpt || prev.excerpt,
+        coverImage: parsed.coverImage || prev.coverImage,
+        bodyHtml: parsed.bodyHtml || prev.bodyHtml,
+      }));
+      onNotify?.({ type: 'success', text: `Imported "${file.name}" into editor.` });
+    } catch {
+      onNotify?.({ type: 'error', text: 'Could not parse that file. Try .html, .md, or .txt.' });
+    }
+  };
+
+  const handleImageFileUpload = (file, target = 'cover') => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      if (!dataUrl) return;
+      if (target === 'cover') {
+        setForm((prev) => ({ ...prev, coverImage: dataUrl }));
+      } else {
+        setInsertData((d) => ({ ...d, url: dataUrl }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleInsertConfirm = () => {
+    if (insertModal === 'image' && insertData.url.trim()) {
+      const safeUrl = insertData.url.trim().replace(/"/g, '&quot;');
+      const safeAlt = insertData.alt.trim().replace(/"/g, '&quot;');
+      execCmd(
+        'insertHTML',
+        `<figure><img src="${safeUrl}" alt="${safeAlt}" style="max-width:100%;border-radius:12px;" /></figure><p><br></p>`
+      );
+    } else if (insertModal === 'link' && insertData.url.trim()) {
+      const href = insertData.url.trim();
+      const text = insertData.label.trim() || href;
+      execCmd(
+        'insertHTML',
+        `<a href="${href.replace(/"/g, '&quot;')}">${text.replace(/</g, '&lt;')}</a>`
+      );
+    } else if (insertModal === 'table') {
+      const rows = Math.max(2, Math.min(12, Number(insertData.rows) || 3));
+      const cols = Math.max(2, Math.min(6, Number(insertData.cols) || 3));
+      const ths = Array.from({ length: cols }, (_, c) => `<th>Header ${c + 1}</th>`).join('');
+      const tds = Array.from({ length: cols }, () => `<td>Cell</td>`).join('');
+      const bodyRows = Array.from({ length: rows - 1 }, () => `<tr>${tds}</tr>`).join('');
+      execCmd(
+        'insertHTML',
+        `<table><thead><tr>${ths}</tr></thead><tbody>${bodyRows}</tbody></table><p><br></p>`
+      );
+    }
+    setInsertModal(null);
+    setInsertData({ url: '', alt: '', label: '', rows: 3, cols: 3 });
+  };
+
+  const moveFaq = (idx, dir) => {
+    setForm((prev) => {
+      const list = [...(prev.faqs || [])];
+      const target = idx + dir;
+      if (target < 0 || target >= list.length) return prev;
+      [list[idx], list[target]] = [list[target], list[idx]];
+      return { ...prev, faqs: list };
+    });
+  };
+
+  const wordCount = (() => {
+    const t = stripHtmlText(form.bodyHtml || '');
+    return t ? t.split(/\s+/).filter(Boolean).length : 0;
+  })();
+
+  const autoReadMinutes = Math.max(1, Math.round(wordCount / 200));
+
+  return (
+    <div className="space-y-4">
+      {/* Hidden file inputs */}
+      <input
+        ref={fileImportRef}
+        type="file"
+        accept=".html,.htm,.md,.txt,.pdf"
+        className="hidden"
+        onChange={handleImportFile}
+      />
+      <input
+        ref={coverUploadRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          handleImageFileUpload(e.target.files?.[0], 'cover');
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={bodyImgUploadRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          handleImageFileUpload(e.target.files?.[0], 'body');
+          e.target.value = '';
+        }}
+      />
+
+      {/* Header Bar (matches New blog | Status | Cancel | Add blog) */}
+      <div className="glass-card rounded-2xl px-4 py-3 sm:px-6 sm:py-4 border border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-white truncate">
+            {editingId ? 'Edit blog' : 'New blog'}
+          </h2>
+          <span className="hidden sm:inline-flex text-[11px] font-mono text-slate-400">
+            {wordCount} words • ~{form.readTimeOverride || autoReadMinutes} min read
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-400 hidden sm:inline">Status</span>
+            <select
+              value={form.status || 'draft'}
+              onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
+              className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400"
+            >
+              <option value="draft" className="bg-slate-900">
+                Draft — not on the website
+              </option>
+              <option value="published" className="bg-slate-900">
+                Published — live on the website
+              </option>
+              <option value="scheduled" className="bg-slate-900">
+                Scheduled — auto-publish later
+              </option>
+            </select>
+          </div>
+
+          {form.status === 'scheduled' && (
+            <input
+              type="datetime-local"
+              value={form.scheduledFor || ''}
+              onChange={(e) => setForm((prev) => ({ ...prev, scheduledFor: e.target.value }))}
+              className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-violet-400/40 text-xs text-white focus:outline-none"
+            />
+          )}
+
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 hover:bg-white/[0.08] text-xs font-medium text-slate-200 cursor-pointer"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => onSubmit(form.status)}
+            className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-60 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 cursor-pointer"
+          >
+            {saving ? 'Saving...' : editingId ? 'Update blog' : 'Add blog'}
+          </button>
+        </div>
+      </div>
+
+      {/* Write | Preview Segmented Tabs */}
+      <div className="glass-card rounded-2xl p-1.5 border border-white/10 grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => setEditorMode('write')}
+          className={`py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+            editorMode === 'write'
+              ? 'bg-white/[0.09] text-white border border-white/15 shadow-sm'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          Write
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditorMode('preview')}
+          className={`py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+            editorMode === 'preview'
+              ? 'bg-white/[0.09] text-white border border-white/15 shadow-sm'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          Preview
+        </button>
+      </div>
+
+      {editorMode === 'preview' ? (
+        <div className="glass-card rounded-2xl p-4 sm:p-8 border border-white/10">
+          <BlogDetailTemplate blog={previewBlog} previewMode />
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {/* PANEL 1: THE ARTICLE */}
+          <section className="glass-card rounded-2xl p-4 sm:p-6 border border-white/10 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-white">The article</h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  The three parts a drafted document has — its title, its picture and its copy. Everything else sits in the panels underneath, already answered where it can be.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {onOpenSmartPaste && (
+                  <button
+                    type="button"
+                    onClick={onOpenSmartPaste}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-400/30 hover:bg-cyan-500/20 text-xs font-medium text-cyan-300 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Smart Paste
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => fileImportRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
+                >
+                  <FileUp className="w-3.5 h-3.5" />
+                  Import .html / .pdf
+                </button>
+              </div>
+            </div>
+
+            {/* Title * */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-200 mb-1.5">
+                Title <span className="text-rose-400">*</span>
+              </label>
+              <input
+                type="text"
+                value={form.title}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setForm((prev) => ({
+                    ...prev,
+                    title: val,
+                    slug: prev.slugManuallyEdited ? prev.slug : slugify(val),
+                  }));
+                }}
+                placeholder="Enter article title..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            {/* Summary */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-200 mb-1.5">
+                Summary
+              </label>
+              <textarea
+                rows={2}
+                value={form.excerpt}
+                onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
+                placeholder="Short 1-2 line summary shown on blog cards (optional — auto-filled from opening paragraph if left blank)"
+                className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 resize-y"
+              />
+            </div>
+
+            {/* Cover image + Alt text */}
+            <div className="rounded-xl p-4 bg-white/[0.02] border border-white/10 space-y-4">
+              <div className="text-xs font-semibold text-slate-200">Cover image</div>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <div className="w-20 h-20 rounded-xl bg-white/[0.04] border border-white/15 overflow-hidden flex items-center justify-center shrink-0">
+                  {form.coverImage ? (
+                    <img
+                      src={form.coverImage}
+                      alt={form.coverAlt || 'Cover preview'}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="text-center px-2">
+                      <ImageIcon className="w-5 h-5 text-slate-500 mx-auto mb-1" />
+                      <span className="text-[10px] text-slate-500">No image</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1 w-full space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => coverUploadRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/15 hover:border-cyan-400/40 text-xs font-medium text-slate-200 cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Upload image
+                    </button>
+                    {coverPresets.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowPresets((p) => !p)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-cyan-400/40 text-xs text-slate-300 cursor-pointer"
+                      >
+                        Choose preset
+                      </button>
+                    )}
+                    {form.coverImage && (
+                      <button
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, coverImage: '' }))}
+                        className="text-xs text-rose-300 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  {showPresets && coverPresets.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {coverPresets.map((p) => (
+                        <button
+                          key={p.url}
+                          type="button"
+                          onClick={() => {
+                            setForm((prev) => ({ ...prev, coverImage: p.url }));
+                            setShowPresets(false);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 hover:border-cyan-400 text-[11px] text-slate-200 cursor-pointer"
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <input
+                    type="text"
+                    value={form.coverImage}
+                    onChange={(e) => setForm((prev) => ({ ...prev, coverImage: e.target.value }))}
+                    placeholder="/uploads/... or https://..."
+                    className="w-full px-3 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                  />
+                  <p className="text-[11px] text-slate-400">
+                    Runs directly under the title, and is what social platforms show when the article is shared. 1200×630 is the size that fits both.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-200 mb-1.5">
+                  Alt text
+                </label>
+                <input
+                  type="text"
+                  value={form.coverAlt}
+                  onChange={(e) => setForm((prev) => ({ ...prev, coverAlt: e.target.value }))}
+                  placeholder="Describe what the photograph shows, for screen readers and search engines."
+                  className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+            </div>
+
+            {/* Keywords */}
+            <div className="rounded-xl p-4 bg-white/[0.02] border border-white/10 space-y-3">
+              <div className="text-xs font-semibold text-slate-200">Keywords</div>
+              <label className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/15 cursor-pointer">
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-cyan-300">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Auto-generate keywords
+                </span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.autoKeywords)}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, autoKeywords: e.target.checked }))
+                  }
+                  className="w-4 h-4 accent-cyan-500 rounded"
+                />
+              </label>
+
+              {form.autoKeywords ? (
+                <div className="px-3.5 py-2 rounded-xl bg-cyan-500/5 border border-cyan-400/20 text-[11px] text-slate-300">
+                  When you save, keywords are picked for you from the ones older articles already use, so every keyword opens a list of related articles.
+                </div>
+              ) : (
+                <input
+                  type="text"
+                  value={form.tags}
+                  onChange={(e) => setForm((prev) => ({ ...prev, tags: e.target.value }))}
+                  placeholder="AI Automation, Workflow, n8n, SEO (comma-separated)"
+                  className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                />
+              )}
+              <p className="text-[11px] text-slate-400">
+                Shown as chips under the summary. Each opens the list of articles sharing that keyword.
+              </p>
+            </div>
+
+            {/* PANEL 2: ARTICLE BODY */}
+            <div className="rounded-xl p-4 bg-white/[0.02] border border-white/10 space-y-3">
+              <div>
+                <div className="text-xs font-semibold text-slate-200">Article body</div>
+                <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                  Write the article as one document — an opening paragraph, then a Heading 2 for each main section (a Heading 3 for a heading inside one), paragraphs, lists, images and tables in between. A section titled exactly &ldquo;Conclusion&rdquo; prints as the article&apos;s closing band.
+                </p>
+              </div>
+
+              {/* Rich Text Toolbar */}
+              <div className="rounded-xl p-2 bg-white/[0.03] border border-white/15 flex flex-wrap items-center gap-2">
+                {/* STYLES */}
+                <div className="flex items-center gap-1.5 pr-2 border-r border-white/10">
+                  <select
+                    defaultValue="p"
+                    onChange={(e) => {
+                      handleStyleSelect(e.target.value);
+                      e.target.value = 'p';
+                    }}
+                    title="Text style"
+                    className="px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/15 text-xs text-white focus:outline-none"
+                  >
+                    <option value="p" className="bg-slate-900">Paragraph</option>
+                    <option value="h2" className="bg-slate-900">Heading 2</option>
+                    <option value="h3" className="bg-slate-900">Heading 3</option>
+                    <option value="blockquote" className="bg-slate-900">Quote</option>
+                  </select>
+                </div>
+
+                {/* TEXT DECORATION */}
+                <div className="flex items-center gap-0.5 pr-2 border-r border-white/10">
+                  <button type="button" onClick={() => execCmd('bold')} title="Bold" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Bold className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => execCmd('italic')} title="Italic" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Italic className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => execCmd('underline')} title="Underline" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Underline className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => execCmd('strikeThrough')} title="Strikethrough" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Strikethrough className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => execCmd('removeFormat')} title="Clear formatting" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><RemoveFormatting className="w-3.5 h-3.5" /></button>
+                </div>
+
+                {/* ALIGNMENT & PARAGRAPH */}
+                <div className="flex items-center gap-0.5 pr-2 border-r border-white/10">
+                  <button type="button" onClick={() => execCmd('justifyLeft')} title="Align Left" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><AlignLeft className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => execCmd('justifyCenter')} title="Align Center" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><AlignCenter className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => execCmd('justifyRight')} title="Align Right" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><AlignRight className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => execCmd('insertUnorderedList')} title="Bullet List" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><List className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => execCmd('insertOrderedList')} title="Numbered List" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><ListOrdered className="w-3.5 h-3.5" /></button>
+                </div>
+
+                {/* INSERT & OBJECTS */}
+                <div className="flex items-center gap-0.5 pr-2 border-r border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setInsertModal('image')}
+                    title="Insert Image"
+                    className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInsertModal('table')}
+                    title="Insert Table"
+                    className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"
+                  >
+                    <TableIcon className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => execCmd('formatBlock', 'pre')}
+                    title="Code Block"
+                    className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"
+                  >
+                    <Code className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInsertModal('link')}
+                    title="Insert Link (Internal or External)"
+                    className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* UNDO / REDO */}
+                <div className="flex items-center gap-0.5">
+                  <button type="button" onClick={() => execCmd('undo')} title="Undo" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Undo2 className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => execCmd('redo')} title="Redo" className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"><Redo2 className="w-3.5 h-3.5" /></button>
+                </div>
+              </div>
+
+              {/* Inline Insert Helper Bar */}
+              {insertModal && (
+                <div className="rounded-xl p-3 bg-cyan-500/10 border border-cyan-400/30 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-cyan-200 capitalize">
+                      Insert {insertModal}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setInsertModal(null)}
+                      className="text-xs text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+
+                  {insertModal === 'image' && (
+                    <div className="grid sm:grid-cols-2 gap-2">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={insertData.url}
+                          onChange={(e) => setInsertData((d) => ({ ...d, url: e.target.value }))}
+                          placeholder="Image URL (/uploads/... or https://...)"
+                          className="flex-1 px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => bodyImgUploadRef.current?.click()}
+                          className="px-2.5 py-1.5 rounded-lg bg-white/10 text-xs text-white cursor-pointer"
+                        >
+                          Upload
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={insertData.alt}
+                        onChange={(e) => setInsertData((d) => ({ ...d, alt: e.target.value }))}
+                        placeholder="Image ALT text"
+                        className="px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-white"
+                      />
+                    </div>
+                  )}
+
+                  {insertModal === 'link' && (
+                    <div className="space-y-2">
+                      <div className="grid sm:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={insertData.label}
+                          onChange={(e) => setInsertData((d) => ({ ...d, label: e.target.value }))}
+                          placeholder="Link text (e.g. Read our AI Automation Guide)"
+                          className="px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-white"
+                        />
+                        <input
+                          type="text"
+                          value={insertData.url}
+                          onChange={(e) => setInsertData((d) => ({ ...d, url: e.target.value }))}
+                          placeholder="/blog/... or https://..."
+                          className="px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-white"
+                        />
+                      </div>
+                      {blogs.length > 0 && (
+                        <select
+                          defaultValue=""
+                          onChange={(e) => {
+                            const picked = blogs.find((b) => `/blog/${b.slug}` === e.target.value);
+                            if (picked) {
+                              setInsertData((d) => ({
+                                ...d,
+                                url: `/blog/${picked.slug}`,
+                                label: d.label || picked.title,
+                              }));
+                            }
+                          }}
+                          className="w-full px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-slate-200"
+                        >
+                          <option value="">Quick-pick an internal blog article...</option>
+                          {blogs.slice(0, 20).map((b) => (
+                            <option key={b.slug} value={`/blog/${b.slug}`}>
+                              /blog/{b.slug} — {b.title}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  )}
+
+                  {insertModal === 'table' && (
+                    <div className="flex items-center gap-3">
+                      <label className="text-xs text-slate-200 flex items-center gap-1.5">
+                        Rows
+                        <input
+                          type="number"
+                          min={2}
+                          max={12}
+                          value={insertData.rows}
+                          onChange={(e) => setInsertData((d) => ({ ...d, rows: e.target.value }))}
+                          className="w-16 px-2 py-1 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-white"
+                        />
+                      </label>
+                      <label className="text-xs text-slate-200 flex items-center gap-1.5">
+                        Columns
+                        <input
+                          type="number"
+                          min={2}
+                          max={6}
+                          value={insertData.cols}
+                          onChange={(e) => setInsertData((d) => ({ ...d, cols: e.target.value }))}
+                          className="w-16 px-2 py-1 rounded-lg bg-slate-950/70 border border-white/15 text-xs text-white"
+                        />
+                      </label>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleInsertConfirm}
+                    className="px-3.5 py-1.5 rounded-lg bg-cyan-500 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    Insert into article
+                  </button>
+                </div>
+              )}
+
+              {/* ContentEditable Document Canvas */}
+              <div className="relative">
+                {!stripHtmlText(form.bodyHtml) && (
+                  <div className="pointer-events-none absolute top-4 left-4 right-4 text-xs sm:text-sm text-slate-500">
+                    Start writing the article — select text to format it, or use the toolbar above to insert a heading, list, image or table.
+                  </div>
+                )}
+                <div
+                  ref={bodyRef}
+                  contentEditable
+                  suppressContentEditableWarning
+                  onInput={syncFromEditorDom}
+                  onBlur={syncFromEditorDom}
+                  className="blog-doc-editor min-h-[280px] max-h-[620px] overflow-y-auto rounded-xl bg-white/[0.02] border border-white/15 p-4 text-sm text-slate-100 leading-relaxed focus:outline-none focus:border-cyan-400 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-cyan-200 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_blockquote]:border-l-2 [&_blockquote]:border-cyan-400 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-slate-300 [&_a]:text-cyan-300 [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_th]:border [&_th]:border-white/20 [&_th]:bg-white/5 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_td]:border [&_td]:border-white/15 [&_td]:px-2.5 [&_td]:py-1.5 [&_pre]:bg-slate-950 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:text-xs [&_pre]:font-mono"
+                />
+              </div>
+            </div>
+
+            {/* PANEL 3: FREQUENTLY ASKED QUESTIONS */}
+            <div className="rounded-xl p-4 bg-white/[0.02] border border-white/10 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-slate-200">
+                    Frequently asked questions{' '}
+                    <span className="text-slate-400 font-mono">({form.faqs?.length || 0})</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Optional. Printed at the foot of the article as a collapsible dropdown, questions in bold and answers hidden until clicked — and they are also what the page tells Google it answers (FAQPage schema).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      faqs: [...(prev.faqs || []), { q: '', a: '' }],
+                    }))
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/15 hover:border-cyan-400/40 text-xs font-medium text-white cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add question
+                </button>
+              </div>
+
+              {(form.faqs || []).map((faq, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl p-3.5 bg-white/[0.02] border border-white/10 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-300">
+                      <GripVertical className="w-3.5 h-3.5 text-slate-500" />
+                      #{idx + 1}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => moveFaq(idx, -1)}
+                        disabled={idx === 0}
+                        className="p-1 rounded-lg hover:bg-white/10 disabled:opacity-30 text-slate-300 cursor-pointer"
+                        title="Move up"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveFaq(idx, 1)}
+                        disabled={idx === form.faqs.length - 1}
+                        className="p-1 rounded-lg hover:bg-white/10 disabled:opacity-30 text-slate-300 cursor-pointer"
+                        title="Move down"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            faqs: prev.faqs.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="p-1 rounded-lg hover:bg-rose-500/20 text-rose-300 cursor-pointer"
+                        title="Delete question"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                      Question
+                    </label>
+                    <input
+                      type="text"
+                      value={faq.q}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          faqs: prev.faqs.map((item, i) =>
+                            i === idx ? { ...item, q: e.target.value } : item
+                          ),
+                        }))
+                      }
+                      placeholder="Enter question..."
+                      className="w-full px-3 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                      Answer
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={faq.a}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          faqs: prev.faqs.map((item, i) =>
+                            i === idx ? { ...item, a: e.target.value } : item
+                          ),
+                        }))
+                      }
+                      placeholder="Enter answer..."
+                      className="w-full px-3 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400 resize-y"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* PANEL 4: COLLAPSIBLE SEARCH LISTING */}
+          <section className="glass-card rounded-2xl border border-white/10 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setSearchOpen((o) => !o)}
+              className="w-full px-4 py-3.5 sm:px-6 flex items-center justify-between text-left hover:bg-white/[0.02] cursor-pointer"
+            >
+              <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white">
+                {searchOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                Search listing
+                <span className="font-normal text-xs text-slate-400">
+                  how this article reads in Google — optional
+                </span>
+              </span>
+            </button>
+
+            {searchOpen && (
+              <div className="px-4 pb-5 sm:px-6 space-y-4 border-t border-white/10 pt-4">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-semibold text-slate-200">Meta title</label>
+                    <span className="text-[11px] font-mono text-slate-400">
+                      {(form.seoTitle || '').length}/60
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    value={form.seoTitle}
+                    onChange={(e) => setForm((prev) => ({ ...prev, seoTitle: e.target.value }))}
+                    placeholder="Leave blank to use article title..."
+                    className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    The blue headline in Google. Aim for 50–60 characters; past that it is cut off mid-word. Leave blank to use the article title.
+                  </p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-semibold text-slate-200">Meta description</label>
+                    <span className="text-[11px] font-mono text-slate-400">
+                      {(form.seoDescription || '').length}/160
+                    </span>
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={form.seoDescription}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, seoDescription: e.target.value }))
+                    }
+                    placeholder="Leave blank to use the Summary above..."
+                    className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400 resize-y"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    The grey paragraph under it. Aim for 150–160 characters. Leave blank to use the Summary above.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-200 mb-1">
+                    Meta keywords
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={form.metaKeywordsText || ''}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, metaKeywordsText: e.target.value }))
+                    }
+                    placeholder="One per line..."
+                    className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400 resize-y"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    One per line. Optional — the visible Keywords above are what links articles together.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-200 mb-1">
+                    Canonical URL
+                  </label>
+                  <input
+                    type="text"
+                    value={form.canonicalUrl || ''}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, canonicalUrl: e.target.value }))
+                    }
+                    placeholder="/blog/..."
+                    className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Leave blank. Only set this if the article is a duplicate of another page on the site, and then to that page&apos;s path.
+                  </p>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* PANEL 5: COLLAPSIBLE ADVANCED */}
+          <section className="glass-card rounded-2xl border border-white/10 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setAdvancedOpen((o) => !o)}
+              className="w-full px-4 py-3.5 sm:px-6 flex items-center justify-between text-left hover:bg-white/[0.02] cursor-pointer"
+            >
+              <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white">
+                {advancedOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                Advanced
+                <span className="font-normal text-xs text-slate-400">
+                  web address, dates, reading time — all filled in for you
+                </span>
+              </span>
+            </button>
+
+            {advancedOpen && (
+              <div className="px-4 pb-5 sm:px-6 space-y-4 border-t border-white/10 pt-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-200 mb-1">
+                    Web address <span className="text-rose-400">*</span>
+                  </label>
+                  <div className="flex items-center rounded-xl bg-white/[0.03] border border-white/15 overflow-hidden">
+                    <span className="px-3 py-2 text-xs font-mono text-slate-400 border-r border-white/10 bg-white/[0.02]">
+                      /blog/
+                    </span>
+                    <input
+                      type="text"
+                      value={form.slug}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          slug: slugify(e.target.value),
+                          slugManuallyEdited: true,
+                        }))
+                      }
+                      placeholder="your-article-slug"
+                      className="flex-1 px-3 py-2 bg-transparent text-xs sm:text-sm text-white focus:outline-none"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    The article lives at /blog/&lt;this&gt;. Changing it on a published article breaks every link and search result already pointing at the old address.
+                  </p>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Reading time (minutes)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={60}
+                      value={form.readTimeOverride || autoReadMinutes}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, readTimeOverride: e.target.value }))
+                      }
+                      className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Worked out from the body automatically. Type a number here only to overrule it.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Category
+                    </label>
+                    <select
+                      value={form.category}
+                      onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+                      className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                    >
+                      {CATEGORIES.map((c) => (
+                        <option key={c} value={c} className="bg-slate-900">
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Last updated
+                    </label>
+                    <input
+                      type="date"
+                      value={displayToIsoDate(form.updatedAtLabel)}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          updatedAtLabel: formatIsoToDisplay(e.target.value),
+                        }))
+                      }
+                      className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Shown as &ldquo;Updated ...&rdquo; on the page.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Published on
+                    </label>
+                    <input
+                      type="date"
+                      value={displayToIsoDate(form.publishedAt)}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          publishedAt: formatIsoToDisplay(e.target.value),
+                        }))
+                      }
+                      className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Orders the blog listing, newest first. Left blank, it is stamped the first time the article goes live.
+                    </p>
+                  </div>
+                </div>
+
+                <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.featured)}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, featured: e.target.checked }))
+                    }
+                    className="w-4 h-4 accent-cyan-500 rounded"
+                  />
+                  Featured on Blog Page
+                </label>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+};

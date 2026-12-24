@@ -30,6 +30,7 @@ import {
 } from '../data/blogData';
 import { useBlogSeo } from '../components/SeoHead';
 import { emitEngagementHint } from '../utils/tracker';
+import { splitBodyHtmlForRender } from '../utils/blogHtml';
 
 export const BlogCover = ({
   src,
@@ -436,6 +437,12 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
       )
     : [];
 
+  const hasDocHtml = Boolean(blog.bodyHtml && String(blog.bodyHtml).trim());
+  const docParsed = useMemo(
+    () => (hasDocHtml ? splitBodyHtmlForRender(blog.bodyHtml) : { mainHtml: '', conclusionHtml: '', tocSections: [] }),
+    [hasDocHtml, blog.bodyHtml]
+  );
+
   const faqs = Array.isArray(blog.faqs)
     ? blog.faqs.filter((f) => (f?.q || '').trim() && (f?.a || '').trim())
     : [];
@@ -666,11 +673,12 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                     </li>
                   )}
 
-                  {sections.map((s, idx) => {
+                  {(hasDocHtml ? docParsed.tocSections : sections).map((s, idx) => {
                     if (!(s.heading || '').trim()) return null;
+                    const secTargetId = hasDocHtml ? s.id : `blog-sec-${idx}`;
                     const isSectionActive =
-                      activeId === `blog-sec-${idx}` ||
-                      activeId.startsWith(`blog-sec-${idx}-sub-`);
+                      activeId === secTargetId ||
+                      activeId.startsWith(`${secTargetId}-sub-`);
                     const hasSubs =
                       Array.isArray(s.subSections) &&
                       s.subSections.some((sub) => (sub?.heading || '').trim());
@@ -678,11 +686,11 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                     return (
                       <li key={idx} className="space-y-0.5">
                         <a
-                          href={`#blog-sec-${idx}`}
+                          href={`#${secTargetId}`}
                           onClick={(e) => {
                             e.preventDefault();
                             document
-                              .getElementById(`blog-sec-${idx}`)
+                              .getElementById(secTargetId)
                               ?.scrollIntoView({ behavior: 'smooth' });
                           }}
                           className={`flex items-baseline gap-2 px-2.5 py-1 rounded-lg text-[13px] transition-all font-medium ${
@@ -702,15 +710,15 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                               (sub?.heading || '').trim() ? (
                                 <li key={subIdx}>
                                   <a
-                                    href={`#blog-sec-${idx}-sub-${subIdx}`}
+                                    href={`#${hasDocHtml ? sub.id : `blog-sec-${idx}-sub-${subIdx}`}`}
                                     onClick={(e) => {
                                       e.preventDefault();
                                       document
-                                        .getElementById(`blog-sec-${idx}-sub-${subIdx}`)
+                                        .getElementById(hasDocHtml ? sub.id : `blog-sec-${idx}-sub-${subIdx}`)
                                         ?.scrollIntoView({ behavior: 'smooth' });
                                     }}
                                     className={`text-[11px] transition-colors block py-0.5 px-2 rounded-md line-clamp-1 ${
-                                      activeId === `blog-sec-${idx}-sub-${subIdx}`
+                                      activeId === (hasDocHtml ? sub.id : `blog-sec-${idx}-sub-${subIdx}`)
                                         ? 'text-cyan-300 bg-cyan-500/10'
                                         : 'text-slate-400 hover:text-cyan-300'
                                     }`}
@@ -826,7 +834,33 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
               </div>
             )}
 
-        {/* Structured Content Sections */}
+        {/* Structured Content Sections OR Single Document HTML */}
+        {hasDocHtml ? (
+          <div className="space-y-8">
+            <div
+              onClick={(e) => {
+                const img = e.target.closest('img');
+                if (img) openLightbox(img.getAttribute('src'), img.getAttribute('alt'));
+              }}
+              className="blog-doc-render text-slate-300 text-[16px] sm:text-[17px] leading-[1.9] space-y-4 [&_h2]:font-display [&_h2]:text-xl [&_h2]:sm:text-2xl [&_h2]:lg:text-3xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:pt-6 [&_h2]:pb-2 [&_h2]:border-b [&_h2]:border-white/10 [&_h2]:scroll-mt-28 [&_h3]:font-display [&_h3]:text-lg [&_h3]:sm:text-xl [&_h3]:font-semibold [&_h3]:text-cyan-200 [&_h3]:pt-3 [&_h3]:scroll-mt-28 [&_p]:leading-[1.9] [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_blockquote]:glass-card [&_blockquote]:rounded-2xl [&_blockquote]:p-5 [&_blockquote]:border-l-4 [&_blockquote]:border-cyan-400 [&_blockquote]:italic [&_blockquote]:text-slate-200 [&_a]:text-cyan-300 [&_a]:underline [&_a:hover]:text-cyan-200 [&_img]:rounded-2xl [&_img]:border [&_img]:border-white/10 [&_img]:my-4 [&_img]:cursor-zoom-in [&_table]:w-full [&_table]:border-collapse [&_table]:my-5 [&_table]:rounded-xl [&_table]:overflow-hidden [&_th]:bg-white/[0.06] [&_th]:border [&_th]:border-white/15 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_th]:text-white [&_td]:border [&_td]:border-white/10 [&_td]:px-3 [&_td]:py-2 [&_td]:text-sm [&_pre]:bg-slate-950/90 [&_pre]:border [&_pre]:border-white/10 [&_pre]:rounded-xl [&_pre]:p-4 [&_pre]:text-xs [&_pre]:font-mono [&_pre]:overflow-x-auto"
+              dangerouslySetInnerHTML={{ __html: docParsed.mainHtml }}
+            />
+            {docParsed.conclusionHtml && (
+              <section
+                id="blog-conclusion"
+                className="glass-card rounded-2xl p-6 sm:p-7 border border-cyan-400/25 bg-gradient-to-br from-cyan-500/[0.06] to-blue-600/[0.04] space-y-3 scroll-mt-28"
+              >
+                <div className="text-xs font-mono uppercase tracking-widest text-cyan-300">
+                  Conclusion
+                </div>
+                <div
+                  className="text-slate-200 text-[15px] sm:text-[16px] leading-[1.85] space-y-3 [&_a]:text-cyan-300 [&_a]:underline"
+                  dangerouslySetInnerHTML={{ __html: docParsed.conclusionHtml }}
+                />
+              </section>
+            )}
+          </div>
+        ) : (
         <div className="space-y-10">
           {sections.length === 0 ? (
             <div className="glass-card rounded-2xl p-6 border border-white/10 text-sm text-slate-400 italic">
@@ -1120,6 +1154,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
             ))
           )}
         </div>
+        )}
 
         {/* FAQ Accordion */}
         {faqs.length > 0 && (
