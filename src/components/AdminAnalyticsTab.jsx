@@ -897,26 +897,71 @@ export const AdminDashboardOverview = ({
       {/* Clean 4 Key Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
-          { label: `${dashRange.toUpperCase()} Page Views`, val: kpis.totalViews || 0, sub: `${kpis.uniqueVisitors || 0} unique • Avg ${formatDuration(kpis.avgTimeSec)}`, color: 'text-cyan-400', tab: 'traffic' },
-          { label: 'Form Leads & Conv.', val: newLeadsCount || 0, sub: `${kpis.totalLeads || 0} in range • ${kpis.conversionRate || 0}% conv.`, color: 'text-amber-400', tab: 'leads' },
-          { label: 'Reader Engagement', val: `${kpis.avgScrollPct || 0}%`, sub: `Avg Scroll • ${kpis.returningPct || 0}% returning`, color: 'text-indigo-400', tab: 'visitors' },
-          { label: 'Blogs & Reach', val: `${blogStats.published || 0} Live`, sub: `${kpis.topCountry || '—'} top • ${blogStats.scheduled || 0} sched.`, color: 'text-emerald-400', tab: 'history' },
-        ].map((card) => (
-          <button
-            key={card.label}
-            type="button"
-            onClick={() => onNavigate(card.tab)}
-            className="text-left glass-card rounded-2xl p-4 sm:p-5 border border-white/10 hover:border-cyan-400/40 transition-colors cursor-pointer"
-          >
-            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-              {card.label}
-            </div>
-            <div className={`font-display text-2xl sm:text-3xl font-bold mt-1.5 truncate ${card.color}`}>
-              {card.val}
-            </div>
-            <div className="text-[11px] text-slate-400 mt-1 truncate">{card.sub}</div>
-          </button>
-        ))}
+          {
+            label: `${dashRange.toUpperCase()} Page Views`,
+            val: kpis.totalViews || 0,
+            sub: `${kpis.uniqueVisitors || 0} unique • Avg ${formatDuration(kpis.avgTimeSec)}`,
+            color: 'text-cyan-400',
+            iconBg: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400',
+            accent: 'from-cyan-400 to-blue-500',
+            icon: Activity,
+            tab: 'traffic',
+          },
+          {
+            label: 'Form Leads & Conv.',
+            val: newLeadsCount || 0,
+            sub: `${kpis.totalLeads || 0} in range • ${kpis.conversionRate || 0}% conv.`,
+            color: 'text-amber-400',
+            iconBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
+            accent: 'from-amber-400 to-orange-500',
+            icon: Inbox,
+            tab: 'leads',
+          },
+          {
+            label: 'Reader Engagement',
+            val: `${kpis.avgScrollPct || 0}%`,
+            sub: `Avg Scroll • ${kpis.returningPct || 0}% returning`,
+            color: 'text-indigo-400',
+            iconBg: 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400',
+            accent: 'from-indigo-400 to-purple-500',
+            icon: Users,
+            tab: 'visitors',
+          },
+          {
+            label: 'Blogs & Reach',
+            val: `${blogStats.published || 0} Live`,
+            sub: `${kpis.topCountry || '—'} top • ${blogStats.scheduled || 0} sched.`,
+            color: 'text-emerald-400',
+            iconBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
+            accent: 'from-emerald-400 to-teal-500',
+            icon: BookOpen,
+            tab: 'history',
+          },
+        ].map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.label}
+              type="button"
+              onClick={() => onNavigate(card.tab)}
+              className="relative overflow-hidden text-left glass-card rounded-2xl p-4 sm:p-5 border border-white/10 hover:border-cyan-400/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/5 transition-all duration-200 cursor-pointer group"
+            >
+              <div className={`absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r ${card.accent} opacity-75 group-hover:opacity-100 transition-opacity`} />
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 truncate">
+                  {card.label}
+                </div>
+                <div className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${card.iconBg}`}>
+                  <Icon className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <div className={`font-display text-2xl sm:text-3xl font-bold mt-2 truncate ${card.color}`}>
+                {card.val}
+              </div>
+              <div className="text-[11px] text-slate-400 mt-1 truncate">{card.sub}</div>
+            </button>
+          );
+        })}
       </div>
 
       {/* Interactive Traffic Graph + Quick Shortcuts */}

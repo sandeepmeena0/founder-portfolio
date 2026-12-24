@@ -3229,7 +3229,7 @@ export const AdminPage = () => {
                 {filteredHistory.map((blog) => (
                     <div
                       key={blog._id || blog.slug}
-                      className="glass-card rounded-2xl overflow-hidden border border-white/10 hover:border-cyan-400/35 transition-colors flex flex-col"
+                      className="glass-card rounded-2xl overflow-hidden border border-white/10 hover:border-cyan-400/40 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-cyan-500/5 transition-all duration-200 flex flex-col"
                     >
                       {/* Compact Cover Preview */}
                       <div className="relative h-36 w-full overflow-hidden border-b border-white/10 bg-[#070B14]">

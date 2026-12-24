@@ -2441,6 +2441,17 @@ app.get('/sitemap.xml', serveSitemapXml);
 app.get('/api/robots.txt', serveRobotsTxt);
 app.get('/robots.txt', serveRobotsTxt);
 
-app.listen(PORT, () => {
+const httpServer = app.listen(PORT, () => {
   console.log(`MERN Express server running on http://localhost:${PORT}`);
+});
+
+httpServer.on('error', (err) => {
+  if (err?.code === 'EADDRINUSE') {
+    console.error(
+      `Port ${PORT} is already in use. Stop the existing process or reuse the running server on http://localhost:${PORT}`
+    );
+    process.exit(1);
+  }
+  console.error('Server listen error:', err?.message || err);
+  process.exit(1);
 });
