@@ -115,6 +115,19 @@ export const AdminBlogDocumentEditor = ({
     }
   }, [form.bodyHtml, editorMode]);
 
+  // Lock background page scroll while Smart Paste modal is open
+  useEffect(() => {
+    if (!showSmartPaste || typeof document === 'undefined') return undefined;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [showSmartPaste]);
+
   const syncFromEditorDom = () => {
     if (!bodyRef.current) return;
     const html = bodyRef.current.innerHTML;
@@ -1610,7 +1623,12 @@ export const AdminBlogDocumentEditor = ({
             const previewParsed = pasteInput.trim() ? parseDocumentBlogPaste(pasteInput) : null;
             const isHtmlPaste = /<(h1|h2|h3|p|article|section|div|ul|ol|table)\b/i.test(pasteInput);
             return (
-              <div className="fixed inset-0 z-[9999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+              <div
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setShowSmartPaste(false);
+                }}
+                className="fixed inset-0 z-[9999] overscroll-contain bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+              >
                 <div className="glass-card rounded-3xl border border-white/15 w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-3.5 shadow-2xl">
                   {/* Header */}
                   <div className="flex items-start justify-between gap-3 shrink-0">
