@@ -135,8 +135,11 @@ const createEmptyForm = () => ({
   sources: '',
   seoTitle: '',
   seoDescription: '',
+  customSchemaJson: '',
   ctaHeading: '',
   ctaText: '',
+  ctaButtonLabel: '',
+  ctaButtonUrl: '',
 });
 
 const blogToForm = (blog) => ({
@@ -227,8 +230,11 @@ const blogToForm = (blog) => ({
   sources: Array.isArray(blog.sources) ? blog.sources.join('\n') : blog.sources || '',
   seoTitle: blog.seoTitle || '',
   seoDescription: blog.seoDescription || '',
+  customSchemaJson: blog.customSchemaJson || '',
   ctaHeading: blog.ctaHeading || '',
   ctaText: blog.ctaText || '',
+  ctaButtonLabel: blog.ctaButtonLabel || '',
+  ctaButtonUrl: blog.ctaButtonUrl || '',
 });
 
 const cleanMultiline = (val = '') =>
@@ -385,8 +391,11 @@ const formToPayload = (form, statusOverride, existingBlogs = []) => {
       .filter(Boolean),
     seoTitle: (form.seoTitle || '').trim(),
     seoDescription: (form.seoDescription || '').trim(),
-    ctaHeading: form.ctaHeading.trim(),
-    ctaText: form.ctaText.trim(),
+    customSchemaJson: (form.customSchemaJson || '').trim(),
+    ctaHeading: (form.ctaHeading || '').trim(),
+    ctaText: (form.ctaText || '').trim(),
+    ctaButtonLabel: (form.ctaButtonLabel || '').trim(),
+    ctaButtonUrl: (form.ctaButtonUrl || '').trim(),
     featured: Boolean(form.featured),
     status: statusOverride || form.status || 'published',
     scheduledFor:
@@ -855,6 +864,20 @@ export const AdminPage = () => {
     const effectiveStatus = statusOverride || form.status || 'draft';
     if (effectiveStatus === 'scheduled' && !form.scheduledFor) {
       showNotice('error', 'Please pick a future date & time to schedule this blog.');
+      return;
+    }
+
+    if (form.customSchemaJson && form.customSchemaJson.trim()) {
+      try {
+        JSON.parse(form.customSchemaJson);
+      } catch {
+        showNotice('error', 'Add schema (JSON-LD) must be valid JSON.');
+        return;
+      }
+    }
+
+    if (form.ctaButtonUrl && form.ctaButtonUrl.trim() && !form.ctaButtonUrl.trim().startsWith('/')) {
+      showNotice('error', 'CTA Button link must start with a slash (e.g. /contact).');
       return;
     }
 

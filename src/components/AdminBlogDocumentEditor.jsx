@@ -80,8 +80,10 @@ export const AdminBlogDocumentEditor = ({
   slugify,
 }) => {
   const [editorMode, setEditorMode] = useState('write'); // 'write' | 'preview'
-  const [searchOpen, setSearchOpen] = useState(true);
-  const [advancedOpen, setAdvancedOpen] = useState(true);
+  const [publishingOpen, setPublishingOpen] = useState(false);
+  const [ctaOpen, setCtaOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [showPresets, setShowPresets] = useState(false);
   const [showSmartPaste, setShowSmartPaste] = useState(false);
   const [pasteInput, setPasteInput] = useState('');
@@ -1006,6 +1008,224 @@ export const AdminBlogDocumentEditor = ({
               ))}
             </div>
 
+            {/* ADD SCHEMA (JSON-LD) */}
+            <div className="rounded-2xl p-4 sm:p-5 bg-white/[0.02] border border-white/10 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-slate-200">
+                  Add schema (JSON-LD)
+                </div>
+                {form.customSchemaJson?.trim() && (() => {
+                  try {
+                    JSON.parse(form.customSchemaJson);
+                    return (
+                      <span className="text-[11px] font-mono text-emerald-400">
+                        Valid JSON
+                      </span>
+                    );
+                  } catch {
+                    return (
+                      <span className="text-[11px] font-mono text-rose-400">
+                        Invalid JSON
+                      </span>
+                    );
+                  }
+                })()}
+              </div>
+              <textarea
+                rows={5}
+                value={form.customSchemaJson || ''}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, customSchemaJson: e.target.value }))
+                }
+                placeholder={`{\n  "@context": "https://schema.org",\n  "@type": "Product",\n  "name": "..."\n}`}
+                className="w-full px-4 py-3 rounded-2xl bg-white/[0.03] border border-white/15 text-xs font-mono text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 resize-y"
+              />
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Optional. Extra structured data for this article alone, added to the Article/FAQ schema the page already emits automatically — for things nothing else here generates, e.g. Product, HowTo or Review markup. Paste a single &#123; ... &#125; object or an [ ... ] array of them; must be valid JSON. Leave blank for none.
+              </p>
+            </div>
+
+            {/* PUBLISHING DETAILS */}
+            <div className="rounded-2xl bg-white/[0.02] border border-white/10 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setPublishingOpen((o) => !o)}
+                className="w-full px-4 py-3.5 sm:px-5 flex items-center justify-between text-left hover:bg-white/[0.02] cursor-pointer"
+              >
+                <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white">
+                  {publishingOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  Publishing details
+                  <span className="font-normal text-xs text-slate-400">
+                    category, summary, author — required
+                  </span>
+                </span>
+              </button>
+
+              {publishingOpen && (
+                <div className="px-4 pb-5 sm:px-5 space-y-4 border-t border-white/10 pt-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Category <span className="text-rose-400">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      list="blog-category-suggestions"
+                      value={form.category}
+                      onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+                      placeholder="AI & Automation"
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
+                    />
+                    <datalist id="blog-category-suggestions">
+                      {CATEGORIES.map((c) => (
+                        <option key={c} value={c} />
+                      ))}
+                    </datalist>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Shown as the eyebrow above the title. Reusing an existing category groups the article with its siblings.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Summary <span className="text-rose-400">*</span>
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={form.excerpt}
+                      onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
+                      placeholder="Taken from your opening paragraph automatically — type here only to overrule it."
+                      className="w-full px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500 resize-y"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      The card on /blog, and the paragraph Google shows. Taken from your opening paragraph automatically — type here only to overrule it.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Author
+                    </label>
+                    <input
+                      type="text"
+                      value={form.author}
+                      onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
+                      placeholder="Avinash Gour"
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Shown in the article&apos;s byline. Leave blank to use the site owner&apos;s name.
+                    </p>
+                  </div>
+
+                  <label className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-white/[0.03] border border-white/15 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(form.featured)}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, featured: e.target.checked }))
+                      }
+                      className="mt-0.5 w-4 h-4 accent-blue-600 rounded"
+                    />
+                    <div>
+                      <div className="text-xs font-semibold text-white">Featured article</div>
+                      <div className="text-[11px] text-slate-400">
+                        Pinned to the top of the blog page.
+                      </div>
+                    </div>
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {/* CALL TO ACTION */}
+            <div className="rounded-2xl bg-white/[0.02] border border-white/10 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setCtaOpen((o) => !o)}
+                className="w-full px-4 py-3.5 sm:px-5 flex items-center justify-between text-left hover:bg-white/[0.02] cursor-pointer"
+              >
+                <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white">
+                  {ctaOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  Call to action
+                  <span className="font-normal text-xs text-slate-400">
+                    the band at the foot of the article — optional
+                  </span>
+                </span>
+              </button>
+
+              {ctaOpen && (
+                <div className="px-4 pb-5 sm:px-5 space-y-4 border-t border-white/10 pt-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Heading
+                    </label>
+                    <input
+                      type="text"
+                      value={form.ctaHeading || ''}
+                      onChange={(e) => setForm((prev) => ({ ...prev, ctaHeading: e.target.value }))}
+                      placeholder='e.g. "Work with me"'
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      e.g. &ldquo;Work with me&rdquo;. Leave every field here blank and the article simply ends after its FAQs.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Supporting line
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={form.ctaText || ''}
+                      onChange={(e) => setForm((prev) => ({ ...prev, ctaText: e.target.value }))}
+                      placeholder="One or two sentences on what the reader gets by clicking..."
+                      className="w-full px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500 resize-y"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      One or two sentences on what the reader gets by clicking.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Button label
+                    </label>
+                    <input
+                      type="text"
+                      value={form.ctaButtonLabel || ''}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, ctaButtonLabel: e.target.value }))
+                      }
+                      placeholder='e.g. "Get in touch"'
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      What the button says, e.g. &ldquo;Get in touch&rdquo;. Name the action, not the destination.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                      Button link
+                    </label>
+                    <input
+                      type="text"
+                      value={form.ctaButtonUrl || ''}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, ctaButtonUrl: e.target.value }))
+                      }
+                      placeholder="/contact"
+                      className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      A path on this site, starting with a slash — /contact, /ai-map. External addresses are rejected.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* SEARCH LISTING */}
             <div className="rounded-2xl bg-white/[0.02] border border-white/10 overflow-hidden">
               <button
@@ -1201,38 +1421,6 @@ export const AdminBlogDocumentEditor = ({
                     <p className="text-[11px] text-slate-400 mt-1">
                       Orders the blog listing, newest first. Left blank, it is stamped the first time the article goes live.
                     </p>
-                  </div>
-
-                  <div className="grid sm:grid-cols-2 gap-4 pt-1">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-200 mb-1">
-                        Category
-                      </label>
-                      <select
-                        value={form.category}
-                        onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-                        className="w-full px-4 py-2 rounded-full bg-white/[0.03] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500"
-                      >
-                        {CATEGORIES.map((c) => (
-                          <option key={c} value={c} className="bg-slate-900">
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="flex items-end pb-2">
-                      <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(form.featured)}
-                          onChange={(e) =>
-                            setForm((prev) => ({ ...prev, featured: e.target.checked }))
-                          }
-                          className="w-4 h-4 accent-blue-600 rounded"
-                        />
-                        Featured on Blog Page
-                      </label>
-                    </div>
                   </div>
                 </div>
               )}
