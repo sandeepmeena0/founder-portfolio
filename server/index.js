@@ -271,9 +271,15 @@ const visitorEventSchema = new mongoose.Schema(
     previousPath: { type: String, default: '' },
     sessionId: { type: String, default: '' },
     durationMs: { type: Number, default: 0 },
+    pageLoadMs: { type: Number, default: 0 },
     scrollDepthPct: { type: Number, default: 0 },
     clickCount: { type: Number, default: 0 },
     lastClickedCta: { type: String, default: '' },
+    isExit: { type: Boolean, default: false },
+    outboundClicks: { type: [String], default: [] },
+    blogSearchTerms: { type: [String], default: [] },
+    faqOpened: { type: [String], default: [] },
+    blogShared: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
@@ -1005,26 +1011,75 @@ app.post('/api/track', async (req, res) => {
   const body = req.body || {};
   const eventId = body.eventId ? String(body.eventId) : '';
   const durationMs = Math.max(0, Math.min(3600000, Number(body.durationMs) || 0));
+  const pageLoadMs = Math.max(0, Math.min(60000, Math.round(Number(body.pageLoadMs) || 0)));
   const scrollDepthPct = Math.max(0, Math.min(100, Math.round(Number(body.scrollDepthPct) || 0)));
   const clickCount = Math.max(0, Math.min(500, Math.round(Number(body.clickCount) || 0)));
   const lastClickedCta = String(body.lastClickedCta || '').trim().slice(0, 80);
+  const isExit = Boolean(body.isExit);
+  const blogShared = Boolean(body.blogShared);
+  const outboundClicks = Array.isArray(body.outboundClicks)
+    ? body.outboundClicks.map((x) => String(x || '').trim().slice(0, 90)).filter(Boolean).slice(0, 20)
+    : [];
+  const blogSearchTerms = Array.isArray(body.blogSearchTerms)
+    ? body.blogSearchTerms.map((x) => String(x || '').trim().slice(0, 80)).filter(Boolean).slice(0, 10)
+    : [];
+  const faqOpened = Array.isArray(body.faqOpened)
+    ? body.faqOpened.map((x) => String(x || '').trim().slice(0, 140)).filter(Boolean).slice(0, 15)
+    : [];
 
   try {
-    // Update engagement telemetry (duration, scroll depth, CTA clicks) on page leave/switch
-    if (eventId && (durationMs > 0 || scrollDepthPct > 0 || clickCount > 0 || lastClickedCta)) {
+    // Update engagement telemetry (duration, scroll depth, CTA clicks, speed, exit, blog/outbound)
+    if (
+      eventId &&
+      (durationMs > 0 ||
+        pageLoadMs > 0 ||
+        scrollDepthPct > 0 ||
+        clickCount > 0 ||
+        lastClickedCta ||
+        isExit ||
+        blogShared ||
+        outboundClicks.length > 0 ||
+        blogSearchTerms.length > 0 ||
+        faqOpened.length > 0)
+    ) {
       const updateFields = {};
       if (durationMs > 0) updateFields.durationMs = durationMs;
+      if (pageLoadMs > 0) updateFields.pageLoadMs = pageLoadMs;
       if (scrollDepthPct > 0) updateFields.scrollDepthPct = scrollDepthPct;
       if (clickCount > 0) updateFields.clickCount = clickCount;
       if (lastClickedCta) updateFields.lastClickedCta = lastClickedCta;
+      if (isExit) updateFields.isExit = true;
+      if (blogShared) updateFields.blogShared = true;
 
       if (dbConnected && mongoose.isValidObjectId(eventId)) {
-        await VisitorEvent.findByIdAndUpdate(eventId, { $set: updateFields });
+        const updateDoc = {};
+        if (Object.keys(updateFields).length > 0) updateDoc.$set = updateFields;
+        const addToSet = {};
+        if (outboundClicks.length > 0) addToSet.outboundClicks = { $each: outboundClicks };
+        if (blogSearchTerms.length > 0) addToSet.blogSearchTerms = { $each: blogSearchTerms };
+        if (faqOpened.length > 0) addToSet.faqOpened = { $each: faqOpened };
+        if (Object.keys(addToSet).length > 0) updateDoc.$addToSet = addToSet;
+        await VisitorEvent.findByIdAndUpdate(eventId, updateDoc);
       } else {
         const local = readLocalJson(VISITORS_FALLBACK_FILE);
         const idx = local.findIndex((v) => v._id === eventId);
         if (idx !== -1) {
           Object.assign(local[idx], updateFields);
+          if (outboundClicks.length > 0) {
+            local[idx].outboundClicks = Array.from(
+              new Set([...(local[idx].outboundClicks || []), ...outboundClicks])
+            );
+          }
+          if (blogSearchTerms.length > 0) {
+            local[idx].blogSearchTerms = Array.from(
+              new Set([...(local[idx].blogSearchTerms || []), ...blogSearchTerms])
+            );
+          }
+          if (faqOpened.length > 0) {
+            local[idx].faqOpened = Array.from(
+              new Set([...(local[idx].faqOpened || []), ...faqOpened])
+            );
+          }
           writeLocalJson(VISITORS_FALLBACK_FILE, local);
         }
       }
@@ -1070,9 +1125,15 @@ app.post('/api/track', async (req, res) => {
       previousPath: String(body.previousPath || '').slice(0, 180),
       sessionId: String(body.sessionId || '').slice(0, 80),
       durationMs: 0,
+      pageLoadMs,
       scrollDepthPct: 0,
       clickCount: 0,
       lastClickedCta: '',
+      isExit: false,
+      outboundClicks: [],
+      blogSearchTerms: [],
+      faqOpened: [],
+      blogShared: false,
     };
 
     if (dbConnected) {
@@ -1153,6 +1214,13 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       : 0;
     const returningEvents = events.filter((e) => e.isReturning || Number(e.visitCount) > 1).length;
     const returningPct = totalViews > 0 ? Math.round((returningEvents / totalViews) * 100) : 0;
+    const loadedEvents = events.filter((e) => Number(e.pageLoadMs) > 0);
+    const avgLoadMs = loadedEvents.length
+      ? Math.round(
+          loadedEvents.reduce((acc, e) => acc + Math.min(30000, Number(e.pageLoadMs)), 0) /
+            loadedEvents.length
+        )
+      : 0;
     const totalLeads = leads.length;
     const conversionRate =
       uniqueSessions > 0 ? Number(((totalLeads / uniqueSessions) * 100).toFixed(1)) : 0;
@@ -1234,6 +1302,9 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
           durationCount: 0,
           scrollSum: 0,
           scrollCount: 0,
+          loadSum: 0,
+          loadCount: 0,
+          exitCount: 0,
           mobileCount: 0,
           countries: {},
           sources: {},
@@ -1250,6 +1321,11 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
         row.scrollSum += Math.min(100, Number(ev.scrollDepthPct));
         row.scrollCount += 1;
       }
+      if (Number(ev.pageLoadMs) > 0) {
+        row.loadSum += Math.min(30000, Number(ev.pageLoadMs));
+        row.loadCount += 1;
+      }
+      if (ev.isExit) row.exitCount += 1;
       if (ev.deviceType === 'Mobile') row.mobileCount += 1;
       const c = ev.country || 'Unknown';
       row.countries[c] = (row.countries[c] || 0) + 1;
@@ -1267,6 +1343,9 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
         uniqueVisitors: r.sessions.size,
         avgTimeSec: r.durationCount ? Math.round(r.durationSum / r.durationCount / 1000) : 0,
         avgScrollPct: r.scrollCount ? Math.round(r.scrollSum / r.scrollCount) : 0,
+        avgLoadMs: r.loadCount ? Math.round(r.loadSum / r.loadCount) : 0,
+        exitCount: r.exitCount,
+        exitPct: r.views ? Math.round((r.exitCount / r.views) * 100) : 0,
         mobilePct: r.views ? Math.round((r.mobileCount / r.views) * 100) : 0,
         topCountry: topKey(r.countries),
         topSource: topKey(r.sources),
@@ -1361,16 +1440,83 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
     }
 
     const ctaMap = new Map();
+    const outboundMap = new Map();
+    const blogSearchMap = new Map();
+    const faqOpenMap = new Map();
+    const exitPageMap = new Map();
+    const hourBuckets = Array.from({ length: 24 }, (_, h) => ({ hour: h, views: 0 }));
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const dayBuckets = dayNames.map((day, idx) => ({ day, idx, views: 0 }));
+    const highIntentSessionIds = new Set();
+    let blogSharesCount = 0;
+
+    for (const ev of allEvents) {
+      const sid = ev.sessionId || ev._id;
+      if (
+        ev.path === '/contact' ||
+        ev.path === '/ai-map' ||
+        ev.path === '/expertise' ||
+        String(ev.path || '').startsWith('/tools/')
+      ) {
+        highIntentSessionIds.add(sid);
+      }
+    }
+
     for (const ev of events) {
       const label = String(ev.lastClickedCta || '').trim();
       if (label) {
         ctaMap.set(label, (ctaMap.get(label) || 0) + 1);
       }
+      (ev.outboundClicks || []).forEach((ob) => {
+        const key = String(ob || '').trim();
+        if (key) outboundMap.set(key, (outboundMap.get(key) || 0) + 1);
+      });
+      (ev.blogSearchTerms || []).forEach((term) => {
+        const key = String(term || '').trim().toLowerCase();
+        if (key) blogSearchMap.set(key, (blogSearchMap.get(key) || 0) + 1);
+      });
+      (ev.faqOpened || []).forEach((fq) => {
+        const key = String(fq || '').trim();
+        if (key) faqOpenMap.set(key, (faqOpenMap.get(key) || 0) + 1);
+      });
+      if (ev.blogShared) blogSharesCount += 1;
+      if (ev.isExit && ev.path) {
+        exitPageMap.set(ev.path, (exitPageMap.get(ev.path) || 0) + 1);
+      }
+      const tzDt = toTzDate(new Date(ev.createdAt || Date.now()).getTime());
+      const h = tzDt.getUTCHours();
+      const d = tzDt.getUTCDay();
+      if (hourBuckets[h]) hourBuckets[h].views += 1;
+      if (dayBuckets[d]) dayBuckets[d].views += 1;
     }
+
     const topClickedCtas = Array.from(ctaMap.entries())
       .map(([label, count]) => ({ label, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 6);
+    const topOutboundClicks = Array.from(outboundMap.entries())
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+    const topBlogSearches = Array.from(blogSearchMap.entries())
+      .map(([term, count]) => ({ term, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+    const topOpenedFaqs = Array.from(faqOpenMap.entries())
+      .map(([question, count]) => ({ question, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+    const exitPages = Array.from(exitPageMap.entries())
+      .map(([path, exits]) => ({ path, exits }))
+      .sort((a, b) => b.exits - a.exits)
+      .slice(0, 6);
+
+    const allUniqueSessions = new Set(allEvents.map((e) => e.sessionId || e._id)).size;
+    const conversionFunnel = {
+      totalVisitors: allUniqueSessions,
+      highIntentVisitors: highIntentSessionIds.size,
+      formSubmissions: totalLeads,
+    };
 
     const formTypeMap = new Map();
     for (const ld of leads) {
@@ -1401,6 +1547,7 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
         uniqueVisitors: uniqueSessions,
         avgTimeSec,
         avgScrollPct,
+        avgLoadMs,
         returningPct,
         totalLeads,
         conversionRate,
@@ -1421,6 +1568,14 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       recentVisitors,
       topChatbotQuestions: chatbotStats,
       topClickedCtas,
+      topOutboundClicks,
+      topBlogSearches,
+      topOpenedFaqs,
+      blogSharesCount,
+      exitPages,
+      peakHours: hourBuckets,
+      peakDays: dayBuckets,
+      conversionFunnel,
       formBreakdown,
       recentLeads,
       recentAudit,

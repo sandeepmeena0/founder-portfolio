@@ -14,10 +14,13 @@ import {
   MonitorSmartphone,
   MousePointerClick,
   RefreshCw,
+  Share2,
   ShieldCheck,
   SlidersHorizontal,
+  TrendingUp,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import { fetchAdminAnalytics } from '../utils/tracker';
 import { WORLD_COUNTRIES } from '../data/worldMapCountries';
@@ -1846,13 +1849,15 @@ export const AdminTrafficView = () => {
         onExport={() =>
           downloadCsv(
             `page-traffic-${range}.csv`,
-            ['Page Route', 'Total Views', 'Unique Visitors', 'Avg Time (s)', 'Avg Scroll (%)', 'Mobile %', 'Top Country', 'Top Source'],
+            ['Page Route', 'Total Views', 'Unique Visitors', 'Avg Time (s)', 'Avg Scroll (%)', 'Avg Load (ms)', 'Exit %', 'Mobile %', 'Top Country', 'Top Source'],
             pageBreakdown.map((p) => [
               p.path,
               p.views,
               p.uniqueVisitors,
               p.avgTimeSec,
               p.avgScrollPct || 0,
+              p.avgLoadMs || 0,
+              p.exitPct || 0,
               p.mobilePct,
               p.topCountry,
               p.topSource,
@@ -1982,6 +1987,10 @@ export const AdminTrafficView = () => {
                       <span>Unique: {row.uniqueVisitors}</span>
                       <span className="text-emerald-300">Time: {formatDuration(row.avgTimeSec)}</span>
                       <span className="text-cyan-300">Scroll: {row.avgScrollPct || 0}%</span>
+                      <span className="text-amber-300">
+                        Load: {row.avgLoadMs ? `${(row.avgLoadMs / 1000).toFixed(1)}s` : '—'}
+                      </span>
+                      <span>Exit: {row.exitPct || 0}%</span>
                       <span>Mobile: {row.mobilePct}%</span>
                       <span>{row.topCountry}</span>
                     </div>
@@ -1991,7 +2000,7 @@ export const AdminTrafficView = () => {
             </div>
 
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[680px]">
+              <table className="w-full text-left border-collapse min-w-[780px]">
                 <thead>
                   <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-slate-400">
                     <th className="py-2.5 pr-3">Page Route</th>
@@ -1999,6 +2008,8 @@ export const AdminTrafficView = () => {
                     <th className="py-2.5 px-3">Unique</th>
                     <th className="py-2.5 px-3">Avg. Time</th>
                     <th className="py-2.5 px-3">Avg. Scroll</th>
+                    <th className="py-2.5 px-3">Load Speed</th>
+                    <th className="py-2.5 px-3">Exit %</th>
                     <th className="py-2.5 px-3">Mobile %</th>
                     <th className="py-2.5 px-3">Top Country</th>
                     <th className="py-2.5 pl-3">Top Source</th>
@@ -2019,6 +2030,10 @@ export const AdminTrafficView = () => {
                         <td className="py-3 px-3 text-slate-300">{row.uniqueVisitors}</td>
                         <td className="py-3 px-3 text-emerald-300 font-mono">{formatDuration(row.avgTimeSec)}</td>
                         <td className="py-3 px-3 text-cyan-300 font-mono">{row.avgScrollPct || 0}%</td>
+                        <td className="py-3 px-3 text-amber-300 font-mono">
+                          {row.avgLoadMs ? `${(row.avgLoadMs / 1000).toFixed(2)}s` : '—'}
+                        </td>
+                        <td className="py-3 px-3 text-slate-300 font-mono">{row.exitPct || 0}%</td>
                         <td className="py-3 px-3 text-slate-300 font-mono">{row.mobilePct}%</td>
                         <td className="py-3 px-3 text-slate-200">{row.topCountry}</td>
                         <td className="py-3 pl-3 text-slate-400">{row.topSource}</td>
@@ -2134,6 +2149,315 @@ export const AdminLocationsView = () => {
             </div>
           </>
         )}
+      </div>
+    </div>
+  );
+};
+
+// 5. DEDICATED ENGAGEMENT, CONVERSION FUNNEL & DEEP INSIGHTS SCREEN
+export const AdminEngagementFunnelView = () => {
+  const [range, setRange] = useState('30d');
+  const { loading, data, refresh } = useAnalyticsData(range);
+  const kpis = data?.kpis || {};
+  const funnel = data?.conversionFunnel || {
+    totalVisitors: 0,
+    highIntentVisitors: 0,
+    formSubmissions: 0,
+  };
+  const peakDays = data?.peakDays || [];
+  const peakHours = data?.peakHours || [];
+  const exitPages = data?.exitPages || [];
+  const topOutbound = data?.topOutboundClicks || [];
+  const topBlogSearches = data?.topBlogSearches || [];
+  const topOpenedFaqs = data?.topOpenedFaqs || [];
+  const blogSharesCount = data?.blogSharesCount || 0;
+
+  const maxDayViews = Math.max(1, ...peakDays.map((d) => d.views || 0));
+  const maxHourViews = Math.max(1, ...peakHours.map((h) => h.views || 0));
+  const bestDay = [...peakDays].sort((a, b) => (b.views || 0) - (a.views || 0))[0];
+  const bestHour = [...peakHours].sort((a, b) => (b.views || 0) - (a.views || 0))[0];
+
+  const formatHourLabel = (hr) => {
+    const h = Number(hr) || 0;
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12} ${ampm}`;
+  };
+
+  const totalV = Math.max(0, funnel.totalVisitors || 0);
+  const intentV = Math.max(0, funnel.highIntentVisitors || 0);
+  const leadV = Math.max(0, funnel.formSubmissions || 0);
+  const intentPct = totalV > 0 ? Math.min(100, Math.round((intentV / totalV) * 100)) : 0;
+  const leadPct = totalV > 0 ? Math.min(100, Math.round((leadV / totalV) * 100)) : 0;
+
+  return (
+    <div className="space-y-6">
+      <ServerErrorBanner data={data} loading={loading} onRetry={refresh} />
+      <RangeToolbar range={range} setRange={setRange} loading={loading} onRefresh={refresh} kpis={kpis} />
+
+      {/* Top Quick Metrics */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {[
+          {
+            label: 'Avg. Page Load',
+            val: kpis.avgLoadMs ? `${(kpis.avgLoadMs / 1000).toFixed(2)}s` : '—',
+            sub: kpis.avgLoadMs && kpis.avgLoadMs < 2000 ? 'Fast Load Speed' : 'Real Browser Timing',
+            color: 'text-emerald-400',
+          },
+          {
+            label: 'Peak Traffic Day',
+            val: bestDay && bestDay.views > 0 ? bestDay.day : '—',
+            sub: bestDay && bestDay.views > 0 ? `${bestDay.views} views on ${bestDay.day}` : 'Waiting for data',
+            color: 'text-cyan-400',
+          },
+          {
+            label: 'Peak Traffic Hour',
+            val: bestHour && bestHour.views > 0 ? formatHourLabel(bestHour.hour) : '—',
+            sub: bestHour && bestHour.views > 0 ? `${bestHour.views} views in this hour` : 'Local client time',
+            color: 'text-amber-400',
+          },
+          {
+            label: 'Blog Shares',
+            val: blogSharesCount,
+            sub: `${topBlogSearches.length} search topics tracked`,
+            color: 'text-indigo-400',
+          },
+        ].map((card) => (
+          <div
+            key={card.label}
+            className="glass-card rounded-2xl p-4 sm:p-5 border border-white/10"
+          >
+            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              {card.label}
+            </div>
+            <div className={`font-display text-2xl sm:text-3xl font-bold mt-1.5 truncate ${card.color}`}>
+              {card.val}
+            </div>
+            <div className="text-[11px] text-slate-400 mt-1 truncate">{card.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Conversion Funnel + Peak Hours & Days */}
+      <div className="grid lg:grid-cols-12 gap-6 min-w-0">
+        {/* 1. Conversion Funnel */}
+        <div className="lg:col-span-5 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-cyan-500/20 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+              <TrendingUp className="w-4 h-4 text-cyan-400" />
+            </div>
+            <div>
+              <h2 className="font-display text-base font-bold text-white">Conversion Funnel &amp; Drop-Off</h2>
+              <p className="text-xs text-slate-400">From first visit to high-intent page &amp; form submission</p>
+            </div>
+          </div>
+
+          <div className="space-y-3 pt-1">
+            {[
+              {
+                step: '1. All Website Visitors',
+                count: totalV,
+                pct: 100,
+                bar: 'from-cyan-400 to-blue-500',
+                note: 'Unique sessions',
+              },
+              {
+                step: '2. Reached Contact / AI Plan / Tools',
+                count: intentV,
+                pct: intentPct,
+                bar: 'from-indigo-400 to-purple-500',
+                note: totalV > 0 ? `${100 - intentPct}% drop-off before high-intent pages` : 'No data yet',
+              },
+              {
+                step: '3. Submitted Lead / Form',
+                count: leadV,
+                pct: leadPct,
+                bar: 'from-emerald-400 to-teal-500',
+                note: intentV > 0 ? `${Math.round((leadV / Math.max(1, intentV)) * 100)}% of intent visitors converted` : 'Form conversion',
+              },
+            ].map((row) => (
+              <div key={row.step} className="rounded-2xl bg-white/[0.03] border border-white/10 p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-white">{row.step}</span>
+                  <span className="font-mono text-cyan-300 font-bold">
+                    {row.count} ({row.pct}%)
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full bg-gradient-to-r ${row.bar}`}
+                    style={{ width: `${Math.max(row.count > 0 ? 6 : 0, row.pct)}%` }}
+                  />
+                </div>
+                <div className="text-[11px] font-mono text-slate-400">{row.note}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 2. Peak Days & Hourly Traffic Heatmap */}
+        <div className="lg:col-span-7 min-w-0 glass-card rounded-3xl p-5 sm:p-6 border border-white/10 space-y-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                <Zap className="w-4 h-4 text-amber-400" />
+              </div>
+              <div>
+                <h2 className="font-display text-base font-bold text-white">Peak Days &amp; Best Hours</h2>
+                <p className="text-xs text-slate-400">Best times to schedule blogs, run ads &amp; send outreach</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Traffic by Day (Mon–Sun)</div>
+            <div className="grid grid-cols-7 gap-2 items-end h-24 pt-2">
+              {peakDays.map((d) => {
+                const hPct = d.views > 0 ? Math.max(12, Math.round((d.views / maxDayViews) * 100)) : 6;
+                const isBest = bestDay?.day === d.day && d.views > 0;
+                return (
+                  <div key={d.day} className="flex flex-col items-center gap-1 h-full justify-end">
+                    <span className="text-[10px] font-mono text-slate-400">{d.views}</span>
+                    <div className="w-full flex-1 flex items-end">
+                      <div
+                        className={`w-full rounded-t-lg transition-all ${
+                          isBest
+                            ? 'bg-gradient-to-t from-amber-500 to-cyan-400'
+                            : d.views > 0
+                            ? 'bg-cyan-500/45'
+                            : 'bg-white/[0.06]'
+                        }`}
+                        style={{ height: `${hPct}%` }}
+                      />
+                    </div>
+                    <span className={`text-[10px] font-mono ${isBest ? 'text-amber-300 font-bold' : 'text-slate-400'}`}>
+                      {d.day}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-white/10">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">Hourly Activity (12 AM – 11 PM)</div>
+            <div className="grid grid-cols-12 gap-1 sm:gap-1.5 items-end h-16">
+              {peakHours.filter((_, i) => i % 2 === 0).map((slot, idx) => {
+                const pairViews = (slot.views || 0) + (peakHours[idx * 2 + 1]?.views || 0);
+                const hPct = pairViews > 0 ? Math.max(14, Math.round((pairViews / Math.max(1, maxHourViews)) * 100)) : 8;
+                return (
+                  <div
+                    key={slot.hour}
+                    title={`${formatHourLabel(slot.hour)}–${formatHourLabel((slot.hour + 2) % 24)}: ${pairViews} views`}
+                    className="flex flex-col items-center gap-1 h-full justify-end"
+                  >
+                    <div className="w-full flex-1 flex items-end">
+                      <div
+                        className={`w-full rounded-t-md ${
+                          pairViews > 0 ? 'bg-gradient-to-t from-blue-600 to-cyan-400' : 'bg-white/[0.06]'
+                        }`}
+                        style={{ height: `${hPct}%` }}
+                      />
+                    </div>
+                    <span className="text-[9px] font-mono text-slate-500">
+                      {slot.hour === 0 ? '12a' : slot.hour === 12 ? '12p' : slot.hour > 12 ? `${slot.hour - 12}p` : `${slot.hour}a`}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Blog Insights + Exit Pages + Outbound Clicks */}
+      <div className="grid md:grid-cols-3 gap-5 min-w-0">
+        {/* Top Exit Pages */}
+        <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3.5 min-w-0">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-rose-300">
+            <Activity className="w-4 h-4" /> Top Exit Pages
+          </div>
+          {exitPages.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4">No exit events recorded yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {exitPages.map((ep) => (
+                <div
+                  key={ep.path}
+                  className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                >
+                  <span className="font-mono text-slate-200 truncate">{ep.path}</span>
+                  <span className="font-mono text-rose-300 font-semibold shrink-0">{ep.exits} exits</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Blog Search Terms & Opened FAQs */}
+        <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3.5 min-w-0">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-300">
+            <Share2 className="w-4 h-4" /> Blog Searches &amp; FAQs
+          </div>
+          {topBlogSearches.length === 0 && topOpenedFaqs.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4">
+              Blog search terms and opened FAQ items will appear here as readers browse `/blog`.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {topBlogSearches.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-mono text-slate-400 uppercase">Searched Keywords</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {topBlogSearches.map((s) => (
+                      <span
+                        key={s.term}
+                        className="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[11px] font-mono text-cyan-200"
+                      >
+                        {s.term} ({s.count})
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {topOpenedFaqs.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-mono text-slate-400 uppercase">Most Opened Blog FAQs</div>
+                  {topOpenedFaqs.slice(0, 4).map((f) => (
+                    <div key={f.question} className="text-xs text-slate-300 flex items-center justify-between gap-2">
+                      <span className="truncate">{f.question}</span>
+                      <span className="font-mono text-cyan-300 shrink-0">{f.count}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Outbound / WhatsApp / Social Clicks */}
+        <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3.5 min-w-0">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-300">
+            <MousePointerClick className="w-4 h-4" /> WhatsApp &amp; Outbound Clicks
+          </div>
+          {topOutbound.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4">
+              Clicks on WhatsApp chat, Email links, and external portfolio links will appear here.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {topOutbound.map((ob) => (
+                <div
+                  key={ob.label}
+                  className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                >
+                  <span className="text-slate-200 truncate">{ob.label}</span>
+                  <span className="font-mono text-emerald-300 font-semibold shrink-0">{ob.count}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

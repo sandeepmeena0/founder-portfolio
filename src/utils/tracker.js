@@ -218,6 +218,33 @@ const writeLocalList = (key, list) => {
   }
 };
 
+export const getPageLoadMs = () => {
+  try {
+    if (typeof performance === 'undefined') return 0;
+    const nav = performance.getEntriesByType?.('navigation')?.[0];
+    if (nav && nav.loadEventEnd > 0) {
+      return Math.max(50, Math.min(30000, Math.round(nav.loadEventEnd - nav.startTime)));
+    }
+    if (performance.timing?.loadEventEnd > 0 && performance.timing?.navigationStart > 0) {
+      return Math.max(
+        50,
+        Math.min(30000, Math.round(performance.timing.loadEventEnd - performance.timing.navigationStart))
+      );
+    }
+  } catch {
+    // ignore
+  }
+  return 0;
+};
+
+export const emitEngagementHint = (type, value = '') => {
+  try {
+    window.dispatchEvent(new CustomEvent('ag-engagement-hint', { detail: { type, value } }));
+  } catch {
+    // ignore
+  }
+};
+
 export const trackPageView = async ({ path, pageTitle = '', language = 'en', theme = 'dark' }) => {
   if (!path || path.startsWith('/admin')) return null;
   const journey = getVisitorJourney(path);
@@ -246,6 +273,7 @@ export const trackPageView = async ({ path, pageTitle = '', language = 'en', the
     connectionType: meta.connectionType,
     deviceMemory: meta.deviceMemory,
     cpuCores: meta.cpuCores,
+    pageLoadMs: getPageLoadMs(),
   };
 
   try {
@@ -288,23 +316,50 @@ export const trackPageView = async ({ path, pageTitle = '', language = 'en', the
 export const trackPageDuration = (
   ids,
   durationMs,
-  { scrollDepthPct = 0, clickCount = 0, lastClickedCta = '' } = {}
+  {
+    scrollDepthPct = 0,
+    clickCount = 0,
+    lastClickedCta = '',
+    pageLoadMs = 0,
+    isExit = false,
+    outboundClicks = [],
+    blogSearchTerms = [],
+    faqOpened = [],
+    blogShared = false,
+  } = {}
 ) => {
   if (!ids) return;
   const capped = durationMs >= 500 ? Math.min(3600000, Math.round(durationMs)) : 0;
   const cleanScroll = Math.max(0, Math.min(100, Math.round(Number(scrollDepthPct) || 0)));
   const cleanClicks = Math.max(0, Math.min(500, Math.round(Number(clickCount) || 0)));
+  const cleanLoad = Math.max(0, Math.min(30000, Math.round(Number(pageLoadMs) || 0)));
   const cleanCta = String(lastClickedCta || '').trim().slice(0, 80);
-  if (capped === 0 && cleanScroll === 0 && cleanClicks === 0 && !cleanCta) return;
+  if (
+    capped === 0 &&
+    cleanScroll === 0 &&
+    cleanClicks === 0 &&
+    cleanLoad === 0 &&
+    !cleanCta &&
+    !isExit &&
+    !blogShared &&
+    outboundClicks.length === 0 &&
+    blogSearchTerms.length === 0 &&
+    faqOpened.length === 0
+  ) {
+    return;
+  }
 
   if (ids.localId) {
     const list = readLocalList(LOCAL_VISITORS_KEY);
     const idx = list.findIndex((x) => x._id === ids.localId);
     if (idx !== -1) {
       if (capped > 0) list[idx].durationMs = capped;
+      if (cleanLoad > 0) list[idx].pageLoadMs = cleanLoad;
       if (cleanScroll > 0) list[idx].scrollDepthPct = cleanScroll;
       if (cleanClicks > 0) list[idx].clickCount = cleanClicks;
       if (cleanCta) list[idx].lastClickedCta = cleanCta;
+      if (isExit) list[idx].isExit = true;
+      if (blogShared) list[idx].blogShared = true;
       writeLocalList(LOCAL_VISITORS_KEY, list);
     }
   }
@@ -313,9 +368,15 @@ export const trackPageDuration = (
     const payload = JSON.stringify({
       eventId: ids.serverId,
       durationMs: capped,
+      pageLoadMs: cleanLoad,
       scrollDepthPct: cleanScroll,
       clickCount: cleanClicks,
       lastClickedCta: cleanCta,
+      isExit: Boolean(isExit),
+      outboundClicks,
+      blogSearchTerms,
+      faqOpened,
+      blogShared: Boolean(blogShared),
     });
     if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
       const blob = new Blob([payload], { type: 'application/json' });

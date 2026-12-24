@@ -35,6 +35,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  TrendingUp,
   Upload,
   UserPlus,
   Users,
@@ -46,6 +47,7 @@ import {
   AdminVisitorsView,
   AdminTrafficView,
   AdminLocationsView,
+  AdminEngagementFunnelView,
 } from '../components/AdminAnalyticsTab';
 import { AdminLeadsTab } from '../components/AdminLeadsTab';
 import { AdminCmsTab } from '../components/AdminCmsTab';
@@ -1081,6 +1083,7 @@ export const AdminPage = () => {
       items: [
         { id: 'visitors', label: 'Visitors', icon: Users },
         { id: 'traffic', label: 'Traffic & Pages', icon: Activity },
+        { id: 'insights', label: 'Engagement & Funnel', icon: TrendingUp },
         { id: 'locations', label: 'Locations & Map', icon: MapPin },
       ],
     },
@@ -1377,6 +1380,7 @@ export const AdminPage = () => {
         {/* ANALYTICS: SEPARATE VISITORS, TRAFFIC & LOCATIONS */}
         {activeTab === 'visitors' && <AdminVisitorsView />}
         {activeTab === 'traffic' && <AdminTrafficView />}
+        {activeTab === 'insights' && <AdminEngagementFunnelView />}
         {activeTab === 'locations' && <AdminLocationsView />}
 
         {/* ADMINISTRATION: ALERTS & ACTIVITY LOG */}

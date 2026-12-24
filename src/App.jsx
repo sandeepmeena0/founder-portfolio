@@ -5,7 +5,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { LanguageProvider, AutoPageTranslator, useLang } from './context/LanguageContext';
 import { SiteContentProvider, useSiteContent } from './context/SiteContentContext';
-import { trackPageView, trackPageDuration } from './utils/tracker';
+import { trackPageView, trackPageDuration, getPageLoadMs } from './utils/tracker';
 import {
   applyPageSeo,
   buildBaseIdentityNodes,
@@ -93,6 +93,10 @@ function PageTracker() {
     maxScrollPct: 0,
     clickCount: 0,
     lastClickedCta: '',
+    outboundClicks: [],
+    blogSearchTerms: [],
+    faqOpened: [],
+    blogShared: false,
   });
 
   useEffect(() => {
@@ -103,6 +107,12 @@ function PageTracker() {
         scrollDepthPct: prev.maxScrollPct,
         clickCount: prev.clickCount,
         lastClickedCta: prev.lastClickedCta,
+        pageLoadMs: getPageLoadMs(),
+        isExit: false,
+        outboundClicks: prev.outboundClicks,
+        blogSearchTerms: prev.blogSearchTerms,
+        faqOpened: prev.faqOpened,
+        blogShared: prev.blogShared,
       });
     }
 
@@ -117,6 +127,10 @@ function PageTracker() {
       maxScrollPct: 0,
       clickCount: 0,
       lastClickedCta: '',
+      outboundClicks: [],
+      blogSearchTerms: [],
+      faqOpened: [],
+      blogShared: false,
     };
 
     const updateScrollDepth = () => {
@@ -141,11 +155,48 @@ function PageTracker() {
           .trim()
           .slice(0, 75);
         if (label) activeVisitRef.current.lastClickedCta = label;
+
+        const href = target.getAttribute?.('href') || '';
+        if (href) {
+          let obLabel = '';
+          if (/wa\.me\/|whatsapp/i.test(href)) obLabel = 'WhatsApp Chat';
+          else if (/^mailto:/i.test(href)) obLabel = `Email (${href.replace(/^mailto:/i, '').slice(0, 40)})`;
+          else if (/^tel:/i.test(href)) obLabel = `Phone (${href.replace(/^tel:/i, '').slice(0, 30)})`;
+          else if (/^https?:\/\//i.test(href)) {
+            try {
+              const u = new URL(href);
+              if (u.hostname !== window.location.hostname) {
+                obLabel = `External: ${u.hostname.replace(/^www\./i, '')}`;
+              }
+            } catch {
+              // ignore
+            }
+          }
+          if (obLabel && !activeVisitRef.current.outboundClicks.includes(obLabel)) {
+            activeVisitRef.current.outboundClicks.push(obLabel);
+          }
+        }
+      }
+    };
+
+    const onHint = (e) => {
+      const { type, value } = e.detail || {};
+      if (type === 'blogSearch' && value) {
+        if (!activeVisitRef.current.blogSearchTerms.includes(value)) {
+          activeVisitRef.current.blogSearchTerms.push(value);
+        }
+      } else if (type === 'faqOpen' && value) {
+        if (!activeVisitRef.current.faqOpened.includes(value)) {
+          activeVisitRef.current.faqOpened.push(value);
+        }
+      } else if (type === 'blogShare') {
+        activeVisitRef.current.blogShared = true;
       }
     };
 
     window.addEventListener('scroll', updateScrollDepth, { passive: true });
     document.addEventListener('click', trackInteraction, { capture: true });
+    window.addEventListener('ag-engagement-hint', onHint);
 
     trackPageView({
       path: pathname || '/',
@@ -159,7 +210,7 @@ function PageTracker() {
       }
     });
 
-    const flushEngagement = () => {
+    const flushEngagement = (exiting = false) => {
       if (activeVisitRef.current.ids) {
         trackPageDuration(
           activeVisitRef.current.ids,
@@ -168,18 +219,26 @@ function PageTracker() {
             scrollDepthPct: activeVisitRef.current.maxScrollPct,
             clickCount: activeVisitRef.current.clickCount,
             lastClickedCta: activeVisitRef.current.lastClickedCta,
+            pageLoadMs: getPageLoadMs(),
+            isExit: exiting,
+            outboundClicks: activeVisitRef.current.outboundClicks,
+            blogSearchTerms: activeVisitRef.current.blogSearchTerms,
+            faqOpened: activeVisitRef.current.faqOpened,
+            blogShared: activeVisitRef.current.blogShared,
           }
         );
       }
     };
-    window.addEventListener('beforeunload', flushEngagement);
+    const handleUnload = () => flushEngagement(true);
+    window.addEventListener('beforeunload', handleUnload);
     return () => {
       cancelled = true;
       window.removeEventListener('scroll', updateScrollDepth);
       document.removeEventListener('click', trackInteraction, { capture: true });
-      window.removeEventListener('beforeunload', flushEngagement);
+      window.removeEventListener('ag-engagement-hint', onHint);
+      window.removeEventListener('beforeunload', handleUnload);
       if (activeVisitRef.current.ids) {
-        flushEngagement();
+        flushEngagement(false);
         activeVisitRef.current.ids = null;
       }
     };

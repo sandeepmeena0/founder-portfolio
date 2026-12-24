@@ -29,6 +29,7 @@ import {
   optimizeImageUrl,
 } from '../data/blogData';
 import { useBlogSeo } from '../components/SeoHead';
+import { emitEngagementHint } from '../utils/tracker';
 
 export const BlogCover = ({
   src,
@@ -399,6 +400,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
+      if (!previewMode) emitEngagementHint('blogShare', blog.slug || blog.title);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // ignore clipboard errors
@@ -1135,7 +1137,12 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                   >
                     <button
                       type="button"
-                      onClick={() => setOpenFaq(isOpen ? -1 : fIdx)}
+                      onClick={() => {
+                        if (!isOpen && !previewMode && faq.q) {
+                          emitEngagementHint('faqOpen', faq.q);
+                        }
+                        setOpenFaq(isOpen ? -1 : fIdx);
+                      }}
                       className="w-full p-5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-white/[0.02]"
                     >
                       <span className="font-display text-base font-semibold text-white">
@@ -1393,6 +1400,15 @@ export const BlogPage = () => {
     const q = searchParams.get('tag') || searchParams.get('q') || '';
     if (q) setSearch(q);
   }, [searchParams]);
+
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 3) return;
+    const timer = setTimeout(() => {
+      emitEngagementHint('blogSearch', q);
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   useEffect(() => {
     let active = true;
