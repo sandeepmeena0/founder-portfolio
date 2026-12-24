@@ -1412,7 +1412,6 @@ export const AdminPage = () => {
             }}
           />
         )}
-        {activeTab === 'locations' && <AdminLocationsView />}
 
         {/* ADMINISTRATION: ALERTS & ACTIVITY LOG */}
         {activeTab === 'activity' && (

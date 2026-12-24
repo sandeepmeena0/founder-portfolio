@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { submitLeadSubmission, buildWhatsAppUrl } from '../utils/tracker';
 import { useSiteContent } from '../context/SiteContentContext';
 import {
+  Bot,
   FlaskConical,
   Globe,
   Mail,
@@ -23,6 +24,7 @@ import { ChallengeSelector } from '../components/ChallengeSelector';
 import { DigitalImpactMap } from '../components/DigitalImpactMap';
 import { BehindTheSystems3D } from '../components/BehindTheSystems3D';
 import { ScrollReveal } from '../components/ScrollReveal';
+import { FOUNDER_INFO, INSIGHTS } from '../data/portfolioData';
 import { useLang } from '../context/LanguageContext';
 
 export const HomePage = () => {
