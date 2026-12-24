@@ -245,8 +245,27 @@ export const emitEngagementHint = (type, value = '') => {
   }
 };
 
+const BOT_UA_REGEX =
+  /headlesschrome|phantomjs|puppeteer|playwright|selenium|lighthouse|pagespeed|ptst|googlebot|bingbot|yandexbot|duckduckbot|baiduspider|slurp|applebot|facebookexternalhit|meta-externalagent|whatsapp|linkedinbot|twitterbot|slackbot|discordbot|telegrambot|vercel|uptimerobot|pingdom|ahrefsbot|semrushbot|mj12bot|dotbot|bytespider|gptbot|claudebot|perplexitybot|oai-searchbot|crawler|spider|scraper|prerender/i;
+
+const isAutomatedVisitor = () => {
+  if (typeof navigator === 'undefined') return true;
+  if (navigator.webdriver) return true;
+  const ua = String(navigator.userAgent || '');
+  if (!ua || BOT_UA_REGEX.test(ua)) return true;
+  if (
+    typeof window !== 'undefined' &&
+    window.outerWidth === 0 &&
+    window.outerHeight === 0
+  ) {
+    return true;
+  }
+  return false;
+};
+
 export const trackPageView = async ({ path, pageTitle = '', language = 'en', theme = 'dark' }) => {
   if (!path || path.startsWith('/admin')) return null;
+  if (isAutomatedVisitor()) return null;
   const journey = getVisitorJourney(path);
   const meta = getClientMeta();
   const body = {

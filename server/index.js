@@ -381,7 +381,42 @@ const detectCrawlerName = (ua = '') => {
   if (/linkedinbot/i.test(s)) return 'LinkedInBot';
   if (/whatsapp/i.test(s)) return 'WhatsApp Preview';
   if (/facebookexternalhit|meta-externalagent/i.test(s)) return 'Meta Crawler';
+  if (/slackbot|discordbot|telegrambot|twitterbot/i.test(s)) return 'Social Preview Bot';
+  if (/vercel/i.test(s)) return 'Vercel Preview Bot';
+  if (/lighthouse|pagespeed|ptst/i.test(s)) return 'Lighthouse / Speed Bot';
+  if (/ahrefsbot|semrushbot|mj12bot|dotbot|bytespider/i.test(s)) return 'SEO Scraper Bot';
+  if (/headlesschrome|puppeteer|playwright|phantomjs|selenium/i.test(s)) return 'Headless Bot';
   return '';
+};
+
+const CLOUD_BOT_ISP_REGEX =
+  /amazon\.com|amazonaws|google cloud|google llc|microsoft corporation|digitalocean|linode|vultr|hetzner|ovh|oracle|cloudflare|fastly|vercel/i;
+
+const isCloudHeadlessSignature = (meta = {}, screenResolution = '') => {
+  const os = String(meta.os || '');
+  const isp = String(meta.isp || '');
+  const res = String(screenResolution || '');
+  if (os === 'Linux' && CLOUD_BOT_ISP_REGEX.test(isp)) {
+    if (!res || res === '800x600' || res === '1280x720' || res === '1024x768') {
+      return true;
+    }
+  }
+  return false;
+};
+
+const isBotOrFakeVisit = (req, meta = {}, body = {}) => {
+  const ua = String(req.headers?.['user-agent'] || '');
+  if (detectCrawlerName(ua)) return true;
+  if (
+    /bot|crawler|spider|headless|puppeteer|playwright|phantom|selenium|lighthouse|vercel|prerender|curl|wget|python-requests|axios|go-http-client|node-fetch|undici|http-client/i.test(
+      ua
+    )
+  ) {
+    return true;
+  }
+  if (body.isBot === true) return true;
+  if (isCloudHeadlessSignature(meta, body.screenResolution)) return true;
+  return false;
 };
 
 const recordCrawlerHit = (req, pathLabel = '/') => {
@@ -1144,6 +1179,10 @@ app.post('/api/track', async (req, res) => {
     if (pagePath.startsWith('/admin')) return res.json({ ok: true, skipped: true });
 
     const meta = await extractVisitorMeta(req, body);
+    if (isBotOrFakeVisit(req, meta, body)) {
+      recordCrawlerHit(req, pagePath);
+      return res.json({ ok: true, skipped: 'bot' });
+    }
     const event = {
       path: pagePath,
       pageTitle: String(body.pageTitle || '').slice(0, 160),
@@ -1249,7 +1288,8 @@ app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
       );
     }
 
-    const events = pageFilter ? allEvents.filter((e) => e.path === pageFilter) : allEvents;
+    const humanEvents = allEvents.filter((e) => !isCloudHeadlessSignature(e, e.screenResolution));
+    const events = pageFilter ? humanEvents.filter((e) => e.path === pageFilter) : humanEvents;
     const totalViews = events.length;
     const uniqueSessions = new Set(events.map((e) => e.sessionId || e._id)).size;
     const timedEvents = events.filter((e) => Number(e.durationMs) > 0);
