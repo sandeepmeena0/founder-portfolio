@@ -532,41 +532,6 @@ html.light-mode .admin-shell .glass-card {
 .hero-delay-5 { animation-delay: 380ms; }
 .hero-delay-6 { animation-delay: 160ms; }
 
-/* Linear / Vercel-style Cursor Spotlight on Interactive Cards */
-.glass-card-hover {
-  position: relative;
-}
-
-.glass-card-hover::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  background: radial-gradient(
-    360px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(34, 211, 238, 0.13),
-    rgba(59, 130, 246, 0.05) 35%,
-    transparent 70%
-  );
-  z-index: 1;
-}
-
-.glass-card-hover[data-spotlight="1"]::before {
-  opacity: 1;
-}
-
-html.light-mode .glass-card-hover::before {
-  background: radial-gradient(
-    360px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(14, 116, 144, 0.085),
-    rgba(37, 99, 235, 0.03) 38%,
-    transparent 72%
-  );
-}
-
 /* Smooth Tab / Filter Content Cross-Fade */
 @keyframes tabSwap {
   from {
@@ -628,8 +593,7 @@ html.light-mode .glass-card-hover::before {
   .animate-pulse-line {
     animation: none !important;
   }
-  .glass-card-hover,
-  .glass-card-hover::before {
+  .glass-card-hover {
     transition: none !important;
   }
 }
