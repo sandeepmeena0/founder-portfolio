@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, useParams, Link } from 'react-router-dom';
 import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
@@ -20,18 +20,39 @@ import {
   InsightsPage,
   ContactPage,
 } from './pages/Pages';
-import {
-  UseCasesPage,
-  UseCaseDetailPage,
-  BusinessAIDemosPage,
-  BusinessAIDemoDetailPage,
-  SeoCheckerPage,
-  AccessibilityCheckerPage,
-  WhoHostsPage,
-} from './pages/ResourcePages';
-import { BlogPage, BlogDetailPage } from './pages/BlogPages';
-import { AdminPage } from './pages/AdminPage';
-import { FreeAIMapPage } from './pages/FreeAIMapPage';
+const UseCasesPage = lazy(() =>
+  import('./pages/ResourcePages').then((m) => ({ default: m.UseCasesPage }))
+);
+const UseCaseDetailPage = lazy(() =>
+  import('./pages/ResourcePages').then((m) => ({ default: m.UseCaseDetailPage }))
+);
+const BusinessAIDemosPage = lazy(() =>
+  import('./pages/ResourcePages').then((m) => ({ default: m.BusinessAIDemosPage }))
+);
+const BusinessAIDemoDetailPage = lazy(() =>
+  import('./pages/ResourcePages').then((m) => ({ default: m.BusinessAIDemoDetailPage }))
+);
+const SeoCheckerPage = lazy(() =>
+  import('./pages/ResourcePages').then((m) => ({ default: m.SeoCheckerPage }))
+);
+const AccessibilityCheckerPage = lazy(() =>
+  import('./pages/ResourcePages').then((m) => ({ default: m.AccessibilityCheckerPage }))
+);
+const WhoHostsPage = lazy(() =>
+  import('./pages/ResourcePages').then((m) => ({ default: m.WhoHostsPage }))
+);
+const BlogPage = lazy(() =>
+  import('./pages/BlogPages').then((m) => ({ default: m.BlogPage }))
+);
+const BlogDetailPage = lazy(() =>
+  import('./pages/BlogPages').then((m) => ({ default: m.BlogDetailPage }))
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const FreeAIMapPage = lazy(() =>
+  import('./pages/FreeAIMapPage').then((m) => ({ default: m.FreeAIMapPage }))
+);
 
 function ScrollProgressBar() {
   const barRef = useRef(null);
@@ -534,28 +555,36 @@ function AnimatedRoutes() {
       <SeoManager />
       <PageTracker />
       <AutoPageTranslator routeKey={`${pathname}${search}`} />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/expertise" element={<ExpertisePage />} />
-        <Route path="/portfolio" element={<PortfolioPage />} />
-        <Route path="/ai-lab" element={<AILabPage />} />
-        <Route path="/insights" element={<InsightsPage />} />
-        <Route path="/use-cases" element={<UseCasesPage />} />
-        <Route path="/use-cases/:slug" element={<UseCaseDetailPage />} />
-        <Route path="/business-ai" element={<BusinessAIDemosPage />} />
-        <Route path="/business-ai/:slug" element={<BusinessAIDemoDetailPage />} />
-        <Route path="/ai-map" element={<FreeAIMapPage />} />
-        <Route path="/tools/seo-checker" element={<SeoCheckerPage />} />
-        <Route path="/tools/accessibility-checker" element={<AccessibilityCheckerPage />} />
-        <Route path="/tools/who-hosts-my-website" element={<WhoHostsPage />} />
-        <Route path="/blog" element={<BlogPage />} />
-        <Route path="/blog/:slug" element={<BlogDetailPage />} />
-        <Route path="/p/:slug" element={<CustomPageView />} />
-        <Route path="/admin" element={<AdminPage />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="*" element={<NotFound404View />} />
-      </Routes>
+      <Suspense
+        fallback={
+          <div className="min-h-[50vh] flex items-center justify-center">
+            <div className="w-7 h-7 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
+          </div>
+        }
+      >
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/expertise" element={<ExpertisePage />} />
+          <Route path="/portfolio" element={<PortfolioPage />} />
+          <Route path="/ai-lab" element={<AILabPage />} />
+          <Route path="/insights" element={<InsightsPage />} />
+          <Route path="/use-cases" element={<UseCasesPage />} />
+          <Route path="/use-cases/:slug" element={<UseCaseDetailPage />} />
+          <Route path="/business-ai" element={<BusinessAIDemosPage />} />
+          <Route path="/business-ai/:slug" element={<BusinessAIDemoDetailPage />} />
+          <Route path="/ai-map" element={<FreeAIMapPage />} />
+          <Route path="/tools/seo-checker" element={<SeoCheckerPage />} />
+          <Route path="/tools/accessibility-checker" element={<AccessibilityCheckerPage />} />
+          <Route path="/tools/who-hosts-my-website" element={<WhoHostsPage />} />
+          <Route path="/blog" element={<BlogPage />} />
+          <Route path="/blog/:slug" element={<BlogDetailPage />} />
+          <Route path="/p/:slug" element={<CustomPageView />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="*" element={<NotFound404View />} />
+        </Routes>
+      </Suspense>
     </div>
   );
 }

@@ -753,7 +753,7 @@ export const AILabPage = () => {
             </h1>
           </div>
           <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
-            {aiLabMeta.subheadline || 'Internal agents, automation experiments, and AI utilities built by Avinash Gour & the Infotive Solutions lab before rolling out to clients.'}
+            {aiLabMeta.subheadline || 'Internal agents, automation experiments, and AI utilities I prototype and test before rolling them out to clients.'}
           </p>
         </div>
 

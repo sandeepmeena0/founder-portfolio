@@ -5,7 +5,7 @@ export const FOUNDER_INFO = {
   location: 'India • Serving Global Enterprises',
   headline: 'Architecting Autonomous AI Systems That Scale Businesses.',
   subheadline:
-    'I lead a specialized team at Infotive Solutions delivering AI Automation, Website Development, Digital Marketing, and Video Production for modern, high-growth brands.',
+    'I architect AI Automation systems, high-converting websites, digital growth funnels, and video production engines for modern, high-growth brands.',
   image: '/avinash-gour.jpg',
 };
 

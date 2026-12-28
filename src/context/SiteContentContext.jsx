@@ -385,21 +385,21 @@ export const DEFAULT_SITE_CONTENT = {
       { val: '11', label: 'Countries Served' },
     ],
     ctaHeading: 'Have a project that deserves this level of execution?',
-    ctaSub: 'Talk directly with Avinash Gour & the Infotive Solutions engineering team.',
+    ctaSub: 'Talk directly with Avinash Gour about your automation, web, or growth goals.',
   },
   aiLabMeta: {
     eyebrow: 'Experimental R&D Lab',
     headline: "Where tomorrow's autonomous tools are prototyped.",
     subheadline:
-      'Internal agents, automation experiments, and AI utilities built by Avinash Gour & the Infotive Solutions lab before rolling out to clients.',
+      'Internal agents, automation experiments, and AI utilities I prototype and test before rolling them out to clients.',
     ctaHeading: 'Want a custom AI prototype?',
-    ctaSub: 'We ship working MVP agents in 7–14 days.',
+    ctaSub: 'I ship working MVP agents in 7–14 days.',
   },
   contact: {
     eyebrow: "Let's Build Together",
     heading: 'Book a Strategy Call',
     subheading:
-      'Tell Avinash Gour & the Infotive Solutions team what you want to automate, build, or scale.',
+      'Tell me what you want to automate, build, or scale — I reply personally within 24 hours.',
     location: 'India • Serving Global Enterprises',
     responseNote: 'Response within 24 hours',
   },
@@ -409,14 +409,14 @@ export const DEFAULT_SITE_CONTENT = {
   settings: {
     announcementBanner: '',
     footerCtaHeading: 'Ready to scale your operations?',
-    footerCtaSub: 'Book a strategy call with Avinash Gour & the Infotive Solutions team.',
+    footerCtaSub: 'Book a strategy call directly with Avinash Gour.',
     footerCopyright: '',
     webhookUrl: '',
     alertEmail: '',
     autoReplyEnabled: true,
-    autoReplySubject: 'Thanks for reaching out to Avinash Gour • Infotive Solutions',
+    autoReplySubject: 'Thanks for reaching out to Avinash Gour',
     autoReplyMessage:
-      'Hi {{name}},\n\nThank you for connecting with Infotive Solutions! We have received your inquiry and our team will reach back to you within 24 hours.\n\nBest regards,\nAvinash Gour',
+      'Hi {{name}},\n\nThank you for reaching out! I have received your message and will get back to you within 24 hours.\n\nBest regards,\nAvinash Gour',
     whatsappNumber: '',
     whatsappPrefill: "Hi Avinash, I'm interested in discussing an AI/Automation or Web project.",
     whatsappAutoOpen: false,
