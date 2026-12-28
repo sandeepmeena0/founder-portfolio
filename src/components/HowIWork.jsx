@@ -60,7 +60,10 @@ export const HowIWork = () => {
         </div>
 
         {/* Active Step Detail Card */}
-        <div className="glass-card rounded-3xl p-6 sm:p-8 border border-white/10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+        <div
+          key={activeStep.id}
+          className="animate-tab-swap glass-card rounded-3xl p-6 sm:p-8 border border-white/10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8"
+        >
           <div className="max-w-2xl">
             <div className="text-xs font-mono text-cyan-400 uppercase tracking-wider mb-2">
               Stage {activeStep.number} — {activeStep.title}

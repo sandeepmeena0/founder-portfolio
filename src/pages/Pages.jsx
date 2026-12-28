@@ -24,6 +24,7 @@ import { ChallengeSelector } from '../components/ChallengeSelector';
 import { DigitalImpactMap } from '../components/DigitalImpactMap';
 import { BehindTheSystems3D } from '../components/BehindTheSystems3D';
 import { ScrollReveal } from '../components/ScrollReveal';
+import { CountUpMetric } from '../components/MotionPrimitives';
 import { FOUNDER_INFO, INSIGHTS } from '../data/portfolioData';
 import { useLang } from '../context/LanguageContext';
 
@@ -81,13 +82,15 @@ export const HomePage = () => {
 
           <div className="grid md:grid-cols-3 gap-6">
             {testimonials.map((item, idx) => (
-              <div key={`${item.author}-${idx}`} className="glass-card rounded-3xl p-6 flex flex-col justify-between">
-                <p className="text-sm text-slate-300 leading-relaxed italic">{item.quote}</p>
-                <div className="mt-5 pt-4 border-t border-white/10">
-                  <div className="font-display font-bold text-white text-sm">{item.author}</div>
-                  <div className="text-xs font-mono text-cyan-400">{item.role}</div>
+              <ScrollReveal key={`${item.author}-${idx}`} delay={idx * 90} className="h-full">
+                <div className="glass-card glass-card-hover rounded-3xl p-6 h-full flex flex-col justify-between">
+                  <p className="text-sm text-slate-300 leading-relaxed italic">{item.quote}</p>
+                  <div className="mt-5 pt-4 border-t border-white/10">
+                    <div className="font-display font-bold text-white text-sm">{item.author}</div>
+                    <div className="text-xs font-mono text-cyan-400">{item.role}</div>
+                  </div>
                 </div>
-              </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
@@ -140,7 +143,7 @@ export const AboutPage = () => {
             ).map((st, idx) => (
               <div key={idx}>
                 <div className={`font-display text-3xl font-bold ${idx === 1 ? 'text-cyan-400' : 'text-white'}`}>
-                  {st.val}
+                  <CountUpMetric value={st.val} />
                 </div>
                 <div className="text-xs font-mono text-slate-400 mt-1">{st.label}</div>
               </div>
@@ -778,7 +781,10 @@ export const AILabPage = () => {
 
         {/* Interactive Live Console Spotlight */}
         {spotlight && (
-          <div className="glass-card rounded-3xl p-7 sm:p-9 border border-cyan-500/25 grid lg:grid-cols-12 gap-8 items-center">
+          <div
+            key={`${statusFilter}-${spotlight.name}`}
+            className="animate-tab-swap glass-card rounded-3xl p-7 sm:p-9 border border-cyan-500/25 grid lg:grid-cols-12 gap-8 items-center"
+          >
             <div className="lg:col-span-6 space-y-4">
               <span className="inline-flex items-center gap-2 text-[11px] font-mono px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />

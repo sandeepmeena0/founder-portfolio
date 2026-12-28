@@ -57,7 +57,10 @@ export const ChallengeSelector = () => {
           </div>
 
           {/* Right: Tailored Solution */}
-          <div className="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 border border-cyan-500/20 flex flex-col justify-between">
+          <div
+            key={current.id}
+            className="animate-tab-swap lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 border border-cyan-500/20 flex flex-col justify-between"
+          >
             <div>
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-slate-300 text-xs font-mono mb-4">
                 <span className="text-cyan-400 font-semibold">Challenge:</span> {current.painPoint}

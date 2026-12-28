@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation, useParams, Link } from 'reac
 import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { CursorSpotlight } from './components/MotionPrimitives';
 import { LanguageProvider, AutoPageTranslator, useLang } from './context/LanguageContext';
 import { SiteContentProvider, useSiteContent } from './context/SiteContentContext';
 import { trackPageView, trackPageDuration, getPageLoadMs, emitEngagementHint } from './utils/tracker';
@@ -595,6 +596,7 @@ function AppShell() {
 
   return (
     <div className="relative z-10 flex-1 flex flex-col">
+      <CursorSpotlight disabled={isAdminRoute} />
       {!isAdminRoute && <Navbar />}
       <main className="flex-1">
         <AnimatedRoutes />

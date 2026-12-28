@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowRight, Bot, Layers, Zap, Sparkles, CheckCircle2, Cpu } from 'lucide-react';
 import { useSiteContent } from '../context/SiteContentContext';
 import { useLang } from '../context/LanguageContext';
+import { CountUpMetric } from './MotionPrimitives';
+import { ScrollReveal } from './ScrollReveal';
 
 export const Hero = () => {
   const { t } = useLang();
@@ -9,6 +11,32 @@ export const Hero = () => {
   const founder = siteContent.founder;
   const ventures = siteContent.ventures;
   const home = siteContent.home || {};
+  const portraitRef = useRef(null);
+
+  // Subtle GPU-only scroll parallax on founder portrait
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return undefined;
+
+    let rafId = 0;
+    const updateParallax = () => {
+      rafId = 0;
+      const el = portraitRef.current;
+      if (!el) return;
+      const y = window.scrollY;
+      if (y > 1100) return;
+      el.style.transform = `translate3d(0, ${Math.round(y * 0.08 * 10) / 10}px, 0)`;
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateParallax);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
   return (
     <section id="home" className="relative pt-24 pb-20 lg:pt-28 lg:pb-24 overflow-hidden">
       {/* Hero-only subtle faded grid */}
@@ -21,25 +49,31 @@ export const Hero = () => {
         <div className="grid lg:grid-cols-12 gap-14 items-center">
           {/* Left: Positioning & Headline */}
           <div className="lg:col-span-7 space-y-8">
-            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] border border-cyan-500/30 text-cyan-300 text-xs font-mono tracking-wider shadow-inner">
+            <div className="hero-rise hero-delay-1 inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] border border-cyan-500/30 text-cyan-300 text-xs font-mono tracking-wider shadow-inner">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               {home.badge || t.hero.badge}
             </div>
 
             <h1 className="font-display text-4xl sm:text-6xl lg:text-[64px] font-bold tracking-tight text-white leading-[1.04]">
-              {home.h1a || t.hero.h1a}{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-400">
-                {home.h1b || t.hero.h1b}
+              <span className="hero-mask-wrap">
+                <span className="hero-mask-line hero-delay-1">{home.h1a || t.hero.h1a}</span>
               </span>{' '}
-              {home.h1c || t.hero.h1c}
+              <span className="hero-mask-wrap">
+                <span className="hero-mask-line hero-delay-2 text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-400">
+                  {home.h1b || t.hero.h1b}
+                </span>
+              </span>{' '}
+              <span className="hero-mask-wrap">
+                <span className="hero-mask-line hero-delay-3">{home.h1c || t.hero.h1c}</span>
+              </span>
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-300/90 max-w-2xl leading-relaxed font-normal">
+            <p className="hero-rise hero-delay-3 text-base sm:text-lg text-slate-300/90 max-w-2xl leading-relaxed font-normal">
               {home.subheadline || t.hero.sub}
             </p>
 
             {/* Dual CTAs */}
-            <div className="flex flex-wrap items-center gap-4 pt-1">
+            <div className="hero-rise hero-delay-4 flex flex-wrap items-center gap-4 pt-1">
               <a
                 href="#systems-3d"
                 className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full font-semibold text-sm bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 hover:from-cyan-300 hover:to-blue-500 shadow-[0_0_30px_rgba(34,211,238,0.35)] transition-all duration-300"
@@ -57,7 +91,7 @@ export const Hero = () => {
             </div>
 
             {/* Precision Metrics Bar */}
-            <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/10 max-w-lg">
+            <div className="hero-rise hero-delay-5 grid grid-cols-3 gap-6 pt-6 border-t border-white/10 max-w-lg">
               {(home.metrics && home.metrics.length > 0
                 ? home.metrics
                 : [
@@ -77,7 +111,7 @@ export const Hero = () => {
                         idx === 1 ? 'text-cyan-400' : 'text-white'
                       }`}
                     >
-                      {m.val}
+                      <CountUpMetric value={m.val} />
                     </div>
                     <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
                       {displayLabel}
@@ -89,8 +123,8 @@ export const Hero = () => {
           </div>
 
           {/* Right: Founder Portrait with Floating Telemetry HUD */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <div className="relative w-full max-w-[400px]">
+          <div className="hero-rise hero-delay-6 lg:col-span-5 flex justify-center lg:justify-end">
+            <div ref={portraitRef} className="relative w-full max-w-[400px] will-change-transform">
               {/* Subtle ambient halo */}
               <div className="absolute -inset-2 rounded-[28px] bg-gradient-to-tr from-cyan-500/30 via-blue-500/15 to-indigo-500/30 blur-xl opacity-75" />
 
@@ -141,35 +175,36 @@ export const Hero = () => {
           </div>
           <div className="grid md:grid-cols-3 gap-6">
             {ventures.map((v, idx) => (
-              <a
-                key={v.name}
-                href={v.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass-card glass-card-hover rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden cursor-pointer block"
-              >
-                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent" />
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                      {v.badge}
-                    </span>
-                    {idx === 0 ? (
-                      <Layers className="w-4 h-4 text-slate-400" />
-                    ) : idx === 1 ? (
-                      <Zap className="w-4 h-4 text-cyan-400" />
-                    ) : (
-                      <Bot className="w-4 h-4 text-indigo-400" />
-                    )}
+              <ScrollReveal key={v.name} delay={idx * 90} className="h-full">
+                <a
+                  href={v.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="glass-card glass-card-hover rounded-2xl p-6 h-full flex flex-col justify-between relative overflow-hidden cursor-pointer block"
+                >
+                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent" />
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                        {v.badge}
+                      </span>
+                      {idx === 0 ? (
+                        <Layers className="w-4 h-4 text-slate-400" />
+                      ) : idx === 1 ? (
+                        <Zap className="w-4 h-4 text-cyan-400" />
+                      ) : (
+                        <Bot className="w-4 h-4 text-indigo-400" />
+                      )}
+                    </div>
+                    <h3 className="font-display font-bold text-white text-xl">{v.name}</h3>
+                    <p className="text-sm text-slate-400 mt-1.5 leading-relaxed">{v.tagline}</p>
                   </div>
-                  <h3 className="font-display font-bold text-white text-xl">{v.name}</h3>
-                  <p className="text-sm text-slate-400 mt-1.5 leading-relaxed">{v.tagline}</p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs">
-                  <span className="text-slate-400 font-medium">{v.role}</span>
-                  <span className="font-mono text-cyan-300 font-semibold">{v.metric}</span>
-                </div>
-              </a>
+                  <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs">
+                    <span className="text-slate-400 font-medium">{v.role}</span>
+                    <span className="font-mono text-cyan-300 font-semibold">{v.metric}</span>
+                  </div>
+                </a>
+              </ScrollReveal>
             ))}
           </div>
         </div>

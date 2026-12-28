@@ -12,7 +12,9 @@ export const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [resOpen, setResOpen] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
+  const [navPill, setNavPill] = useState({ left: 0, width: 0, visible: false });
   const dropdownRef = useRef(null);
+  const desktopNavRef = useRef(null);
   const { pathname } = useLocation();
 
   const NAV_LINKS = [
@@ -90,6 +92,32 @@ export const Navbar = () => {
     };
   }, [mobileOpen]);
 
+  // Smooth sliding active pill indicator on desktop navbar
+  useEffect(() => {
+    const updatePill = () => {
+      const nav = desktopNavRef.current;
+      if (!nav) return;
+      const activeEl = nav.querySelector('a[aria-current="page"]');
+      if (activeEl) {
+        const navRect = nav.getBoundingClientRect();
+        const elRect = activeEl.getBoundingClientRect();
+        setNavPill({
+          left: elRect.left - navRect.left,
+          width: elRect.width,
+          visible: true,
+        });
+      } else {
+        setNavPill((prev) => ({ ...prev, visible: false }));
+      }
+    };
+    const raf = requestAnimationFrame(updatePill);
+    window.addEventListener('resize', updatePill, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updatePill);
+    };
+  }, [pathname, lang]);
+
   const LANGS = [
     { code: 'en', label: 'EN' },
     { code: 'es', label: 'ES' },
@@ -114,17 +142,31 @@ export const Navbar = () => {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-1 bg-white/[0.03] border border-white/[0.07] rounded-full px-2 py-1.5 backdrop-blur-md">
+        <nav
+          ref={desktopNavRef}
+          className="relative hidden lg:flex items-center gap-1 bg-white/[0.03] border border-white/[0.07] rounded-full px-2 py-1.5 backdrop-blur-md"
+        >
+          {/* Sliding Active Pill */}
+          <span
+            aria-hidden="true"
+            style={{
+              width: `${navPill.width}px`,
+              transform: `translate3d(${navPill.left}px, 0, 0)`,
+              opacity: navPill.visible ? 1 : 0,
+              transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            }}
+            className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 rounded-full bg-cyan-500/20 border border-cyan-500/35 shadow-[0_0_20px_rgba(34,211,238,0.18)] transition-[transform,width,opacity] duration-300"
+          />
           {NAV_LINKS.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `px-3 py-1.5 text-sm rounded-full transition-all duration-200 font-medium whitespace-nowrap ${
+                `relative z-10 px-3 py-1.5 text-sm rounded-full transition-colors duration-200 font-medium whitespace-nowrap ${
                   isActive
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                    : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
+                    ? 'text-cyan-300'
+                    : 'text-slate-300 hover:text-white'
                 }`
               }
             >
@@ -133,18 +175,18 @@ export const Navbar = () => {
           ))}
 
           {/* Insights/Res Dropdown (click only) */}
-          <div className="relative" ref={dropdownRef}>
+          <div className="relative z-10" ref={dropdownRef}>
             <button
               type="button"
               onClick={() => setResOpen(!resOpen)}
               className="inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-full transition-all duration-200 font-medium text-slate-300 hover:text-white hover:bg-white/[0.07] cursor-pointer whitespace-nowrap"
             >
               {t.nav.resources}
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${resOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${resOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {resOpen && (
-              <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[740px] z-50">
+              <div className="animate-dropdown-enter absolute left-1/2 top-full pt-3 w-[740px] z-50">
                 <div className="bg-[#0B0F17] rounded-2xl p-5 border border-white/15 shadow-2xl shadow-black/80 grid grid-cols-3 gap-5">
                   <div>
                     <div className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 mb-3">
@@ -235,10 +277,10 @@ export const Navbar = () => {
           <NavLink
             to="/contact"
             className={({ isActive }) =>
-              `px-3 py-1.5 text-sm rounded-full transition-all duration-200 font-medium whitespace-nowrap ${
+              `relative z-10 px-3 py-1.5 text-sm rounded-full transition-colors duration-200 font-medium whitespace-nowrap ${
                 isActive
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                  : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
+                  ? 'text-cyan-300'
+                  : 'text-slate-300 hover:text-white'
               }`
             }
           >
@@ -309,7 +351,7 @@ export const Navbar = () => {
         <div
           data-lenis-prevent
           style={{ WebkitOverflowScrolling: 'touch' }}
-          className="lg:hidden bg-[#0B0F17] border-b border-white/10 px-4 py-4 space-y-1 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain touch-pan-y shadow-2xl"
+          className="animate-drawer-enter lg:hidden bg-[#0B0F17] border-b border-white/10 px-4 py-4 space-y-1 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain touch-pan-y shadow-2xl"
         >
           {/* Language Selector inside Mobile Drawer */}
           <div className="flex items-center justify-between px-4 py-2 mb-2 rounded-xl bg-white/[0.04] border border-white/10">
