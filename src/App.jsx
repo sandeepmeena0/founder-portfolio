@@ -337,8 +337,8 @@ function SeoManager() {
 
     if (pathname.startsWith('/admin')) {
       applyPageSeo({
-        title: 'Infotive Admin Panel',
-        description: 'Infotive Solutions internal administration portal.',
+        title: 'Avinash Gour — Admin Panel',
+        description: 'Personal portfolio & content administration portal for Avinash Gour.',
         path: pathname,
         noindex: true,
         jsonLd: null,
@@ -348,7 +348,7 @@ function SeoManager() {
 
     if (isPageHidden(pathname)) {
       applyPageSeo({
-        title: 'Page Unavailable — Avinash Gour | Infotive Solutions',
+        title: 'Page Unavailable — Avinash Gour',
         description: 'This page is currently unavailable.',
         path: pathname,
         noindex: true,
@@ -375,7 +375,7 @@ function SeoManager() {
       );
       if (customPage) {
         applyPageSeo({
-          title: `${customPage.title} — Avinash Gour | Infotive Solutions`,
+          title: `${customPage.title} — Avinash Gour`,
           description: customPage.subtitle || String(customPage.body || '').slice(0, 155),
           path: pathname,
           jsonLd: {
@@ -396,7 +396,7 @@ function SeoManager() {
     const entry = seoMap[pathname];
     if (!entry) {
       applyPageSeo({
-        title: '404 — Page Not Found | Avinash Gour & Infotive Solutions',
+        title: '404 — Page Not Found | Avinash Gour',
         description: 'The requested page could not be found.',
         path: pathname,
         noindex: true,

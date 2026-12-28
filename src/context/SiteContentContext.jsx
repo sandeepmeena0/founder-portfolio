@@ -67,7 +67,7 @@ export const DEFAULT_CHATBOT_FAQS = [
 
 export const DEFAULT_SEO_PAGES = {
   '/': {
-    title: 'Avinash Gour — Founder, AI Automation Architect & Infotive Solutions',
+    title: 'Avinash Gour — AI & Automation Architect',
     description:
       'Architecting autonomous AI agents, n8n/Make workflows, high-converting Webflow & MERN websites, and performance growth systems.',
     keywords:
@@ -76,7 +76,7 @@ export const DEFAULT_SEO_PAGES = {
     robots: 'index, follow',
   },
   '/about': {
-    title: 'About Avinash Gour — Infotive Solutions & Code of School',
+    title: 'About Avinash Gour — Founder & AI Architect',
     description:
       'Meet Avinash Gour and the engineering, automation, marketing, and creative team behind Infotive Solutions.',
     keywords: 'Avinash Gour, Infotive Solutions founder, Code of School, AI engineering team',
@@ -92,7 +92,7 @@ export const DEFAULT_SEO_PAGES = {
     robots: 'index, follow',
   },
   '/portfolio': {
-    title: 'Portfolio & Case Studies — Infotive Solutions',
+    title: 'Portfolio & Case Studies — Avinash Gour',
     description:
       'Browse real AI agents, n8n automation systems, Webflow builds, MERN portals, and digital growth case studies across 11 countries.',
     keywords: 'AI automation case studies, Webflow portfolio, n8n project examples, Infotive Solutions work',
@@ -108,7 +108,7 @@ export const DEFAULT_SEO_PAGES = {
     robots: 'index, follow',
   },
   '/use-cases': {
-    title: 'AI & Web Use Cases by Business Type — Infotive Solutions',
+    title: 'AI & Web Use Cases — Avinash Gour',
     description:
       'See real workflows for n8n CRM automation, Webflow + AI sites, MERN portals, performance ads, and brand films.',
     keywords: 'AI automation use cases, n8n CRM workflow, Webflow AI integration, digital marketing funnels',
@@ -116,7 +116,7 @@ export const DEFAULT_SEO_PAGES = {
     robots: 'index, follow',
   },
   '/business-ai': {
-    title: 'Business AI Workflow Demos — Infotive Solutions',
+    title: 'Business AI Workflow Demos — Avinash Gour',
     description:
       'Interactive walkthroughs showing how customer requests move from AI chat into your CRM with human approval.',
     keywords: 'business AI demos, AI intake workflow, CRM handoff automation',
@@ -124,7 +124,7 @@ export const DEFAULT_SEO_PAGES = {
     robots: 'index, follow',
   },
   '/blog': {
-    title: 'Blog & Playbooks — Avinash Gour & Infotive Solutions',
+    title: 'Blog & Playbooks — Avinash Gour',
     description:
       'Field-tested blueprints on AI agents, workflow automation, web engineering, SEO, and digital growth.',
     keywords: 'AI agents blog, n8n automation guide, Webflow engineering, digital growth playbooks',
@@ -140,7 +140,7 @@ export const DEFAULT_SEO_PAGES = {
     robots: 'index, follow',
   },
   '/tools/seo-checker': {
-    title: 'Free Website SEO Checker — Infotive Solutions',
+    title: 'Free Website SEO Checker — Avinash Gour',
     description:
       'Instantly audit meta tags, heading hierarchy, canonical URLs, Open Graph previews, and technical SEO readiness for any website.',
     keywords: 'free SEO checker, website SEO audit, meta tag checker, Infotive Solutions',
@@ -148,7 +148,7 @@ export const DEFAULT_SEO_PAGES = {
     robots: 'index, follow',
   },
   '/tools/accessibility-checker': {
-    title: 'Free Website Accessibility Checker — Infotive Solutions',
+    title: 'Free Website Accessibility Checker — Avinash Gour',
     description:
       'Check WCAG compliance, keyboard navigation, contrast, and ARIA accessibility issues across your pages.',
     keywords: 'accessibility checker, WCAG audit tool, web accessibility scan',
@@ -156,7 +156,7 @@ export const DEFAULT_SEO_PAGES = {
     robots: 'index, follow',
   },
   '/tools/who-hosts-my-website': {
-    title: 'Who Hosts My Website Lookup Tool — Infotive Solutions',
+    title: 'Who Hosts My Website Lookup Tool — Avinash Gour',
     description:
       'Quickly look up hosting infrastructure, cloud provider, CDN network, DNS records, and tech stack details for any website domain.',
     keywords: 'who hosts my website, website hosting lookup, CDN and DNS checker',
@@ -172,7 +172,7 @@ export const DEFAULT_SEO_PAGES = {
     robots: 'index, follow',
   },
   '/contact': {
-    title: 'Book a Strategy Call — Avinash Gour & Infotive Solutions',
+    title: 'Book a Strategy Call — Avinash Gour',
     description:
       'Tell Avinash Gour and Infotive Solutions what you want to automate, build, or scale. Fast response within 24 business hours.',
     keywords: 'book strategy call Avinash Gour, contact Infotive Solutions, hire AI automation agency',

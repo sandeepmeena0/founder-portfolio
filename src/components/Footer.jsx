@@ -92,7 +92,7 @@ export const Footer = () => {
         <div className="mt-12 pt-6 border-t border-white/10 text-center text-xs text-slate-500 font-mono">
           <span>
             {settings?.footerCopyright ||
-              `© ${CURRENT_YEAR} ${founder.name || 'Avinash Gour'} • Infotive Solutions. All rights reserved.`}
+              `© ${CURRENT_YEAR} ${founder.name || 'Avinash Gour'}. All rights reserved.`}
           </span>
         </div>
       </div>

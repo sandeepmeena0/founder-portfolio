@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const SITE_NAME = 'Avinash Gour — Infotive Solutions';
+const SITE_NAME = 'Avinash Gour';
 const DEFAULT_IMAGE = '/avinash-gour.jpg';
 const DEFAULT_KEYWORDS =
   'Avinash Gour, Infotive Solutions, AI Automation Architect, AI Agents, n8n Automation, Make Workflows, Webflow Development, MERN Stack, Digital Marketing, Code of School';
@@ -274,7 +274,7 @@ export const useBlogSeo = (blog) => {
     const updatedIso = blog.updatedAt ? new Date(blog.updatedAt).toISOString() : createdIso;
     const fullTitle = blog.seoTitle?.trim()
       ? blog.seoTitle.trim()
-      : `${blog.title} — Avinash Gour | Infotive Solutions`;
+      : `${blog.title} — Avinash Gour`;
     const metaDesc = (blog.seoDescription || blog.excerpt || '').trim();
     const canonicalPath =
       blog.canonicalUrl && String(blog.canonicalUrl).trim().startsWith('/')

@@ -1251,11 +1251,11 @@ export const AdminPage = () => {
             </div>
             <div className="min-w-0">
               <div className="font-display font-bold text-sm text-white leading-tight truncate">
-                Infotive Admin
+                Avinash Gour
               </div>
               <div className="text-[10px] font-mono text-emerald-400 flex items-center gap-1.5 truncate">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                Live Workspace
+                Portfolio Admin
               </div>
             </div>
           </Link>
