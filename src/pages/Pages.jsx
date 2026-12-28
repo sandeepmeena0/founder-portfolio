@@ -24,7 +24,6 @@ import { ChallengeSelector } from '../components/ChallengeSelector';
 import { DigitalImpactMap } from '../components/DigitalImpactMap';
 import { BehindTheSystems3D } from '../components/BehindTheSystems3D';
 import { ScrollReveal } from '../components/ScrollReveal';
-import { CountUpMetric } from '../components/MotionPrimitives';
 import { FOUNDER_INFO, INSIGHTS } from '../data/portfolioData';
 import { useLang } from '../context/LanguageContext';
 
@@ -143,7 +142,7 @@ export const AboutPage = () => {
             ).map((st, idx) => (
               <div key={idx}>
                 <div className={`font-display text-3xl font-bold ${idx === 1 ? 'text-cyan-400' : 'text-white'}`}>
-                  <CountUpMetric value={st.val} />
+                  {st.val}
                 </div>
                 <div className="text-xs font-mono text-slate-400 mt-1">{st.label}</div>
               </div>
@@ -343,7 +342,7 @@ export const ExpertisePage = () => {
             {(expertise.stats || []).map((st, idx) => (
               <div key={idx}>
                 <span className={`font-bold text-lg font-display block ${idx === 1 ? 'text-cyan-400' : 'text-white'}`}>
-                  <CountUpMetric value={st.val} />
+                  {st.val}
                 </span>
                 {st.label}
               </div>
@@ -668,9 +667,7 @@ export const PortfolioPage = () => {
             { val: '11', label: 'Countries Served' },
           ]).map((s, idx) => (
             <div key={idx}>
-              <div className="font-display text-4xl font-bold text-white">
-                <CountUpMetric value={s.val} />
-              </div>
+              <div className="font-display text-4xl font-bold text-white">{s.val}</div>
               <div className="text-xs font-mono text-cyan-400 mt-1 uppercase tracking-wider">{s.label}</div>
             </div>
           ))}

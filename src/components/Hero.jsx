@@ -2,7 +2,6 @@ import React, { useEffect, useRef } from 'react';
 import { ArrowRight, Bot, Layers, Zap, Sparkles, CheckCircle2, Cpu } from 'lucide-react';
 import { useSiteContent } from '../context/SiteContentContext';
 import { useLang } from '../context/LanguageContext';
-import { CountUpMetric } from './MotionPrimitives';
 import { ScrollReveal } from './ScrollReveal';
 
 export const Hero = () => {
@@ -111,7 +110,7 @@ export const Hero = () => {
                         idx === 1 ? 'text-cyan-400' : 'text-white'
                       }`}
                     >
-                      <CountUpMetric value={m.val} />
+                      {m.val}
                     </div>
                     <div className="text-xs font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
                       {displayLabel}
