@@ -133,7 +133,7 @@ export const FreeAIMapPage = () => {
     <div className="pt-28 pb-24">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
         {/* Hero */}
-        <div className="text-center max-w-3xl mx-auto space-y-5">
+        <div className="hero-rise hero-delay-1 text-center max-w-3xl mx-auto space-y-5">
           <div className="text-xs font-mono text-slate-400">
             <Link to="/" className="hover:text-white">Home</Link> ›{' '}
             <span className="text-cyan-400">Free Growth Plan</span>

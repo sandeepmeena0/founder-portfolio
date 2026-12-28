@@ -110,7 +110,7 @@ export const AboutPage = () => {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
       {/* Editorial Hero */}
       <div className="grid lg:grid-cols-12 gap-12 items-center">
-        <div className="lg:col-span-7 space-y-6">
+        <div className="hero-rise hero-delay-1 lg:col-span-7 space-y-6">
           <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
             {about.eyebrow || 'About The Founder & Team'}
           </span>
@@ -151,8 +151,8 @@ export const AboutPage = () => {
           </div>
         </div>
 
-        <div className="lg:col-span-5">
-          <div className="glass-card rounded-3xl p-3 max-w-sm mx-auto">
+        <div className="hero-rise hero-delay-3 lg:col-span-5">
+          <div className="glass-card glass-card-hover rounded-3xl p-3 max-w-sm mx-auto">
             <img
               src={founder.image || FOUNDER_INFO.image}
               alt={founder.name || FOUNDER_INFO.name}
@@ -271,6 +271,7 @@ export const AboutPage = () => {
       </div>
 
       {/* 06 • Beyond Business */}
+      <ScrollReveal>
       <div className="pt-12 border-t border-white/10 space-y-6">
         <div>
           <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
@@ -293,6 +294,7 @@ export const AboutPage = () => {
           ))}
         </div>
       </div>
+      </ScrollReveal>
     </div>
   </div>
   );
@@ -326,7 +328,7 @@ export const ExpertisePage = () => {
     <div className="pt-32 pb-24">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
         {/* Editorial Header */}
-        <div className="max-w-3xl space-y-5">
+        <div className="hero-rise hero-delay-1 max-w-3xl space-y-5">
           <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
             {expertise.eyebrow || 'What We Do Best'}
           </span>
@@ -341,7 +343,7 @@ export const ExpertisePage = () => {
             {(expertise.stats || []).map((st, idx) => (
               <div key={idx}>
                 <span className={`font-bold text-lg font-display block ${idx === 1 ? 'text-cyan-400' : 'text-white'}`}>
-                  {st.val}
+                  <CountUpMetric value={st.val} />
                 </span>
                 {st.label}
               </div>
@@ -366,7 +368,10 @@ export const ExpertisePage = () => {
             ))}
           </div>
 
-          <div className="glass-card rounded-3xl overflow-hidden grid lg:grid-cols-12 border border-cyan-500/20">
+          <div
+            key={activePillar.num}
+            className="animate-tab-swap glass-card glass-card-hover rounded-3xl overflow-hidden grid lg:grid-cols-12 border border-cyan-500/20"
+          >
             <div className="lg:col-span-6 h-64 lg:h-auto min-h-[280px] overflow-hidden bg-slate-900">
               <img
                 src={activePillar.img}
@@ -533,7 +538,7 @@ export const PortfolioPage = () => {
     <div className="pt-32 pb-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Editorial Header + Filter */}
-        <div className="space-y-6">
+        <div className="hero-rise hero-delay-1 space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl">
               <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
@@ -609,7 +614,7 @@ export const PortfolioPage = () => {
         )}
 
         {/* Asymmetric Bento Grid (varied widths for premium visual rhythm) */}
-        <div className="grid lg:grid-cols-12 gap-6">
+        <div key={filter} className="animate-tab-swap grid lg:grid-cols-12 gap-6">
           {rest.map((cs, idx) => {
             const isWide = idx === 0 || idx === 3;
             return (
@@ -663,7 +668,9 @@ export const PortfolioPage = () => {
             { val: '11', label: 'Countries Served' },
           ]).map((s, idx) => (
             <div key={idx}>
-              <div className="font-display text-4xl font-bold text-white">{s.val}</div>
+              <div className="font-display text-4xl font-bold text-white">
+                <CountUpMetric value={s.val} />
+              </div>
               <div className="text-xs font-mono text-cyan-400 mt-1 uppercase tracking-wider">{s.label}</div>
             </div>
           ))}
@@ -745,7 +752,7 @@ export const AILabPage = () => {
     <div className="pt-32 pb-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Editorial Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="hero-rise hero-delay-1 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl">
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
               <FlaskConical className="w-4 h-4" />
@@ -910,19 +917,20 @@ export const AILabPage = () => {
 export const InsightsPage = () => (
   <div className="pt-32 pb-24">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
+      <div className="hero-rise hero-delay-1 flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-cyan-400">
         <BookOpen className="w-4 h-4" />
         Insights &amp; Resources
       </div>
-      <h1 className="font-display text-4xl sm:text-5xl font-bold text-white mt-2 mb-4">
+      <h1 className="hero-rise hero-delay-2 font-display text-4xl sm:text-5xl font-bold text-white mt-2 mb-4">
         Insights / Res
       </h1>
-      <p className="text-slate-400 max-w-2xl mb-12">
+      <p className="hero-rise hero-delay-3 text-slate-400 max-w-2xl mb-12">
         Playbooks, architecture breakdowns, and growth strategies from Infotive Solutions &amp; Code of School.
       </p>
       <div className="grid md:grid-cols-3 gap-6">
-        {INSIGHTS.map((post) => (
-          <div key={post.title} className="glass-card glass-card-hover rounded-2xl p-6">
+        {INSIGHTS.map((post, idx) => (
+          <ScrollReveal key={post.title} delay={idx * 60}>
+            <div className="glass-card glass-card-hover rounded-2xl p-6 h-full">
             <div className="flex items-center justify-between text-xs font-mono text-slate-400 mb-3">
               <span className="text-cyan-400">{post.tag}</span>
               <span>{post.readTime}</span>
@@ -931,7 +939,8 @@ export const InsightsPage = () => (
               {post.title}
             </h2>
             <div className="mt-4 text-xs font-mono text-slate-500">{post.date}</div>
-          </div>
+            </div>
+          </ScrollReveal>
         ))}
       </div>
     </div>
@@ -969,7 +978,7 @@ export const ContactPage = () => {
   return (
     <div className="pt-32 pb-24">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-5 space-y-6">
+        <div className="hero-rise hero-delay-1 lg:col-span-5 space-y-6">
           <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">
             {contact.eyebrow || "Let's Build Together"}
           </span>
@@ -992,7 +1001,7 @@ export const ContactPage = () => {
           </div>
         </div>
 
-        <div className="lg:col-span-7 glass-card rounded-3xl p-8 border border-cyan-500/20">
+        <div className="hero-rise hero-delay-3 lg:col-span-7 glass-card rounded-3xl p-8 border border-cyan-500/20">
           {submitted ? (
             <div className="text-center py-10 space-y-3">
               <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />

@@ -84,7 +84,7 @@ export const UseCasesPage = () => {
   return (
     <div className="pt-32 pb-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        <div className="text-center max-w-3xl mx-auto">
+        <div className="hero-rise hero-delay-1 text-center max-w-3xl mx-auto">
           <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">Learn • Use Cases</span>
           <h1 className="font-display text-4xl sm:text-5xl font-bold text-white mt-2">
             What this looks like for your kind of business.
@@ -525,7 +525,7 @@ export const BusinessAIDemosPage = () => {
   return (
     <div className="pt-32 pb-24">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        <div className="text-center max-w-3xl mx-auto">
+        <div className="hero-rise hero-delay-1 text-center max-w-3xl mx-auto">
           <span className="text-xs font-mono uppercase tracking-widest text-cyan-400">Business AI Workflow Demos</span>
           <h1 className="font-display text-4xl sm:text-5xl font-bold text-white mt-2">
             See the handoff before you buy the connection.
@@ -806,7 +806,7 @@ export const SeoCheckerPage = () => {
   return (
     <div className="pt-32 pb-24">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="text-center">
+        <div className="hero-rise hero-delay-1 text-center">
           <div className="text-xs font-mono text-slate-400 mb-3">Home › Tools › SEO checker</div>
           <span className="inline-block text-[11px] font-mono px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-cyan-300 mb-4">
             Free • 20 seconds • no signup
@@ -938,7 +938,7 @@ export const WhoHostsPage = () => {
   return (
     <div className="pt-32 pb-24">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="text-center">
+        <div className="hero-rise hero-delay-1 text-center">
           <div className="text-xs font-mono text-slate-400 mb-3">
             <Link to="/" className="hover:text-white">Home</Link> › Tools › Who hosts my website?
           </div>
@@ -1040,7 +1040,7 @@ export const AccessibilityCheckerPage = () => {
   return (
     <div className="pt-32 pb-24">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="text-center">
+        <div className="hero-rise hero-delay-1 text-center">
           <div className="text-xs font-mono text-slate-400 mb-3">Home › Tools › Accessibility checker</div>
           <span className="inline-block text-[11px] font-mono px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-cyan-300 mb-4">
             Free • 20 seconds • no signup

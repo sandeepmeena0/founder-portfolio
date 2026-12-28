@@ -1557,7 +1557,7 @@ export const BlogPage = () => {
         <div className="glass-card rounded-3xl p-6 sm:p-8 lg:p-10 border border-white/10 relative overflow-hidden">
           <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl" />
           <div className="grid lg:grid-cols-12 gap-8 items-center relative z-10">
-            <div className="lg:col-span-7 space-y-4 min-w-0">
+            <div className="hero-rise hero-delay-1 lg:col-span-7 space-y-4 min-w-0">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="text-xs font-mono text-slate-400">
                   <Link to="/" className="hover:text-white">Home</Link> › Learn ›{' '}
@@ -1581,7 +1581,7 @@ export const BlogPage = () => {
               </p>
             </div>
 
-            <div className="lg:col-span-5 min-w-0">
+            <div className="hero-rise hero-delay-3 lg:col-span-5 min-w-0">
               <div className="rounded-2xl bg-[#05070B]/70 border border-white/10 p-5 space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-white/[0.03] border border-white/5 p-3">
@@ -1747,7 +1747,10 @@ export const BlogPage = () => {
 
             {/* Uniform 3-Column Grid */}
             {gridBlogs.length > 0 && (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div
+                key={`${category}-${search}`}
+                className="animate-tab-swap grid md:grid-cols-2 lg:grid-cols-3 gap-6"
+              >
                 {gridBlogs.map((post) => (
                   <Link
                     key={post._id || post.slug}
