@@ -30,7 +30,7 @@ import {
 } from '../data/blogData';
 import { useBlogSeo } from '../components/SeoHead';
 import { emitEngagementHint } from '../utils/tracker';
-import { splitBodyHtmlForRender } from '../utils/blogHtml';
+import { markdownToHtml, splitBodyHtmlForRender } from '../utils/blogHtml';
 
 export const BlogCover = ({
   src,
@@ -438,11 +438,24 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
       )
     : [];
 
-  const hasDocHtml = Boolean(blog.bodyHtml && String(blog.bodyHtml).trim());
+  const rawIntro = String(blog.introduction || '').trim();
+  const introHasHeadings =
+    /(?:^|\n)\s*#{1,3}\s+\S/.test(rawIntro) || /<h[1-3]\b/i.test(rawIntro);
+  const rawDocHtml =
+    blog.bodyHtml && String(blog.bodyHtml).trim()
+      ? String(blog.bodyHtml).trim()
+      : sections.length === 0 && introHasHeadings
+      ? /<h[1-3]\b/i.test(rawIntro)
+        ? rawIntro
+        : markdownToHtml(rawIntro)
+      : '';
+  const hasDocHtml = Boolean(rawDocHtml);
   const docParsed = useMemo(
-    () => (hasDocHtml ? splitBodyHtmlForRender(blog.bodyHtml) : { mainHtml: '', conclusionHtml: '', tocSections: [] }),
-    [hasDocHtml, blog.bodyHtml]
+    () => (hasDocHtml ? splitBodyHtmlForRender(rawDocHtml) : { mainHtml: '', conclusionHtml: '', tocSections: [] }),
+    [hasDocHtml, rawDocHtml]
   );
+  const tocList =
+    hasDocHtml && docParsed.tocSections.length > 0 ? docParsed.tocSections : sections;
 
   const faqs = Array.isArray(blog.faqs)
     ? blog.faqs.filter((f) => (f?.q || '').trim() && (f?.a || '').trim())
@@ -678,9 +691,10 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                     </li>
                   )}
 
-                  {(hasDocHtml ? docParsed.tocSections : sections).map((s, idx) => {
+                  {tocList.map((s, idx) => {
                     if (!(s.heading || '').trim()) return null;
-                    const secTargetId = hasDocHtml ? s.id : `blog-sec-${idx}`;
+                    const secTargetId =
+                      hasDocHtml && docParsed.tocSections.length > 0 ? s.id : `blog-sec-${idx}`;
                     const isSectionActive =
                       activeId === secTargetId ||
                       activeId.startsWith(`${secTargetId}-sub-`);
