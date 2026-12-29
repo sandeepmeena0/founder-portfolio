@@ -523,19 +523,19 @@ export const parseImportedFileToArticle = async (file) => {
 };
 
 
-export const GPT_BLOG_FORMAT_PROMPT = `Write a complete, SEO-optimized blog post for Avinash Gour (Founder & CEO, Infotive Solutions) using this EXACT format so it auto-fills cleanly:
+export const GPT_BLOG_FORMAT_PROMPT = `Write a complete, SEO-optimized blog post for Avinash Gour's portfolio on [TOPIC] using this EXACT plain-label format (no bullet points around labels, no --- dividers, and keep all main section headings as ## Heading 2 so the Table of Contents builds automatically):
 
-Title: [Compelling H1 Blog Title, 50-65 chars]
+Title: [Compelling H1 Blog Title, 45-65 chars]
 Category: [AI & Automation | AI Systems | Web Engineering | Digital Marketing | Video Funnels | SEO & Growth]
 Summary: [1-2 line summary for /blog card, 130-155 chars]
 Cover Alt: [Descriptive alt text for the cover image]
 Keywords: [4-6 comma-separated keywords]
 Meta Title: [50-60 chars Google headline]
-Meta Description: [150-160 chars Google snippet]
+Meta Description: [145-160 chars Google snippet]
 Meta Keywords: [keyword 1, keyword 2, keyword 3, keyword 4]
 Slug: [short-url-slug]
 CTA Heading: [e.g. Ready to automate your business workflows?]
-CTA Text: [1-2 sentences inviting the reader to book a call with Avinash Gour & Infotive Solutions]
+CTA Text: [1-2 sentences inviting the reader to book a call directly with Avinash Gour]
 CTA Button Label: [e.g. Book a Strategy Call]
 CTA Button Link: /contact
 
@@ -543,7 +543,7 @@ Article Body:
 [Opening paragraph 80-120 words introducing the problem and solution.]
 
 ## [Main Section 1 Heading]
-[Detailed paragraph...]
+[Detailed paragraph including an internal link like [Book a Strategy Call](/contact) or [Free AI Growth Plan](/ai-map)...]
 
 ### [Sub-section Heading]
 - [Bullet point 1]
