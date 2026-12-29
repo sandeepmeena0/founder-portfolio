@@ -67,8 +67,7 @@ export const blogStructureToHtml = (blog = {}) => {
       if (sec.quote) parts.push(`<blockquote>${escapeHtml(sec.quote)}</blockquote>`);
       if (sec.image) {
         parts.push(
-          `<figure><img src="${escapeHtml(sec.image)}" alt="${escapeHtml(sec.imageAlt || sec.heading || '')}" />${
-            sec.imageCaption ? `<figcaption>${escapeHtml(sec.imageCaption)}</figcaption>` : ''
+          `<figure><img src="${escapeHtml(sec.image)}" alt="${escapeHtml(sec.imageAlt || sec.heading || '')}" />${sec.imageCaption ? `<figcaption>${escapeHtml(sec.imageCaption)}</figcaption>` : ''
           }</figure>`
         );
       }
@@ -116,19 +115,36 @@ export const htmlToBlogStructure = (bodyHtml = '') => {
   }
 
   const doc = new DOMParser().parseFromString(cleanHtml, 'text/html');
-  let unwrapped = true;
-  while (unwrapped) {
-    unwrapped = false;
-    Array.from(doc.body.children).forEach((child) => {
-      const t = child.tagName.toUpperCase();
-      if ((t === 'DIV' || t === 'SECTION' || t === 'ARTICLE') && child.children.length > 0) {
-        const frag = doc.createDocumentFragment();
-        while (child.firstChild) frag.appendChild(child.firstChild);
-        child.replaceWith(frag);
-        unwrapped = true;
+  const normalizeWrapperAndBoldHeadings = (rootDoc) => {
+    let unwrapped = true;
+    while (unwrapped) {
+      unwrapped = false;
+      Array.from(rootDoc.body.children).forEach((child) => {
+        const t = child.tagName.toUpperCase();
+        if ((t === 'DIV' || t === 'SECTION' || t === 'ARTICLE') && child.children.length > 0) {
+          const frag = rootDoc.createDocumentFragment();
+          while (child.firstChild) frag.appendChild(child.firstChild);
+          child.replaceWith(frag);
+          unwrapped = true;
+        }
+      });
+    }
+    Array.from(rootDoc.body.children).forEach((child) => {
+      if (child.tagName.toUpperCase() === 'P' && child.children.length === 1) {
+        const only = child.children[0];
+        const oTag = only.tagName.toUpperCase();
+        if ((oTag === 'STRONG' || oTag === 'B') && child.textContent.trim() === only.textContent.trim()) {
+          const txt = only.textContent.trim();
+          if (txt.length >= 6 && txt.length <= 90 && !txt.endsWith('.')) {
+            const h2 = rootDoc.createElement('h2');
+            h2.textContent = txt;
+            child.replaceWith(h2);
+          }
+        }
       }
     });
-  }
+  };
+  normalizeWrapperAndBoldHeadings(doc);
   const introParts = [];
   const sections = [];
   let currentSection = null;
@@ -245,7 +261,7 @@ export const splitBodyHtmlForRender = (bodyHtml = '') => {
   }
   const doc = new DOMParser().parseFromString(cleanHtml, 'text/html');
 
-  // Flatten single/nested <div>/<section>/<article> wrappers so headings are always top-level siblings
+  // Flatten single/nested <div>/<section>/<article> wrappers & promote standalone bold lines to <h2>
   let unwrapped = true;
   while (unwrapped) {
     unwrapped = false;
@@ -259,6 +275,20 @@ export const splitBodyHtmlForRender = (bodyHtml = '') => {
       }
     });
   }
+  Array.from(doc.body.children).forEach((child) => {
+    if (child.tagName.toUpperCase() === 'P' && child.children.length === 1) {
+      const only = child.children[0];
+      const oTag = only.tagName.toUpperCase();
+      if ((oTag === 'STRONG' || oTag === 'B') && child.textContent.trim() === only.textContent.trim()) {
+        const txt = only.textContent.trim();
+        if (txt.length >= 6 && txt.length <= 90 && !txt.endsWith('.')) {
+          const h2 = doc.createElement('h2');
+          h2.textContent = txt;
+          child.replaceWith(h2);
+        }
+      }
+    }
+  });
 
   const mainNodes = [];
   const conclusionNodes = [];
@@ -415,8 +445,8 @@ export const markdownToHtml = (md = '') => {
     const thead = `<thead><tr>${header.map((c) => `<th>${inlineMdToHtml(c)}</th>`).join('')}</tr></thead>`;
     const tbody = body.length
       ? `<tbody>${body
-          .map((r) => `<tr>${r.map((c) => `<td>${inlineMdToHtml(c)}</td>`).join('')}</tr>`)
-          .join('')}</tbody>`
+        .map((r) => `<tr>${r.map((c) => `<td>${inlineMdToHtml(c)}</td>`).join('')}</tr>`)
+        .join('')}</tbody>`
       : '';
     out.push(`<table>${thead}${tbody}</table>`);
     tableRows = [];
@@ -536,7 +566,7 @@ export const parseImportedFileToArticle = async (file) => {
 };
 
 
-export const GPT_BLOG_FORMAT_PROMPT = `Write a complete, SEO-optimized blog post for Avinash Gour (Founder & CEO, Infotive Solutions) using this EXACT format so it auto-fills cleanly:
+export const GPT_BLOG_FORMAT_PROMPT = `Write a complete, in-depth, SEO-optimized blog post (1,200–1,600 words) for Avinash Gour (Founder & CEO, Infotive Solutions) on [TOPIC] using this EXACT format so every field and Table of Contents section auto-fills cleanly:
 
 Title: [Compelling H1 Blog Title, 50-65 chars]
 Category: [AI & Automation | AI Systems | Web Engineering | Digital Marketing | Video Funnels | SEO & Growth]
@@ -555,19 +585,29 @@ CTA Button Link: /contact
 Article Body:
 [Opening paragraph 80-120 words introducing the problem and solution.]
 
-## [Main Section 1 Heading]
+## [Main Section 1: Why This Matters Now]
 [Detailed paragraph...]
 
-### [Sub-section Heading]
+## [Main Section 2: Core Architecture & How It Works]
+### [Sub-section 2.1]
 - [Bullet point 1]
 - [Bullet point 2]
 - [Bullet point 3]
 
-## [Main Section 2 Heading]
+## [Main Section 3: Step-by-Step Implementation Workflow]
+1. [Step 1]
+2. [Step 2]
+3. [Step 3]
+
+## [Main Section 4: Comparison — Manual vs Automated]
 | Stage | Before | After AI Automation |
 |---|---|---|
 | Speed | 4 hours | Under 15 seconds |
 | Accuracy | Manual errors | 100% synced |
+
+## [Main Section 5: Common Mistakes & Best Practices]
+- [Key takeaway / best practice 1]
+- [Key takeaway / best practice 2]
 
 ## Conclusion
 [Strong closing band paragraph summarizing the takeaway.]
@@ -578,7 +618,9 @@ A: [Clear, direct answer 1.]
 Q: [Question 2?]
 A: [Clear, direct answer 2.]
 Q: [Question 3?]
-A: [Clear, direct answer 3.]`;
+A: [Clear, direct answer 3.]
+Q: [Question 4?]
+A: [Clear, direct answer 4.]`;
 
 export const extractFaqsFromHtmlDoc = (doc) => {
   if (!doc?.body) return [];
