@@ -259,7 +259,22 @@ export const AdminBlogDocumentEditor = ({
     const parsed = parseDocumentBlogPaste(raw);
     if (!parsed) return;
     const resolvedTitle = parsed.title || '';
-    const resolvedSummary = parsed.summary || stripHtmlText(parsed.bodyHtml).slice(0, 160);
+    const plainBody = stripHtmlText(parsed.bodyHtml);
+    const resolvedSummary = parsed.summary || plainBody.slice(0, 160);
+    const todayDisplay = formatIsoToDisplay(new Date().toISOString().slice(0, 10));
+    const computedMin = String(Math.max(1, Math.round((plainBody ? plainBody.split(/\s+/).filter(Boolean).length : 0) / 200)));
+
+    let cleanCtaUrl = (parsed.ctaButtonUrl || '').trim();
+    if (cleanCtaUrl && /^https?:\/\//i.test(cleanCtaUrl)) {
+      try {
+        cleanCtaUrl = new URL(cleanCtaUrl).pathname || '/contact';
+      } catch {
+        cleanCtaUrl = '/contact';
+      }
+    }
+    if (cleanCtaUrl && !cleanCtaUrl.startsWith('/')) {
+      cleanCtaUrl = `/${cleanCtaUrl}`;
+    }
 
     setForm((prev) => ({
       ...prev,
@@ -290,15 +305,15 @@ export const AdminBlogDocumentEditor = ({
       ctaHeading: parsed.ctaHeading || prev.ctaHeading,
       ctaText: parsed.ctaText || prev.ctaText,
       ctaButtonLabel: parsed.ctaButtonLabel || prev.ctaButtonLabel,
-      ctaButtonUrl: parsed.ctaButtonUrl || prev.ctaButtonUrl,
+      ctaButtonUrl: cleanCtaUrl || prev.ctaButtonUrl || (parsed.ctaHeading ? '/contact' : ''),
       customSchemaJson: parsed.customSchemaJson || prev.customSchemaJson,
-      updatedAtLabel:
-        prev.updatedAtLabel || formatIsoToDisplay(new Date().toISOString().slice(0, 10)),
+      publishedAt: prev.publishedAt || todayDisplay,
+      updatedAtLabel: prev.updatedAtLabel || todayDisplay,
       tags: parsed.keywords || prev.tags,
       autoKeywords: parsed.keywords ? false : prev.autoKeywords,
       readTimeOverride: parsed.readTime
         ? String(parsed.readTime).replace(/[^0-9]/g, '')
-        : prev.readTimeOverride,
+        : prev.readTimeOverride || computedMin,
       bodyHtml: parsed.bodyHtml || prev.bodyHtml,
       faqs: parsed.faqs?.length ? parsed.faqs : prev.faqs,
     }));

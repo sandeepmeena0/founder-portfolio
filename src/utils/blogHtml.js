@@ -622,29 +622,29 @@ export const parseDocumentBlogPaste = (rawText = '') => {
     }
   });
 
-  // Extract FAQs section (handles FAQs:, **FAQs:**, ## Frequently Asked Questions, Q:/A:, Q1:/A1:, Question:/Answer:, ### Q?, 1. **Q?**)
+  // Extract FAQs section (handles FAQs:, **FAQs:**, ## **FAQs**, ## Frequently Asked Questions, Q:/A:, Q1:/A1:, Question:/Answer:, ### Q?, 1. **Q?**)
   const faqMatch = working.match(
-    /(?:^|\n)\s*(?:#{1,4}\s*|\*{1,2})?(?:FAQs?|Frequently Asked Questions)(?:\s*\([^)]*\))?\s*:?\*{0,2}\s*\n([\s\S]*?)(?=\n\s*(?:Schema|JSON-LD)\s*:|$)/i
+    /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*{1,2})?(?:FAQs?|Frequently Asked Questions)(?:\s*\([^)]*\))?(?:\*{1,2})?\s*:?\s*(?:\*{1,2})?\s*\n([\s\S]*?)(?=\n\s*(?:Schema|JSON-LD)\s*:|$)/i
   );
   if (faqMatch) {
-    const faqBlock = faqMatch[1].trim();
-    working = working.replace(faqMatch[0], '\n');
+    const faqBlock = faqMatch[1].replace(/\n\s*---+\s*(?:\n|$)/g, '\n').trim();
+    working = working.slice(0, faqMatch.index).trim() + '\n' + working.slice(faqMatch.index + faqMatch[0].length);
 
     // Pattern 1: Q:/Q1:/Question: + A:/A1:/Answer:
     const qaChunks = faqBlock
-      .split(/(?=(?:^|\n)\s*(?:\*{0,2}(?:Q(?:uestion)?\s*\d*)\s*[:.]\*{0,2}))/i)
+      .split(/(?=(?:^|\n)\s*(?:[-*•]\s*)?(?:\*{0,2}(?:Q(?:uestion)?\s*\d*)\s*[:.]\*{0,2}))/i)
       .filter((c) => c.trim());
 
     qaChunks.forEach((chunk) => {
       const qm = chunk.match(
-        /^\s*\*{0,2}(?:Q(?:uestion)?\s*\d*)\s*[:.]\*{0,2}\s*(.+?)(?:\n|$)/i
+        /^\s*(?:[-*•]\s*)?\*{0,2}(?:Q(?:uestion)?\s*\d*)\s*[:.]\*{0,2}\s*(.+?)(?:\n|$)/i
       );
       const am = chunk.match(
-        /(?:^|\n)\s*\*{0,2}(?:A(?:nswer)?\s*\d*)\s*[:.]\*{0,2}\s*([\s\S]+)/i
+        /(?:^|\n)\s*(?:[-*•]\s*)?\*{0,2}(?:A(?:nswer)?\s*\d*)\s*[:.]\*{0,2}\s*([\s\S]+)/i
       );
       if (qm && am) {
         const q = qm[1].replace(/\*\*/g, '').trim();
-        const a = am[1].replace(/\*\*/g, '').trim();
+        const a = am[1].replace(/\*\*/g, '').replace(/\n\s*---+\s*$/g, '').trim();
         if (q && a) result.faqs.push({ q, a });
       }
     });
@@ -675,7 +675,7 @@ export const parseDocumentBlogPaste = (rawText = '') => {
   }
 
   // Extract Schema: { ... } if not fenced
-  const schemaLabelMatch = working.match(/(?:^|\n)(?:Schema(?:\s*\(JSON-LD\))?|JSON-LD)\s*:\s*(\{[\s\S]*\}|\[[\s\S]*\])\s*$/i);
+  const schemaLabelMatch = working.match(/(?:^|\n)\s*(?:\*{0,2})(?:Schema(?:\s*\(JSON-LD\))?|JSON-LD)(?:\*{0,2})\s*:\s*(\{[\s\S]*\}|\[[\s\S]*\])\s*$/i);
   if (schemaLabelMatch) {
     try {
       JSON.parse(schemaLabelMatch[1].trim());
@@ -726,32 +726,50 @@ export const parseDocumentBlogPaste = (rawText = '') => {
 
   for (let i = 0; i < lines.length; i += 1) {
     const rawLine = lines[i];
-    const cleanLine = rawLine.replace(/^\*\*([^:*]+):\*\*\s*/, '$1: ').trim();
-
-    if (
-      !inBody &&
-      /^(?:#{1,4}\s*|\*{1,2})?(?:Article Body|Body|Content)\s*:?\*{0,2}\s*$/i.test(cleanLine)
-    ) {
-      inBody = true;
-      continue;
-    }
+    // Normalize "- **Title:** val", "**Title:** val", "**Title**: val", "### Title: val"
+    const cleanLine = rawLine
+      .trim()
+      .replace(/^[-*•]\s+/, '')
+      .replace(/^#{1,4}\s+/, '')
+      .replace(/^\*\*([^:*]+):\*\*\s*/, '$1: ')
+      .replace(/^\*\*([^:*]+)\*\*\s*:\s*/, '$1: ')
+      .trim();
 
     if (!inBody) {
+      // Skip horizontal rules before body
+      if (/^[-*_]{3,}$/.test(cleanLine)) continue;
+
+      const bodyHeaderMatch = cleanLine.match(
+        /^(?:Article Body|Body|Content)\s*:\s*(.*)$/i
+      );
+      if (bodyHeaderMatch || /^(?:Article Body|Body|Content)$/i.test(cleanLine)) {
+        inBody = true;
+        if (bodyHeaderMatch && bodyHeaderMatch[1]?.trim()) {
+          bodyLines.push(bodyHeaderMatch[1].trim());
+        }
+        continue;
+      }
+
       const m = cleanLine.match(/^([A-Za-z][A-Za-z\s()/]{1,28})\s*:\s*(.*)$/);
       if (m) {
         const key = m[1].trim().toLowerCase();
         const mapped = labelMap[key];
         if (mapped) {
-          result[mapped] = m[2].replace(/^["']|["']$/g, '').trim();
+          result[mapped] = m[2].replace(/^["'`]|["'`]$/g, '').trim();
           continue;
         }
       }
       // Single-line # Title before body
-      if (!result.title && /^#\s+(.+)$/.test(cleanLine)) {
-        result.title = cleanLine.replace(/^#\s+/, '').trim();
+      if (!result.title && /^#\s+(.+)$/.test(rawLine.trim())) {
+        result.title = rawLine.trim().replace(/^#\s+/, '').trim();
         inBody = true;
         continue;
       }
+    }
+
+    if (inBody && /^[-*_]{3,}$/.test(rawLine.trim())) {
+      // Skip markdown --- dividers so they don't render as <p>---</p>
+      continue;
     }
 
     if (cleanLine || inBody) {
