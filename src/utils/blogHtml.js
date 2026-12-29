@@ -452,15 +452,22 @@ export const markdownToHtml = (md = '') => {
     tableRows = [];
   };
 
-  lines.forEach((raw) => {
+  const hasExplicitMainSections = lines.some((l) =>
+    /^(?:#{1,2}\s+\S|(?:Main\s+Section|Section)\s+\d+\s*[:.-]\s*\S)/i.test(l.trim())
+  );
+
+  lines.forEach((raw, idx) => {
     const line = raw.trim();
+    const prevEmpty = idx === 0 || !lines[idx - 1].trim();
+    const nextEmpty = idx === lines.length - 1 || !lines[idx + 1].trim();
+
     if (!line) {
       closeLists();
       flushTable();
       return;
     }
 
-    // Markdown table row
+    // Markdown pipe table row OR Tab-separated table row (from ChatGPT rich copy)
     if (line.startsWith('|') && line.includes('|', 1)) {
       closeLists();
       const cells = line
@@ -468,14 +475,48 @@ export const markdownToHtml = (md = '') => {
         .replace(/\|$/, '')
         .split('|')
         .map((c) => c.trim());
-      // Skip separator row like |---|---|
       if (cells.every((c) => /^:?-{2,}:?$/.test(c))) {
         return;
       }
       tableRows.push(cells);
       return;
     }
+    if (raw.includes('\t')) {
+      const cells = raw.split('\t').map((c) => c.trim()).filter((_, i, arr) => i < arr.length);
+      if (cells.filter(Boolean).length >= 2) {
+        closeLists();
+        tableRows.push(cells);
+        return;
+      }
+    }
     flushTable();
+
+    // Plain-text "Main Section 1: ..." / "Section 1: ..." / "Conclusion"
+    const mainSecMatch = line.match(/^(?:Main\s+Section|Section)\s+\d+\s*[:.-]\s*(.+)$/i);
+    if (mainSecMatch) {
+      closeLists();
+      out.push(`<h2>${inlineMdToHtml(mainSecMatch[1].trim())}</h2>`);
+      return;
+    }
+    if (/^Conclusion\s*:?$/i.test(line)) {
+      closeLists();
+      out.push('<h2>Conclusion</h2>');
+      return;
+    }
+
+    // Plain-text subsection "2.1 Lead Capture and Data Collection"
+    if (/^\d+\.\d+(?:\.\d+)?\s+\S/.test(line) && line.length <= 95 && !/[.?!]$/.test(line)) {
+      closeLists();
+      out.push(`<h3>${inlineMdToHtml(line)}</h3>`);
+      return;
+    }
+
+    // Plain-text standalone numbered heading "1. Better Lead Quality" (surrounded by blank lines)
+    if (/^\d+\.\s+\S/.test(line) && prevEmpty && nextEmpty && line.length <= 80 && !/[.?!:]$/.test(line)) {
+      closeLists();
+      out.push(`<h3>${inlineMdToHtml(line)}</h3>`);
+      return;
+    }
 
     if (line.startsWith('#### ')) {
       closeLists();
@@ -512,6 +553,18 @@ export const markdownToHtml = (md = '') => {
     } else if (line.startsWith('> ')) {
       closeLists();
       out.push(`<blockquote>${inlineMdToHtml(line.slice(2))}</blockquote>`);
+    } else if (
+      prevEmpty &&
+      nextEmpty &&
+      line.length >= 6 &&
+      line.length <= 75 &&
+      line.split(/\s+/).length >= 2 &&
+      !/[.?!:,]$/.test(line) &&
+      !/^[a-z]/.test(line)
+    ) {
+      closeLists();
+      const tag = hasExplicitMainSections ? 'h3' : 'h2';
+      out.push(`<${tag}>${inlineMdToHtml(line)}</${tag}>`);
     } else {
       closeLists();
       out.push(`<p>${inlineMdToHtml(line)}</p>`);
