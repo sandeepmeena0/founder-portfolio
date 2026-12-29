@@ -98,6 +98,66 @@ export const blogStructureToHtml = (blog = {}) => {
   return parts.join('\n');
 };
 
+const normalizeHtmlHeadingNodes = (rootDoc) => {
+  let unwrapped = true;
+  while (unwrapped) {
+    unwrapped = false;
+    Array.from(rootDoc.body.children).forEach((child) => {
+      const t = child.tagName.toUpperCase();
+      if ((t === 'DIV' || t === 'SECTION' || t === 'ARTICLE') && child.children.length > 0) {
+        const frag = rootDoc.createDocumentFragment();
+        while (child.firstChild) frag.appendChild(child.firstChild);
+        child.replaceWith(frag);
+        unwrapped = true;
+      }
+    });
+  }
+
+  Array.from(rootDoc.body.children).forEach((child) => {
+    const cTag = child.tagName.toUpperCase();
+    if (cTag !== 'P' && cTag !== 'DIV') return;
+    const txt = child.textContent.trim();
+    if (!txt) return;
+
+    const mainSec = txt.match(/^(?:Main\s+Section|Section)\s+\d+\s*[:.-]\s*(.+)$/i);
+    if (mainSec) {
+      const h2 = rootDoc.createElement('h2');
+      h2.textContent = mainSec[1].trim();
+      child.replaceWith(h2);
+      return;
+    }
+    if (/^Conclusion\s*:?$/i.test(txt)) {
+      const h2 = rootDoc.createElement('h2');
+      h2.textContent = 'Conclusion';
+      child.replaceWith(h2);
+      return;
+    }
+    if (/^\d+\.\d+(?:\.\d+)?\s+\S/.test(txt) && txt.length <= 95 && !/[.?!]$/.test(txt)) {
+      const h3 = rootDoc.createElement('h3');
+      h3.textContent = txt;
+      child.replaceWith(h3);
+      return;
+    }
+    if (/^\d+\.\s+\S/.test(txt) && txt.length <= 80 && !/[.?!:]$/.test(txt)) {
+      const h3 = rootDoc.createElement('h3');
+      h3.textContent = txt;
+      child.replaceWith(h3);
+      return;
+    }
+    if (child.children.length === 1) {
+      const only = child.children[0];
+      const oTag = only.tagName.toUpperCase();
+      if ((oTag === 'STRONG' || oTag === 'B') && txt === only.textContent.trim()) {
+        if (txt.length >= 6 && txt.length <= 90 && !/[.?!]$/.test(txt)) {
+          const h2 = rootDoc.createElement('h2');
+          h2.textContent = txt;
+          child.replaceWith(h2);
+        }
+      }
+    }
+  });
+};
+
 export const htmlToBlogStructure = (bodyHtml = '') => {
   const cleanHtml = sanitizeArticleHtml(bodyHtml);
   const plain = stripHtmlText(cleanHtml);
@@ -115,36 +175,7 @@ export const htmlToBlogStructure = (bodyHtml = '') => {
   }
 
   const doc = new DOMParser().parseFromString(cleanHtml, 'text/html');
-  const normalizeWrapperAndBoldHeadings = (rootDoc) => {
-    let unwrapped = true;
-    while (unwrapped) {
-      unwrapped = false;
-      Array.from(rootDoc.body.children).forEach((child) => {
-        const t = child.tagName.toUpperCase();
-        if ((t === 'DIV' || t === 'SECTION' || t === 'ARTICLE') && child.children.length > 0) {
-          const frag = rootDoc.createDocumentFragment();
-          while (child.firstChild) frag.appendChild(child.firstChild);
-          child.replaceWith(frag);
-          unwrapped = true;
-        }
-      });
-    }
-    Array.from(rootDoc.body.children).forEach((child) => {
-      if (child.tagName.toUpperCase() === 'P' && child.children.length === 1) {
-        const only = child.children[0];
-        const oTag = only.tagName.toUpperCase();
-        if ((oTag === 'STRONG' || oTag === 'B') && child.textContent.trim() === only.textContent.trim()) {
-          const txt = only.textContent.trim();
-          if (txt.length >= 6 && txt.length <= 90 && !txt.endsWith('.')) {
-            const h2 = rootDoc.createElement('h2');
-            h2.textContent = txt;
-            child.replaceWith(h2);
-          }
-        }
-      }
-    });
-  };
-  normalizeWrapperAndBoldHeadings(doc);
+  normalizeHtmlHeadingNodes(doc);
   const introParts = [];
   const sections = [];
   let currentSection = null;
@@ -261,34 +292,7 @@ export const splitBodyHtmlForRender = (bodyHtml = '') => {
   }
   const doc = new DOMParser().parseFromString(cleanHtml, 'text/html');
 
-  // Flatten single/nested <div>/<section>/<article> wrappers & promote standalone bold lines to <h2>
-  let unwrapped = true;
-  while (unwrapped) {
-    unwrapped = false;
-    Array.from(doc.body.children).forEach((child) => {
-      const t = child.tagName.toUpperCase();
-      if ((t === 'DIV' || t === 'SECTION' || t === 'ARTICLE') && child.children.length > 0) {
-        const frag = doc.createDocumentFragment();
-        while (child.firstChild) frag.appendChild(child.firstChild);
-        child.replaceWith(frag);
-        unwrapped = true;
-      }
-    });
-  }
-  Array.from(doc.body.children).forEach((child) => {
-    if (child.tagName.toUpperCase() === 'P' && child.children.length === 1) {
-      const only = child.children[0];
-      const oTag = only.tagName.toUpperCase();
-      if ((oTag === 'STRONG' || oTag === 'B') && child.textContent.trim() === only.textContent.trim()) {
-        const txt = only.textContent.trim();
-        if (txt.length >= 6 && txt.length <= 90 && !txt.endsWith('.')) {
-          const h2 = doc.createElement('h2');
-          h2.textContent = txt;
-          child.replaceWith(h2);
-        }
-      }
-    }
-  });
+  normalizeHtmlHeadingNodes(doc);
 
   const mainNodes = [];
   const conclusionNodes = [];

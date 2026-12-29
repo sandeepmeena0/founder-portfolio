@@ -723,21 +723,28 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                           </span>
                           <span className="leading-snug line-clamp-1">{s.heading}</span>
                         </a>
-                        {hasSubs && isSectionActive && (
+                        {hasSubs && (isSectionActive || tocList.length <= 6) && (
                           <ul className="pl-6 space-y-0.5">
                             {s.subSections.map((sub, subIdx) =>
                               (sub?.heading || '').trim() ? (
                                 <li key={subIdx}>
                                   <a
-                                    href={`#${hasDocHtml ? sub.id : `blog-sec-${idx}-sub-${subIdx}`}`}
+                                    href={`#${hasDocHtml && docParsed.tocSections.length > 0 ? sub.id : `blog-sec-${idx}-sub-${subIdx}`}`}
                                     onClick={(e) => {
                                       e.preventDefault();
                                       document
-                                        .getElementById(hasDocHtml ? sub.id : `blog-sec-${idx}-sub-${subIdx}`)
+                                        .getElementById(
+                                          hasDocHtml && docParsed.tocSections.length > 0
+                                            ? sub.id
+                                            : `blog-sec-${idx}-sub-${subIdx}`
+                                        )
                                         ?.scrollIntoView({ behavior: 'smooth' });
                                     }}
                                     className={`text-[11px] transition-colors block py-0.5 px-2 rounded-md line-clamp-1 ${
-                                      activeId === (hasDocHtml ? sub.id : `blog-sec-${idx}-sub-${subIdx}`)
+                                      activeId ===
+                                      (hasDocHtml && docParsed.tocSections.length > 0
+                                        ? sub.id
+                                        : `blog-sec-${idx}-sub-${subIdx}`)
                                         ? 'text-cyan-300 bg-cyan-500/10'
                                         : 'text-slate-400 hover:text-cyan-300'
                                     }`}

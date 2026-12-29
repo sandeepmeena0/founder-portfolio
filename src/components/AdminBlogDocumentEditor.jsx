@@ -38,6 +38,7 @@ import { BlogDetailTemplate } from '../pages/BlogPages';
 import {
   GPT_BLOG_FORMAT_PROMPT,
   extractFaqsFromHtmlDoc,
+  markdownToHtml,
   parseDocumentBlogPaste,
   parseImportedFileToArticle,
   sanitizeArticleHtml,
@@ -1027,6 +1028,21 @@ export const AdminBlogDocumentEditor = ({
                   suppressContentEditableWarning
                   onInput={syncFromEditorDom}
                   onBlur={syncFromEditorDom}
+                  onPaste={(e) => {
+                    const plain = e.clipboardData?.getData('text/plain') || '';
+                    const htmlClip = e.clipboardData?.getData('text/html') || '';
+                    const looksStructuredPlain =
+                      plain &&
+                      !htmlClip &&
+                      (/(?:^|\n)\s*(?:#{1,4}\s+\S|(?:Main\s+Section|Section)\s+\d+\s*[:.-]\s*\S|Conclusion\s*:?$)/im.test(plain) ||
+                        plain.includes('\t'));
+                    if (looksStructuredPlain) {
+                      e.preventDefault();
+                      const formatted = markdownToHtml(plain);
+                      document.execCommand('insertHTML', false, formatted);
+                      syncFromEditorDom();
+                    }
+                  }}
                   className="blog-doc-editor min-h-[280px] max-h-[620px] overflow-y-auto rounded-2xl bg-white/[0.02] border border-white/15 p-4 text-sm text-slate-100 leading-relaxed focus:outline-none focus:border-blue-500 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-white [&_h1]:mt-5 [&_h1]:mb-2.5 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-blue-200 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_h4]:text-sm [&_h4]:font-semibold [&_h4]:text-slate-100 [&_h4]:mt-3 [&_h4]:mb-1 [&_h5]:text-xs [&_h5]:font-semibold [&_h5]:uppercase [&_h5]:tracking-wider [&_h5]:text-slate-300 [&_h5]:mt-3 [&_h6]:text-xs [&_h6]:font-medium [&_h6]:text-slate-400 [&_h6]:mt-2 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_blockquote]:border-l-2 [&_blockquote]:border-blue-400 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-slate-300 [&_a]:text-blue-300 [&_a]:underline [&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_th]:border [&_th]:border-white/20 [&_th]:bg-white/5 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_td]:border [&_td]:border-white/15 [&_td]:px-2.5 [&_td]:py-1.5 [&_pre]:bg-slate-950 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:text-xs [&_pre]:font-mono"
                 />
               </div>
