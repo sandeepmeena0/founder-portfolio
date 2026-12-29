@@ -2493,6 +2493,13 @@ const sanitizeBlogPayload = (body = {}) => {
     ? body.keyTakeaways.map((k) => String(k || '').trim()).filter(Boolean)
     : [];
 
+  const metaKeywords = Array.isArray(body.metaKeywords)
+    ? body.metaKeywords.map((k) => String(k || '').trim()).filter(Boolean)
+    : String(body.metaKeywords || '')
+        .split('\n')
+        .map((k) => k.trim())
+        .filter(Boolean);
+
   return {
     title: String(body.title || '').trim(),
     slug: makeSlug(body.slug || body.title),
@@ -2500,6 +2507,12 @@ const sanitizeBlogPayload = (body = {}) => {
     excerpt: String(body.excerpt || '').trim(),
     quickAnswer: String(body.quickAnswer || '').trim(),
     introduction: String(body.introduction || '').trim(),
+    bodyHtml: String(body.bodyHtml || '').trim(),
+    autoKeywords: body.autoKeywords !== undefined ? Boolean(body.autoKeywords) : true,
+    metaKeywords,
+    canonicalUrl: String(body.canonicalUrl || '').trim(),
+    updatedAtLabel: String(body.updatedAtLabel || '').trim(),
+    customSchemaJson: String(body.customSchemaJson || '').trim(),
     coverImage: String(body.coverImage || '').trim(),
     coverAlt: String(body.coverAlt || '').trim(),
     author: String(body.author || 'Avinash Gour').trim(),
@@ -2522,6 +2535,8 @@ const sanitizeBlogPayload = (body = {}) => {
     seoDescription: String(body.seoDescription || '').trim(),
     ctaHeading: String(body.ctaHeading || '').trim(),
     ctaText: String(body.ctaText || '').trim(),
+    ctaButtonLabel: String(body.ctaButtonLabel || '').trim(),
+    ctaButtonUrl: String(body.ctaButtonUrl || '').trim(),
     status:
       body.status === 'draft'
         ? 'draft'
