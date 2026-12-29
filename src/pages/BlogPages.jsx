@@ -371,7 +371,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
         setReadPct(Math.min(100, Math.max(0, Math.round((window.scrollY / total) * 100))));
       }
       const targets = Array.from(
-        document.querySelectorAll('[id^="blog-intro"], [id^="blog-sec-"], [id="blog-faqs"], [id="blog-conclusion"]')
+        document.querySelectorAll('[id^="blog-intro"], [id^="blog-sec-"], [id^="blog-doc-sec-"], [id="blog-faqs"], [id="blog-conclusion"]')
       );
       let current = targets[0]?.id || 'blog-intro';
       for (const el of targets) {
@@ -625,6 +625,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* RIGHT SIDEBAR: Auto-Generated Sticky Table of Contents */}
           {(blog.introduction ||
+            docParsed.tocSections.length > 0 ||
+            Boolean(docParsed.conclusionHtml) ||
             sections.some((s) => (s.heading || '').trim()) ||
             faqs.length > 0 ||
             blog.conclusion) && (
@@ -757,7 +759,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                     </li>
                   )}
 
-                  {blog.conclusion && (
+                  {(blog.conclusion || docParsed.conclusionHtml) && (
                     <li>
                       <a
                         href="#blog-conclusion"
@@ -798,6 +800,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
           <div
             className={
               blog.introduction ||
+              docParsed.tocSections.length > 0 ||
+              Boolean(docParsed.conclusionHtml) ||
               sections.some((s) => (s.heading || '').trim()) ||
               faqs.length > 0 ||
               blog.conclusion
@@ -805,8 +809,8 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
                 : 'lg:col-span-12 space-y-10 min-w-0 w-full'
             }
           >
-            {/* 2. Introduction (100-150 words) */}
-            {blog.introduction && (
+            {/* 2. Introduction (legacy structured articles only — doc HTML already starts with intro) */}
+            {!hasDocHtml && blog.introduction && (
               <div
                 id="blog-intro"
                 className="border-l-2 border-cyan-400/60 pl-5 sm:pl-6 space-y-4 scroll-mt-28"
@@ -839,7 +843,7 @@ export const BlogDetailTemplate = ({ blog, previewMode = false, relatedBlogs = [
 
         {/* Structured Content Sections OR Single Document HTML */}
         {hasDocHtml ? (
-          <div className="space-y-8">
+          <div id="blog-intro" className="space-y-8 scroll-mt-28">
             <div
               onClick={(e) => {
                 const anchor = e.target.closest('a');

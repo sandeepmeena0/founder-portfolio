@@ -231,6 +231,22 @@ export const splitBodyHtmlForRender = (bodyHtml = '') => {
     return { mainHtml: cleanHtml, conclusionHtml: '', tocSections: [] };
   }
   const doc = new DOMParser().parseFromString(cleanHtml, 'text/html');
+
+  // Flatten single/nested <div>/<section>/<article> wrappers so headings are always top-level siblings
+  let unwrapped = true;
+  while (unwrapped) {
+    unwrapped = false;
+    Array.from(doc.body.children).forEach((child) => {
+      const t = child.tagName.toUpperCase();
+      if ((t === 'DIV' || t === 'SECTION' || t === 'ARTICLE') && child.children.length > 0) {
+        const frag = doc.createDocumentFragment();
+        while (child.firstChild) frag.appendChild(child.firstChild);
+        child.replaceWith(frag);
+        unwrapped = true;
+      }
+    });
+  }
+
   const mainNodes = [];
   const conclusionNodes = [];
   const tocSections = [];
@@ -242,24 +258,38 @@ export const splitBodyHtmlForRender = (bodyHtml = '') => {
   Array.from(doc.body.childNodes).forEach((node) => {
     if (node.nodeType === 1) {
       const tag = node.tagName.toUpperCase();
-      if (tag === 'H2') {
+      if (tag === 'H1' || tag === 'H2') {
         const text = node.textContent.trim();
         if (/^conclusion$/i.test(text)) {
           inConclusion = true;
           return;
         }
         inConclusion = false;
-        const id = `blog-doc-sec-${secIdx}`;
-        node.setAttribute('id', id);
-        currentToc = { id, index: secIdx, heading: text, subSections: [] };
-        tocSections.push(currentToc);
-        secIdx += 1;
-        subIdx = 0;
-      } else if (tag === 'H3' && currentToc && !inConclusion) {
-        const id = `${currentToc.id}-sub-${subIdx}`;
-        node.setAttribute('id', id);
-        currentToc.subSections.push({ id, heading: node.textContent.trim() });
-        subIdx += 1;
+        if (text) {
+          const id = `blog-doc-sec-${secIdx}`;
+          node.setAttribute('id', id);
+          currentToc = { id, index: secIdx, heading: text, subSections: [] };
+          tocSections.push(currentToc);
+          secIdx += 1;
+          subIdx = 0;
+        }
+      } else if (tag === 'H3' && !inConclusion) {
+        const text = node.textContent.trim();
+        if (text) {
+          if (currentToc) {
+            const id = `${currentToc.id}-sub-${subIdx}`;
+            node.setAttribute('id', id);
+            currentToc.subSections.push({ id, heading: text });
+            subIdx += 1;
+          } else {
+            const id = `blog-doc-sec-${secIdx}`;
+            node.setAttribute('id', id);
+            currentToc = { id, index: secIdx, heading: text, subSections: [] };
+            tocSections.push(currentToc);
+            secIdx += 1;
+            subIdx = 0;
+          }
+        }
       }
     }
 
